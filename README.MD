@@ -4,29 +4,25 @@ Kanto Rush is a real-time field combat mod for FireRed. This checkout builds and
 
 ## Set up and play
 
-Install Git, Python 3.10 or newer, and LÖVE 11.5. Run these commands in the repository root with the two ROM revisions listed below. Setup fetches a pinned engine revision from GitHub, imports both ROMs and generates the story mod. The playable installation loads the Kanto Rush mod and its follower. Later launches run locally. The [engine source](https://github.com/bryanthaboi/gen1recomp) and [LÖVE downloads](https://love2d.org/) are available from their projects.
+1. Open the cloned `kanto-rush` folder. Copy your unzipped **Pokémon FireRed** and **Pokémon Mystery Dungeon: Red Rescue Team** files into [ROMs/](ROMs/README.md). Keep the `.gba` extension. Setup recognizes each game by checksum, so either filename can be anything.
+2. Run the Setup script for your system. Allow any system dependency installation prompts and leave the terminal open until it shows the Play launcher.
+3. Start the game using the Play launcher that appears beside Setup. Later launches work offline.
 
-**macOS and Linux**
+| System | Run once | To play |
+|---|---|---|
+| Windows | Double-click [Setup-Windows.cmd](Setup-Windows.cmd) | Double-click `Play-Windows.cmd` |
+| macOS | Double-click [Setup-macOS.command](Setup-macOS.command) | Double-click `Play-macOS.command` |
+| Linux | In the checkout, run [./Setup-Linux.sh](Setup-Linux.sh) | Run `./Play-Linux.sh` |
 
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python play.py setup --firered "/path/to/FireRed.gba" --rescue-team "/path/to/Red Rescue Team.gba"
-.venv/bin/python play.py play
-```
+First setup needs an internet connection and a graphical desktop. It checks for Git, Python 3.10+ and LÖVE 11.5. Windows uses WinGet for missing Git or Python. macOS uses Apple’s Command Line Tools for Git, and Homebrew or the signed Python.org installer for Python. Linux uses APT, DNF or pacman for missing system dependencies. On other distributions, install the listed packages with your package manager and rerun Setup. Run Setup as your own user. It requests administrator access only when a system package needs it.
 
-**Windows (PowerShell)**
+Setup installs Pillow in the checkout’s `.venv`. If LÖVE 11.5 is missing on macOS, Windows or x86-64 Linux, setup downloads the official release into `build/` and checks its SHA-256. Other Linux CPUs need a distribution build of LÖVE 11.5. The installer fetches the pinned engine, extracts both ROMs locally, builds the mod and plays through the first rival battle in a temporary profile. When verification passes it installs the game in your `kanto-rush` LÖVE profile and prints its location.
 
-```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe play.py setup --firered "C:\ROMs\FireRed.gba" --rescue-team "C:\ROMs\Red Rescue Team.gba"
-.\.venv\Scripts\python.exe play.py play
-```
+At the title screen, confirm **New Game**, then follow Oak’s introduction and choose a starter. The first rival battle in the lab uses field combat. Keyboard **1–4** or controller **LB / RB / LT / RT** use the four equipped moves. **Space / A** dodges. Walking into grass on Route 1 can trigger wild encounters.
 
-At the title screen, confirm **New Game**, then follow Oak's introduction and choose a starter. The first rival battle in the lab uses field combat. In battle, keyboard **1–4** or controller **LB / RB / LT / RT** use the four equipped moves. **Space / A** dodges. Walking into grass on Route 1 can trigger wild encounters.
+Rerun the same Setup script after updating the checkout. It checks the installed files and rebuilds if the source or installed content has changed. Your story saves stay in place. Pass `--force` to rebuild and replay the check, or `--identity kanto-rush-test` to install into a separate save profile. The generated Play launcher opens the profile selected on the last successful setup.
 
-Setup and play use the dedicated `kanto-rush` LÖVE profile. Its location is printed after setup. You can rerun setup after editing the source. It replaces the generated runtime, mod and imports and preserves the saves. Use `--identity kanto-rush-test` before a command for an independent profile. A custom LÖVE location can be supplied with `--love "/path/to/love"` before the command. For offline setup with dependencies already installed, add `--engine-source "/path/to/gen1recomp"` after `setup` to fetch the pinned commit from a local Git repository.
+For manual setup, install Git, Python 3.10+, Pillow from `requirements.txt` and LÖVE 11.5. Run `python play.py setup` using that Python. To keep your ROMs elsewhere, append `--firered "path/to/FireRed.gba" --rescue-team "path/to/Red Rescue Team.gba"`. Use `python play.py play` to launch. The manual commands accept `--love "path/to/love"` and `--identity kanto-rush-test` **before** the action. For offline setup with dependencies already installed, pass `--engine-source "path/to/gen1recomp"` to the Setup script or after `play.py setup`. This must be a Git repository containing the pinned commit.
 
 ### Runtime verification and modifications
 

@@ -7,7 +7,7 @@ from effects import build_effects
 from inputs import make_inputs
 from shiny import build_shinies
 from variants import flame, projectiles
-from rom import load_rom
+from rom import FIRERED_SHA1, RESCUE_SHA1, load_rom
 from field import build_field
 
 
@@ -22,8 +22,8 @@ def main():
     if args.output.exists():
         parser.error("Choose a new output directory.")
     try:
-        fr = load_rom(args.firered, "41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc")
-        pmd = load_rom(args.rescue_team, "9f4cfc5b5f4859d17169a485462e977c7aac2b89")
+        fr = load_rom(args.firered, FIRERED_SHA1)
+        pmd = load_rom(args.rescue_team, RESCUE_SHA1)
     except (OSError, ValueError) as error:
         parser.error(str(error))
     args.output.parent.mkdir(parents=True, exist_ok=True)

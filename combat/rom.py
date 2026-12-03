@@ -38,6 +38,10 @@ ALIASES = {
 }
 
 
+FIRERED_SHA1 = "41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc"
+RESCUE_SHA1 = "9f4cfc5b5f4859d17169a485462e977c7aac2b89"
+
+
 def load_rom(path, sha1):
     data = path.read_bytes()
     if hashlib.sha1(data).hexdigest() != sha1:

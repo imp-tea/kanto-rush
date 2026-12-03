@@ -4,3 +4,8 @@ __pycache__/
 *.py[cod]
 *.gba
 .DS_Store
+/ROMs/*
+!/ROMs/README.md
+/Play-macOS.command
+/Play-Windows.cmd
+/Play-Linux.sh

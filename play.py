@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import contextmanager
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,9 @@ import subprocess
 import sys
 import tempfile
 import uuid
+
+from combat.rom import FIRERED_SHA1, RESCUE_SHA1
+from installer.love import love_executable
 
 ROOT = Path(__file__).resolve().parent
 RUNTIME = ROOT / "runtime"
@@ -24,27 +28,111 @@ CREDIT = "Based on the Pokemon Gen 1 Recompilation Project by BOIS CLUB GAMES, L
 RECEIPT = "kanto-rush-install.json"
 
 
-def love_executable(value):
-    if value:
-        path = Path(value).expanduser()
-        if path.suffix == ".app":
-            path /= "Contents/MacOS/love"
-        if path.is_file():
-            return str(path.resolve())
-        found = shutil.which(value)
-        if found:
-            return found
-    else:
-        candidates = [
-            shutil.which("love"),
-            Path.home() / "Applications/love.app/Contents/MacOS/love",
-            Path("/Applications/love.app/Contents/MacOS/love"),
-            Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "LOVE/love.exe",
+COMPONENTS = ("firered", "asset_packs/pmd_red", "mods/kanto_field", "kanto-engine")
+
+
+def digest_file(path, algorithm="sha256"):
+    digest = hashlib.new(algorithm)
+    with path.open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def rom_paths(firered=None, rescue_team=None):
+    folder = ROOT / "ROMs"
+    requested = (
+        ("Pokémon FireRed", FIRERED_SHA1, firered),
+        ("Pokémon Mystery Dungeon: Red Rescue Team", RESCUE_SHA1, rescue_team),
+    )
+    found, rejected = {}, []
+    if any(path is None for _, _, path in requested) and folder.is_dir():
+        for file in sorted(folder.iterdir()):
+            if file.suffix.lower() != ".gba" or not file.is_file():
+                continue
+            sha = digest_file(file, "sha1")
+            if sha in (FIRERED_SHA1, RESCUE_SHA1):
+                found.setdefault(sha, file)
+            else:
+                rejected.append(f"  {file.name}  {sha}")
+    missing = []
+    for name, sha, path in requested:
+        if path is not None:
+            if digest_file(path, "sha1") != sha:
+                raise ValueError(
+                    f"Unsupported {name} ROM at {path}. Expected SHA-1 {sha}."
+                )
+            found[sha] = path
+        if sha not in found:
+            missing.append(f"  {name}  {sha}")
+    if missing:
+        message = [
+            f"Place these unzipped .gba files in {folder}, then run Setup again:",
+            *missing,
         ]
-        for path in candidates:
-            if path and Path(path).is_file():
-                return str(path)
-    raise ValueError("Install LÖVE 11.5 or supply --love with the path to its executable.")
+        if rejected:
+            message.extend(
+                ["Unrecognized .gba files (name and actual SHA-1):", *rejected]
+            )
+        raise ValueError("\n".join(message))
+    return found[FIRERED_SHA1].resolve(), found[RESCUE_SHA1].resolve()
+
+
+def source_stamp():
+    paths = [ROOT / "play.py", ROOT / "requirements.txt", ROOT / "installer/love.py"]
+    for folder in (ROOT / "combat", RUNTIME):
+        paths.extend(
+            p
+            for p in folder.rglob("*")
+            if p.is_file()
+            and p.suffix.lower() in {".py", ".lua", ".json", ".patch", ".md"}
+        )
+    stamp = hashlib.sha256()
+    for path in sorted(paths):
+        stamp.update(
+            path.relative_to(ROOT).as_posix().encode()
+            + b"\0"
+            + bytes.fromhex(digest_file(path))
+        )
+    return stamp.hexdigest()
+
+
+def installed_files(profile):
+    return {
+        p.relative_to(profile).as_posix(): digest_file(p)
+        for part in COMPONENTS
+        for p in sorted((profile / part).rglob("*"))
+        if p.is_file()
+    }
+
+
+def current_install(profile, stamp):
+    try:
+        receipt = json.loads((profile / RECEIPT).read_text(encoding="utf-8"))
+        if receipt.get("verified_source") != stamp:
+            return False
+        files = receipt["files"]
+        required = {
+            "firered/rom-cache.complete",
+            "mods/kanto_field/library.lua",
+            "kanto-engine/main.lua",
+            "asset_packs/pmd_red/sprites/pack.lua",
+        }
+        if not isinstance(files, dict) or not required.issubset(files):
+            return False
+        for name, expected in files.items():
+            path = Path(name)
+            if (
+                path.is_absolute()
+                or ".." in path.parts
+                or not any(name.startswith(c + "/") for c in COMPONENTS)
+            ):
+                return False
+            if digest_file(profile / path) != expected:
+                return False
+        return True
+    except (OSError, ValueError, KeyError, AttributeError):
+        return False
 
 
 def profile_root():
@@ -52,13 +140,17 @@ def profile_root():
         return Path.home() / "Library/Application Support/LOVE"
     if os.name == "nt":
         return Path(os.environ["APPDATA"]) / "LOVE"
-    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "love"
+    return (
+        Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "love"
+    )
 
 
 def engine_checkout(source, work, engine):
     def git(*args, **kwargs):
         return subprocess.run(
-            ["git", "-c", "core.autocrlf=false", "-C", str(work), *args], check=True, **kwargs
+            ["git", "-c", "core.autocrlf=false", "-C", str(work), *args],
+            check=True,
+            **kwargs,
         )
 
     work.mkdir()
@@ -66,8 +158,17 @@ def engine_checkout(source, work, engine):
     git("fetch", "--quiet", "--no-tags", "--depth=1", source, BASE)
     git("read-tree", BASE)
     for name in (*TREES, "story-start"):
-        git("apply", "--cached", "--whitespace=nowarn", str(RUNTIME / "engine" / (name + ".patch")))
-        if name in TREES and git("write-tree", capture_output=True).stdout.decode().strip() != TREES[name]:
+        git(
+            "apply",
+            "--cached",
+            "--whitespace=nowarn",
+            str(RUNTIME / "engine" / (name + ".patch")),
+        )
+        if (
+            name in TREES
+            and git("write-tree", capture_output=True).stdout.decode().strip()
+            != TREES[name]
+        ):
             raise ValueError(f"Unexpected engine tree after {name}")
     reserved = {
         "src/import/" + n + ".lua"
@@ -105,7 +206,9 @@ def engine_checkout(source, work, engine):
 
 
 def run_love(executable, engine, identity, mode, timeout=None, **extra):
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("POKEPORT_", "KANTO_"))}
+    env = {
+        k: v for k, v in os.environ.items() if not k.startswith(("POKEPORT_", "KANTO_"))
+    }
     env.update(
         POKEPORT_IDENTITY=identity,
         POKEPORT_VERSION="firered",
@@ -113,7 +216,9 @@ def run_love(executable, engine, identity, mode, timeout=None, **extra):
         KANTO_RUSH_MODE=mode,
         **extra,
     )
-    subprocess.run([executable, str(engine)], cwd=engine, env=env, check=True, timeout=timeout)
+    subprocess.run(
+        [executable, str(engine)], cwd=engine, env=env, check=True, timeout=timeout
+    )
 
 
 @contextmanager
@@ -139,9 +244,13 @@ def locked(profile):
 
 
 def publish(stage, profile):
-    names = ("firered", "asset_packs/pmd_red", "mods/kanto_field", "kanto-engine", RECEIPT)
-    if not (profile / RECEIPT).is_file() and any((profile / name).exists() for name in names):
-        raise ValueError(f"Existing game files in unmanaged profile {profile}. Choose another --identity.")
+    names = (*COMPONENTS, RECEIPT)
+    if not (profile / RECEIPT).is_file() and any(
+        (profile / name).exists() for name in names
+    ):
+        raise ValueError(
+            f"Existing game files in unmanaged profile {profile}. Choose another --identity."
+        )
     backup = stage / "previous"
     moved, installed = [], []
     try:
@@ -165,11 +274,14 @@ def publish(stage, profile):
 def setup(args, profile, executable):
     sys.path[:0] = [str(RUNTIME), str(ROOT / "combat")]
     from assemble import assemble
-    from rom import load_rom
 
-    fr, pmd = args.firered.resolve(), args.rescue_team.resolve()
-    load_rom(fr, "41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc")
-    load_rom(pmd, "9f4cfc5b5f4859d17169a485462e977c7aac2b89")
+    fr, pmd = rom_paths(args.firered, args.rescue_team)
+    stamp = source_stamp()
+    if not args.force and current_install(profile, stamp):
+        print(
+            f"Already verified. Installed files match this checkout. Ready to play in {profile}"
+        )
+        return
     source = str(Path(args.engine_source).resolve()) if args.engine_source else UPSTREAM
     identity = "kanto-rush-import-" + uuid.uuid4().hex
     stage = profile.parent / identity
@@ -208,10 +320,26 @@ def setup(args, profile, executable):
                 ],
                 check=True,
             )
-            print("Building the combat kernel, audio, maps and field graphics", flush=True)
+            print(
+                "Building the combat kernel, audio, maps and field graphics", flush=True
+            )
             assemble(stage, mod)
+            print(
+                "Verifying New Game, starter selection and field combat in a temporary profile…",
+                flush=True,
+            )
+            verify(stage, executable)
             (stage / RECEIPT).write_text(
-                json.dumps({"base": BASE, "engine_tree": TREES["ability-capsule"]}) + "\n", encoding="utf-8"
+                json.dumps(
+                    {
+                        "base": BASE,
+                        "engine_tree": TREES["ability-capsule"],
+                        "verified_source": stamp,
+                        "files": installed_files(stage),
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
             )
         publish(stage, profile)
     finally:
@@ -225,7 +353,9 @@ def verify(profile, executable):
     scratch.mkdir()
     try:
         for name in ("firered", "asset_packs/pmd_red", "mods/kanto_field"):
-            shutil.copytree(profile / name, scratch / name, copy_function=shutil.copyfile)
+            shutil.copytree(
+                profile / name, scratch / name, copy_function=shutil.copyfile
+            )
         run_love(
             executable,
             profile / "kanto-engine",
@@ -236,7 +366,9 @@ def verify(profile, executable):
             POKEPORT_BACKGROUND="1",
         )
         if not (scratch / "story-verified.txt").is_file():
-            raise ValueError("The story verification ended before the battle returned to exploration.")
+            raise ValueError(
+                "The story verification ended before the battle returned to exploration."
+            )
     finally:
         shutil.rmtree(scratch)
 
@@ -244,17 +376,36 @@ def verify(profile, executable):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--love", help="LÖVE 11.5 executable")
-    parser.add_argument("--identity", default="kanto-rush", help="Separate Kanto Rush save profile")
+    parser.add_argument(
+        "--identity", default="kanto-rush", help="Separate Kanto Rush save profile"
+    )
     actions = parser.add_subparsers(dest="action", required=True)
     install = actions.add_parser("setup")
-    install.add_argument("--firered", type=Path, required=True)
-    install.add_argument("--rescue-team", type=Path, required=True)
-    install.add_argument("--engine-source", help="Local Git repository containing the pinned upstream commit")
+    install.add_argument(
+        "--firered", type=Path, help="FireRed .gba (otherwise detected in ROMs/)"
+    )
+    install.add_argument(
+        "--rescue-team",
+        type=Path,
+        help="Red Rescue Team .gba (otherwise detected in ROMs/)",
+    )
+    install.add_argument(
+        "--force", action="store_true", help="Rebuild even a verified installation"
+    )
+    install.add_argument(
+        "--engine-source",
+        help="Local Git repository containing the pinned upstream commit",
+    )
     actions.add_parser("play")
-    actions.add_parser("verify", help="Test New Game and the first rival battle in a disposable profile")
+    actions.add_parser(
+        "verify",
+        help="Test New Game and the first rival battle in a disposable profile",
+    )
     args = parser.parse_args()
     if not re.fullmatch(r"kanto-rush(?:-[a-z0-9-]+)?", args.identity):
-        parser.error("Use kanto-rush or kanto-rush- followed by a lowercase profile name.")
+        parser.error(
+            "Use kanto-rush or kanto-rush- followed by a lowercase profile name."
+        )
     profile = profile_root() / args.identity
     print(CREDIT, flush=True)
     try:
