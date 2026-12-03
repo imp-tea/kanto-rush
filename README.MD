@@ -14,6 +14,8 @@ Kanto Rush is a real-time field combat mod for FireRed. This checkout builds and
 | macOS | Double-click [Setup-macOS.command](Setup-macOS.command) | Double-click `Play-macOS.command` |
 | Linux | In the checkout, run [./Setup-Linux.sh](Setup-Linux.sh) | Run `./Play-Linux.sh` |
 
+**Tested on macOS.** A clean install reached the first rival battle. A manual test also confirmed that **Continue** loaded the saved game after rerunning Setup. Native Windows and Linux testing is planned for a future build.
+
 First setup needs an internet connection and a graphical desktop. It checks for Git, Python 3.10+ and LÖVE 11.5. Windows uses WinGet (Microsoft App Installer) for missing Git or Python. macOS uses Apple’s Command Line Tools for Git, and Homebrew or the signed Python.org installer for Python. Linux uses APT, DNF or pacman for missing system dependencies. On other distributions, install the listed packages with your package manager and rerun Setup. Run Setup as your own user. It requests administrator access only when a system package needs it.
 
 Setup installs Pillow in the checkout’s `.venv`. If LÖVE 11.5 is missing on macOS, Windows or x86-64 Linux, setup downloads the official release into `build/` and checks its SHA-256. Other Linux CPUs need a distribution build of LÖVE 11.5. The installer fetches the pinned engine, extracts both ROMs locally, builds the mod and plays through the first rival battle in a temporary profile. When verification passes it installs the game in your `kanto-rush` LÖVE profile and prints its location.
@@ -86,6 +88,6 @@ On macOS with Python 3.14.6 and Pillow 12.3.0, all 243 body records, 243 effect 
 
 The capture-free build omits historical clip evidence on 151 bodies, effect verification on 242 effects and capture flags on 2,712 move records. A second build with reads from the development workspace and installed profiles blocked, apart from the two ROMs, reproduced all 989 output files byte-for-byte.
 
-With the generated pack in a disposable copy of the demo runtime, gamepad inputs made Charmander release Scratch against Rattata and Ember against Pidgey on Route 1. Both encounters returned to exploration after scripted wins. Native Windows and Linux builds and gameplay still need testing.
+With the generated pack in a disposable copy of the demo runtime, gamepad inputs made Charmander release Scratch against Rattata and Ember against Pidgey on Route 1. Both encounters returned to exploration after scripted wins.
 
 Based on the Pokemon Gen 1 Recompilation Project by BOIS CLUB GAMES, LLC ([github.com/bryanthaboi/gen1recomp](https://github.com/bryanthaboi/gen1recomp)).
