@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "batch": "J",
+  "moves": {
+    "MOVE_DRAGON_RAGE": {
+      "cost": 28,
+      "description": "Fire a homing dragon shot for fixed damage. The cap scales with the foe's maximum HP.",
+      "behavior": {
+        "kind": "projectile"
+      },
+      "tuning": {
+        "damage": 40,
+        "range": 145,
+        "speed": 125,
+        "turn_degrees": 70,
+        "cooldown": 3.8,
+        "revision": "dragon_fixed",
+        "projectile_fit_lifetime": true,
+        "knockback": 8,
+        "knockback_seconds": 0.12
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_FIRE_SPIN": {
+      "cost": 22,
+      "description": "Place a ring of fire for five seconds; crossing its rim hurts, but its center is safe.",
+      "behavior": {
+        "kind": "strike"
+      },
+      "tuning": {
+        "range": 60,
+        "min_range": 0,
+        "radius": 22,
+        "fixed_range": true,
+        "damage": 12,
+        "cooldown": 4,
+        "recovery": 0.22,
+        "status": null,
+        "status_duration": 5,
+        "status_chance": null,
+        "status_multiplier": null,
+        "revision": "fire_ring",
+        "body_stationary": true
+      },
+      "presentation": {
+        "impact": null
+      },
+      "assistance": {},
+      "deferred": [
+        "Native full-field fire impact is replaced by a hollow procedural pixel-flame ring."
+      ]
+    },
+    "MOVE_HEAT_WAVE": {
+      "cost": 32,
+      "description": "Release an expanding ring of heat that pushes foes and may burn them.",
+      "behavior": {
+        "kind": "area"
+      },
+      "tuning": {
+        "range": 90,
+        "radius": 4,
+        "fixed_range": true,
+        "cooldown": 3.8,
+        "status_duration": 6,
+        "status_chance": 0.25,
+        "revision": "heat_ring",
+        "wave_speed": 163.63636363636363,
+        "knockback": 10,
+        "knockback_seconds": 0.12,
+        "body_stationary": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": [
+        "Native battlefield background is replaced by an expanding procedural flame front."
+      ]
+    },
+    "MOVE_LIGHT_SCREEN": {
+      "cost": 26,
+      "description": "Carry a protective screen that halves direct special damage for seven seconds.",
+      "behavior": {
+        "kind": "self",
+        "status": "light_screen"
+      },
+      "tuning": {
+        "cooldown": 10,
+        "status_duration": 7,
+        "revision": "light_screen",
+        "body_stationary": true
+      },
+      "presentation": {
+        "impact": null
+      },
+      "assistance": {},
+      "deferred": [
+        "Native battlefield-sized screen art is replaced by a compact procedural screen attached to the user."
+      ]
+    },
+    "MOVE_FEATHERDANCE": {
+      "cost": 22,
+      "description": "Surround a foe with feathers, lowering its Attack two stages for six seconds.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "range": 45,
+        "radius": 10,
+        "cooldown": 4,
+        "status_duration": 6,
+        "status_stages": 2,
+        "status_multiplier": null,
+        "damage_multiplier": 0.5,
+        "revision": "feather",
+        "impact_follow": true,
+        "body_stationary": true
+      },
+      "presentation": {},
+      "assistance": {
+        "approach_step": 0,
+        "contact_half_angle": 30
+      },
+      "deferred": []
+    },
+    "MOVE_SWEET_SCENT": {
+      "cost": 16,
+      "description": "Scent an area for seven seconds, revealing foes and suppressing their evasion bonuses.",
+      "behavior": {
+        "kind": "strike"
+      },
+      "tuning": {
+        "range": 64,
+        "min_range": 0,
+        "radius": 30,
+        "fixed_range": true,
+        "cooldown": 5,
+        "status_duration": 7,
+        "revision": "scent_patch",
+        "body_stationary": true,
+        "preview_only": null
+      },
+      "presentation": {
+        "impact": null,
+        "area_effect": 12
+      },
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_SKULL_BASH": {
+      "cost": 28,
+      "description": "Brace without flinching, track your foe, then lunge headfirst into a heavy strike.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "range": 26,
+        "cooldown": 3,
+        "charge_seconds": 0.8,
+        "lunge_distance": 26,
+        "lunge_seconds": 0.14,
+        "revision": "skull",
+        "knockback": 12,
+        "knockback_seconds": 0.14,
+        "startup_armor": true
+      },
+      "presentation": {},
+      "assistance": {
+        "approach_step": 0,
+        "tracking_commit": 0,
+        "tracking_turn": 540
+      },
+      "deferred": []
+    },
+    "MOVE_SUPER_FANG": {
+      "cost": 25,
+      "description": "Bite away half a foe's current HP, up to 35% of its maximum HP.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "range": 27,
+        "cooldown": 3.8,
+        "revision": "super_fang",
+        "knockback": 6,
+        "knockback_seconds": 0.1
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    }
+  }
+}

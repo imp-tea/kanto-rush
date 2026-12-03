@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "batch": "Z",
+  "moves": {
+    "MOVE_REVENGE": {
+      "cost": 24,
+      "description": "Brace through incoming damage and strike twice as hard if hit during startup.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "revision": "revenge",
+        "charge_seconds": null,
+        "startup_armor": true,
+        "cooldown": 2.6,
+        "knockback": 12,
+        "knockback_seconds": 0.12
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_VITAL_THROW": {
+      "cost": 24,
+      "description": "Catch a close physical strike, halve its damage and throw the attacker behind you.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "status": "vital_throw",
+        "status_multiplier": null,
+        "status_duration": 0.75,
+        "cooldown": 3.5
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_SUBMISSION": {
+      "cost": 22,
+      "description": "Drive the foe back and take recoil equal to a quarter of the damage dealt.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "knockback": 16,
+        "knockback_seconds": 0.14,
+        "recoil_fraction": 0.25,
+        "cooldown": 1.7
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_DYNAMICPUNCH": {
+      "cost": 25,
+      "description": "Brace for a heavy punch that confuses the foe for five seconds.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "revision": "dynamic_punch",
+        "startup_armor": true,
+        "status": "confuse",
+        "status_duration": 5,
+        "knockback": 10,
+        "knockback_seconds": 0.12,
+        "cooldown": 3
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_EXTREMESPEED": {
+      "cost": 26,
+      "description": "Dash straight ahead and strike the first foe in your path.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "revision": "extreme_speed",
+        "lunge_distance": 40,
+        "lunge_seconds": 0.12,
+        "cooldown": 2.4,
+        "knockback": 10,
+        "knockback_seconds": 0.1
+      },
+      "presentation": {},
+      "assistance": {
+        "approach_step": 0,
+        "tracking_turn": 0,
+        "melee_active_seconds": 0.14
+      },
+      "deferred": []
+    },
+    "MOVE_MIRROR_COAT": {
+      "cost": 27,
+      "description": "Brace for a special hit, absorb half and return the prevented damage twofold as a bolt.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "status": "mirror_coat",
+        "status_duration": 1,
+        "status_multiplier": null,
+        "range": 96,
+        "radius": 4,
+        "speed": 145,
+        "cooldown": 5
+      },
+      "presentation": {
+        "projectile": 276,
+        "projectile_fit_lifetime": true
+      },
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_ACID_ARMOR": {
+      "cost": 24,
+      "description": "Coat yourself in liquid armor to take 40% less physical damage for seven seconds. Leave a toxic patch where you cast.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "move_while_cast": true,
+        "status": "acid_armor",
+        "status_multiplier": 0.6,
+        "status_duration": 7,
+        "cooldown": 10
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_OUTRAGE": {
+      "cost": 32,
+      "description": "Rampage through three strikes, then become briefly confused.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "revision": "thrash",
+        "hit_count": 3,
+        "hit_interval": 0.28,
+        "turn_degrees": 25,
+        "status_duration": 1.5,
+        "finisher_push": 10,
+        "knockback_seconds": 0.11,
+        "cooldown": 4
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    }
+  }
+}

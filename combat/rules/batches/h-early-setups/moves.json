@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "batch": "H",
+  "moves": {
+    "MOVE_BIND": {
+      "cost": 16,
+      "description": "Bind a foe for 2.5 seconds with damage every half-second; neither fighter can dodge.",
+      "behavior": {
+        "kind": "melee",
+        "status": "bound"
+      },
+      "tuning": {
+        "range": 26,
+        "radius": 6,
+        "cooldown": 2.7,
+        "recovery": 0.22,
+        "status_duration": 2.5,
+        "status_chance": 1,
+        "status_multiplier": 0.5,
+        "knockback": null,
+        "revision": "bind",
+        "impact_follow": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_MUD_SPORT": {
+      "cost": 20,
+      "description": "Spread lasting mud; anyone standing in it takes half direct Electric damage until battle ends.",
+      "behavior": {
+        "kind": "self",
+        "status": null
+      },
+      "tuning": {
+        "range": 0,
+        "radius": 36,
+        "damage": 0,
+        "cooldown": 6,
+        "recovery": 0.3,
+        "status_duration": null,
+        "weather": null,
+        "preview_only": null,
+        "revision": "mud_patch",
+        "body_stationary": true
+      },
+      "presentation": {
+        "impact": null
+      },
+      "assistance": {},
+      "deferred": [
+        "The native falling mud/background is replaced by a stationary procedural ground patch and splash."
+      ]
+    },
+    "MOVE_SCREECH": {
+      "cost": 18,
+      "description": "Unleash a piercing cry that lowers a nearby foe's Defense two stages for five seconds.",
+      "behavior": {
+        "kind": "melee",
+        "status": "exposed"
+      },
+      "tuning": {
+        "range": 48,
+        "radius": 10,
+        "damage": 0,
+        "cooldown": 4.5,
+        "recovery": 0.22,
+        "charge_seconds": 0.35,
+        "status_duration": 5,
+        "status_multiplier": 2,
+        "status_stages": 2,
+        "status_chance": 1,
+        "knockback": null,
+        "body_stationary": true,
+        "revision": "screech",
+        "impact_follow": true
+      },
+      "presentation": {},
+      "assistance": {
+        "approach_step": 0,
+        "contact_half_angle": 25
+      },
+      "deferred": []
+    },
+    "MOVE_STUN_SPORE": {
+      "cost": 22,
+      "description": "Scatter spores that slow nearby foes and halve their stamina recovery for five seconds.",
+      "behavior": {
+        "kind": "area",
+        "status": "numb"
+      },
+      "tuning": {
+        "range": 45,
+        "radius": 45,
+        "damage": 0,
+        "cooldown": 4.5,
+        "recovery": 0.25,
+        "status_duration": 5,
+        "status_multiplier": 0.7,
+        "status_chance": 1,
+        "damage_multiplier": null,
+        "revision": "spore",
+        "body_stationary": true,
+        "impact_speed": 1.5,
+        "impact_follow": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_SLEEP_POWDER": {
+      "cost": 24,
+      "description": "Scatter sleeping dust around you; foes sleep for up to 2.75 seconds until struck.",
+      "behavior": {
+        "kind": "area",
+        "status": "sleep"
+      },
+      "tuning": {
+        "range": 40,
+        "radius": 40,
+        "damage": 0,
+        "cooldown": 6,
+        "recovery": 0.3,
+        "status_duration": 2.75,
+        "status_chance": 1,
+        "revision": "sleep_powder",
+        "body_stationary": true,
+        "impact_speed": 1.5,
+        "impact_follow": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_SUPERSONIC": {
+      "cost": 17,
+      "description": "Fire a traveling sound ring that makes a foe’s aim sway for five seconds.",
+      "behavior": {
+        "kind": "projectile",
+        "status": "confuse"
+      },
+      "tuning": {
+        "range": 145,
+        "radius": 3.5,
+        "speed": 125,
+        "damage": 0,
+        "cooldown": 3.5,
+        "recovery": 0.25,
+        "status_duration": 5,
+        "status_chance": 1,
+        "status_multiplier": 1,
+        "projectile_fit_lifetime": true,
+        "knockback": null
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_FOCUS_ENERGY": {
+      "cost": 19,
+      "description": "For seven seconds, your next centered attack gains 35% damage; held attacks are excluded.",
+      "behavior": {
+        "kind": "self",
+        "status": "focus"
+      },
+      "tuning": {
+        "range": 0,
+        "radius": 0,
+        "damage": 0,
+        "cooldown": 6,
+        "recovery": 0.3,
+        "status_duration": 7,
+        "status_multiplier": 1.35,
+        "revision": "focus",
+        "body_stationary": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_GROWTH": {
+      "cost": 20,
+      "description": "Raise Special Attack for seven seconds; sunshine also raises Attack.",
+      "behavior": {
+        "kind": "self",
+        "status": "growth"
+      },
+      "tuning": {
+        "range": 0,
+        "radius": 0,
+        "damage": 0,
+        "cooldown": 6,
+        "recovery": 0.3,
+        "status_duration": 7,
+        "status_multiplier": 1.5,
+        "revision": "growth",
+        "body_stationary": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    }
+  }
+}

@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "batch": "G",
+  "moves": {
+    "MOVE_TAIL_WHIP": {
+      "cost": 12,
+      "description": "Sweep your tail to lower nearby foes' physical Defense for six seconds.",
+      "behavior": {
+        "kind": "melee",
+        "status": "exposed"
+      },
+      "tuning": {
+        "range": 48,
+        "radius": 8,
+        "damage": 0,
+        "cooldown": 2.5,
+        "recovery": 0.22,
+        "status_duration": 6,
+        "status_multiplier": 1.5,
+        "knockback": null
+      },
+      "presentation": {},
+      "assistance": {
+        "approach_step": 0,
+        "contact_half_angle": 45
+      },
+      "deferred": []
+    },
+    "MOVE_LEER": {
+      "cost": 13,
+      "description": "Fix a foe with a longer-reaching stare that lowers physical Defense for six seconds.",
+      "behavior": {
+        "kind": "melee",
+        "status": "exposed"
+      },
+      "tuning": {
+        "range": 60,
+        "radius": 6,
+        "damage": 0,
+        "cooldown": 3,
+        "recovery": 0.22,
+        "status_duration": 6,
+        "status_multiplier": 1.5,
+        "knockback": null
+      },
+      "presentation": {},
+      "assistance": {
+        "approach_step": 0,
+        "contact_half_angle": 12
+      },
+      "deferred": []
+    },
+    "MOVE_WITHDRAW": {
+      "cost": 14,
+      "description": "Hold to take damage as stamina loss. Stamina cannot recharge inside the shell, and an empty guard breaks.",
+      "behavior": {
+        "kind": "self",
+        "status": null
+      },
+      "tuning": {
+        "range": 0,
+        "radius": 0,
+        "damage": 0,
+        "cooldown": 3,
+        "recovery": 0.3,
+        "status_duration": null,
+        "status_multiplier": null,
+        "revision": "withdraw",
+        "body_stationary": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_LOW_KICK": {
+      "cost": 16,
+      "description": "Sweep a foe's legs, hitting heavier Pokemon harder and knocking them back.",
+      "behavior": {
+        "kind": "melee",
+        "status": null
+      },
+      "tuning": {
+        "range": 26,
+        "radius": 6,
+        "cooldown": 1.2,
+        "recovery": 0.22,
+        "knockback": 6,
+        "knockback_seconds": 0.1,
+        "startup_armor": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_CONFUSION": {
+      "cost": 17,
+      "description": "Catch a nearby foe in a psychic pulse that may make its aim sway.",
+      "behavior": {
+        "kind": "melee",
+        "status": "confuse"
+      },
+      "tuning": {
+        "range": 38,
+        "radius": 6,
+        "cooldown": 1.4,
+        "recovery": 0.22,
+        "status_duration": 3,
+        "status_chance": 0.25,
+        "status_multiplier": 1,
+        "revision": "psychic_pulse",
+        "body_stationary": true
+      },
+      "presentation": {},
+      "assistance": {
+        "approach_step": 0
+      },
+      "deferred": [
+        "Native full-screen background FX 222 is replaced by a local procedural psychic pulse."
+      ]
+    },
+    "MOVE_KARATE_CHOP": {
+      "cost": 14,
+      "description": "Chop a foe, dealing extra damage if you catch it sidestepping.",
+      "behavior": {
+        "kind": "melee",
+        "status": null
+      },
+      "tuning": {
+        "range": 26,
+        "radius": 6,
+        "cooldown": 1,
+        "recovery": 0.22,
+        "knockback": 4,
+        "knockback_seconds": 0.1,
+        "crit_chance": null,
+        "revision": "karate",
+        "strafe_power": 63
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_HYPER_FANG": {
+      "cost": 23,
+      "description": "Bite down hard and briefly root a foe that is retreating from you.",
+      "behavior": {
+        "kind": "melee",
+        "status": null
+      },
+      "tuning": {
+        "range": 27,
+        "radius": 6,
+        "cooldown": 1.7,
+        "recovery": 0.22,
+        "status_duration": null,
+        "status_chance": null,
+        "status_multiplier": null,
+        "revision": "hyperfang",
+        "knockback": 4,
+        "knockback_seconds": 0.1
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_LEECH_SEED": {
+      "cost": 22,
+      "description": "Plant a seed that drains health to you for seven seconds, even if the foe moves away. A missed seed grows into allied cover.",
+      "behavior": {
+        "kind": "projectile",
+        "status": "seed"
+      },
+      "tuning": {
+        "range": 96,
+        "radius": 3.5,
+        "speed": 125,
+        "damage": 0,
+        "cooldown": 5,
+        "recovery": 0.25,
+        "status_duration": 7,
+        "status_chance": 1,
+        "revision": "leech_seed",
+        "projectile_fit_lifetime": true,
+        "knockback": null
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": [
+        "Retains the explicitly authored idle cast where the RRT body selector is unresolved; existing seed/impact sprites are reused."
+      ]
+    }
+  }
+}

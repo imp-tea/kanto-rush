@@ -1,0 +1,106 @@
+"""Choose the story move sounds from the locally imported FireRed battle animations."""
+
+from move_batches import ALIASES, RESCUE_EQUIVALENTS
+from serialize import lua
+
+PILOT = {"SCRATCH", "EMBER", "FLAMETHROWER", "HYDRO_PUMP", "THUNDER_WAVE"}
+CURATED = {
+    "TACKLE": (None, 132),
+    "GUST": (125, 126),
+    "WATER_GUN": (117, 135),
+    "BUBBLE": (117, 119),
+    "RAZOR_LEAF": (153, 129),
+    "VINE_WHIP": (136, 148),
+    "THUNDERBOLT": (111, 112),
+    "THUNDER": (131, 214),
+}
+FALLBACK = dict(
+    NORMAL=136,
+    FIGHTING=136,
+    FLYING=125,
+    FIRE=144,
+    WATER=117,
+    GRASS=153,
+    ELECTRIC=111,
+    ICE=130,
+    BUG=122,
+    POISON=141,
+    GROUND=152,
+    ROCK=124,
+    PSYCHIC=182,
+    GHOST=189,
+    DARK=183,
+    DRAGON=164,
+    STEEL=191,
+)
+
+
+def sound_commands(pack, move_id):
+    found, seen = [], set()
+
+    def walk(rows):
+        for row in rows:
+            if "se" in row:
+                found.append((row["se"], row.get("pan", row.get("from", 0))))
+            elif row.get("task") == "SoundTask_LoopSEAdjustPanning":
+                found.append(tuple(row["args"][:2]))
+            elif row.get("task") == "SoundTask_FireBlast":
+                found.extend(zip(row["args"][:2], (-64, 63)))
+            if row.get("callback") == "BulletSeed":
+                found.append((159, 63))
+            for name in ("label", "label1", "label2"):
+                label = row.get(name)
+                if label in pack["labels"] and label not in seen:
+                    seen.add(label)
+                    walk(pack["labels"][label])
+
+    walk(pack["moves"].get(str(move_id), []))
+    return list(dict.fromkeys(found))
+
+
+def generate(pack, recipes, output):
+    clips, profiles = {}, {}
+
+    def cue(sound, loop=False):
+        name = f"auto_{'loop' if loop else 'se'}_{sound}"
+        clips[name] = dict(id=sound, loop=True, autoLoop=True) if loop else dict(id=sound, to=1.2)
+        return name
+
+    for key, recipe in sorted(recipes.items()):
+        move = key.removeprefix("MOVE_")
+        native_id = pack["ids"][RESCUE_EQUIVALENTS.get(key, ALIASES.get(key, key))]
+        rows = sound_commands(pack, native_id)
+        t = recipe["adaptation"]
+        kind = t["kind"]
+        status = "pilot" if move in PILOT else "curated_next_wave" if move in CURATED else "provisional"
+        profile = dict(kind=kind, status=status, native_move_id=native_id)
+        if move in PILOT:
+            profile["manual"] = True
+        else:
+            fallback = FALLBACK.get(recipe["move_type"], 136)
+            attacker = [sound for sound, pan in rows if pan < 0]
+            target = [sound for sound, pan in rows if pan > 0]
+            launch = (attacker or [sound for sound, pan in rows] or [fallback])[0]
+            hit = (target or [sound for sound, pan in rows] or [13])[0]
+            if move in CURATED:
+                launch, hit = CURATED[move]
+            elif kind in ("melee", "vines") and not attacker:
+                launch = None
+            profile["release"] = cue(launch) if launch else "scratch_swing"
+            profile["release_gain"] = 0.24 if launch else 0.15
+            if kind != "self":
+                profile["impact"] = cue(hit)
+                profile["impact_gain"] = 0.30
+            if t.get("channel"):
+                sustain = {"BUBBLEBEAM": 175, "AURORA_BEAM": 176, "MEGA_DRAIN": 173}.get(move, launch or hit)
+                profile.update(sustain=cue(sustain, True), sustain_gain=0.18, channel=True)
+            if move == "SOLARBEAM":
+                profile.update(
+                    charge=cue(206, True), release=cue(194), impact=cue(194), charge_field="solarCharge"
+                )
+            if move == "GROWL":
+                profile.update(release=cue(190), release_gain=0.22)
+                profile.pop("impact", None)  # A growling placeholder, not a punch on the target.
+
+        profiles[move] = profile
+    output.write_text("return " + lua(dict(clips=clips, moves=profiles)) + "\n", encoding="utf-8")

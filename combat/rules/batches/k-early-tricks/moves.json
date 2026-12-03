@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "batch": "K",
+  "moves": {
+    "MOVE_DOUBLE_TEAM": {
+      "cost": 20,
+      "description": "Create two decoys for five seconds; each hit may destroy a copy instead of hurting you.",
+      "behavior": {
+        "kind": "self",
+        "status": "decoy"
+      },
+      "tuning": {
+        "revision": "decoy",
+        "status_duration": 5,
+        "cooldown": 6,
+        "status_multiplier": null,
+        "body_stationary": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_ENDEAVOR": {
+      "cost": 23,
+      "description": "Strike away the HP difference against a healthier foe, up to 35% of its maximum HP.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "revision": "endeavor",
+        "range": 26,
+        "cooldown": 4,
+        "damage_mode": "hp_difference"
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_RAIN_DANCE": {
+      "cost": 28,
+      "description": "Call ten seconds of rain: Water damage rises by 25%, while Fire damage falls by 20%.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "revision": "rain",
+        "cooldown": 10,
+        "status_duration": 10,
+        "preview_only": null,
+        "body_stationary": true,
+        "weather": "rain"
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": [
+        "Native battlefield background is replaced by procedural rain beneath the HUD."
+      ]
+    },
+    "MOVE_SEISMIC_TOSS": {
+      "cost": 24,
+      "description": "Grab and throw a nearby foe; landing deals damage equal to your level.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "revision": "toss",
+        "range": 26,
+        "cooldown": 2.4,
+        "damage_mode": "level",
+        "knockback": null,
+        "knockback_seconds": null
+      },
+      "presentation": {
+        "impact": 237
+      },
+      "assistance": {
+        "approach_step": 0
+      },
+      "deferred": [
+        "A procedural lift and collision-safe 45 px throw replace the full native throw choreography."
+      ]
+    },
+    "MOVE_SILVER_WIND": {
+      "cost": 24,
+      "description": "Pulse silver wind around you; an outer-edge hit grants 20% movement speed for six seconds.",
+      "behavior": {
+        "kind": "area"
+      },
+      "tuning": {
+        "revision": "silver",
+        "range": 42,
+        "radius": 4,
+        "fixed_range": true,
+        "cooldown": 3.8,
+        "knockback": 6,
+        "knockback_seconds": 0.1,
+        "radial_push": true,
+        "body_stationary": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_SOLARBEAM": {
+      "cost": 40,
+      "description": "Hold to charge and store sunlight; tap or press at full charge to fire a powerful instant beam.",
+      "behavior": {
+        "kind": "beam"
+      },
+      "tuning": {
+        "revision": "solar",
+        "range": 175,
+        "radius": 6,
+        "fixed_range": true,
+        "cooldown": 4.5,
+        "recovery": 0.45,
+        "charge_seconds": 0,
+        "knockback": 6,
+        "knockback_seconds": 0.1,
+        "body_stationary": true
+      },
+      "presentation": {
+        "charge_effect": null,
+        "release": 247,
+        "impact": 246
+      },
+      "assistance": {},
+      "deferred": [
+        "Uses Hydro Pump hold/store/tap controls, with an instant procedural beam; full charge takes 2 s at 20 stamina/s."
+      ]
+    },
+    "MOVE_SWAGGER": {
+      "cost": 16,
+      "description": "Disorient a foe for five seconds, but raise its Attack by one stage for that time.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "revision": "swagger",
+        "range": 40,
+        "radius": 8,
+        "cooldown": 4,
+        "status_duration": 5,
+        "body_stationary": true,
+        "impact_follow": true
+      },
+      "presentation": {},
+      "assistance": {
+        "approach_step": 0,
+        "contact_half_angle": 30
+      },
+      "deferred": []
+    },
+    "MOVE_THRASH": {
+      "cost": 27,
+      "description": "Commit to three heavy swings with limited turning, then become briefly disoriented.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "revision": "thrash",
+        "range": 26,
+        "cooldown": 3.6,
+        "hit_count": 3,
+        "hit_interval": 0.28,
+        "chain_stun": true,
+        "knockback": 0,
+        "finisher_push": 10,
+        "knockback_seconds": 0.12,
+        "finish_body": true
+      },
+      "presentation": {},
+      "assistance": {
+        "approach_step": 0,
+        "tracking_commit": 0.06
+      },
+      "deferred": []
+    }
+  }
+}

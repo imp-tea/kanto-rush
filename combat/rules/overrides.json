@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "overrides": {
+    "109:MOVE_SECRET_POWER": {
+      "enabled": false
+    }
+  }
+}

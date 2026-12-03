@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "batch": "AA",
+  "moves": {
+    "MOVE_GRUDGE": {
+      "cost": 21,
+      "description": "For 3.5 s, the next move that damages you gets 3 s of extra cooldown.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "status": "grudge",
+        "status_duration": 3.5,
+        "cooldown": 6,
+        "preview_only": null,
+        "status_multiplier": null
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_IMPRISON": {
+      "cost": 26,
+      "description": "Seal shared equipped moves for 5 s. If all match, spare the cheapest.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "status": "imprison",
+        "status_duration": 5,
+        "cooldown": 8,
+        "preview_only": null,
+        "status_multiplier": null,
+        "no_damage": true,
+        "range": 45,
+        "damage_multiplier": null
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_CONVERSION": {
+      "cost": 17,
+      "description": "Adopt the type of your last damaging move for 9 s.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "status": "conversion",
+        "status_duration": 9,
+        "cooldown": 6,
+        "preview_only": null,
+        "status_multiplier": null
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_CONVERSION_2": {
+      "cost": 21,
+      "description": "Resist the type of the last direct hit you took by changing type for 8 s.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "status": "conversion",
+        "status_duration": 8,
+        "cooldown": 7,
+        "preview_only": null,
+        "status_multiplier": null
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_SHARPEN": {
+      "cost": 16,
+      "description": "For 8 s, your next physical hit in the outer half of its reach deals 40% more damage.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "status": "sharpen",
+        "status_duration": 8,
+        "cooldown": 6,
+        "preview_only": null,
+        "status_multiplier": null
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_LOCK_ON": {
+      "cost": 18,
+      "description": "Guide your next projectile volley toward a marked foe for up to 7 s. Its shots ignore accuracy penalties.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "status": "missile_lock",
+        "status_duration": 7,
+        "cooldown": 6,
+        "preview_only": null,
+        "status_multiplier": null,
+        "range": 96
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_COUNTER": {
+      "cost": 24,
+      "description": "Brace for 2 s, then lunge up to 30 px and return twice the HP lost to a physical blow, capped at 30% of the foe\u2019s max HP.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "status": "counter_ready",
+        "status_duration": 2,
+        "cooldown": 4,
+        "preview_only": null,
+        "status_multiplier": null,
+        "knockback": 12,
+        "knockback_seconds": 0.1
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_SHADOW_BALL": {
+      "cost": 25,
+      "description": "Fire a shadow orb with a 25% chance to lower Special Defense for 6 s.",
+      "behavior": {
+        "kind": "projectile"
+      },
+      "tuning": {
+        "status": "special_exposed",
+        "status_duration": 6,
+        "cooldown": 2.6,
+        "preview_only": null,
+        "status_multiplier": null,
+        "status_chance": 0.25,
+        "status_stages": 1,
+        "knockback": 8,
+        "knockback_seconds": 0.12
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    }
+  }
+}

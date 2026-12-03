@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "batch": "AB",
+  "moves": {
+    "MOVE_TAUNT": {
+      "cost": 18,
+      "description": "For 5 seconds, the foe cannot start Status moves. Physical and Special moves remain available.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "range": 48,
+        "radius": 7,
+        "no_damage": true,
+        "status": "taunt",
+        "status_duration": 5,
+        "cooldown": 7,
+        "preview_only": null
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_FRUSTRATION": {
+      "cost": 20,
+      "description": "Lunge 12 px and shove the foe back 14 px. Power rises as friendship falls, up to 102.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "range": 29,
+        "radius": 6,
+        "lunge_distance": 12,
+        "lunge_seconds": 0.12,
+        "knockback": 14,
+        "knockback_seconds": 0.14,
+        "cooldown": 2.1
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_BONEMERANG": {
+      "cost": 22,
+      "description": "The bone flies 80 px and retraces its path. Each foe can be struck once each way. Solid terrain stops the throw.",
+      "behavior": {
+        "kind": "projectile"
+      },
+      "tuning": {
+        "revision": "bonemerang",
+        "range": 80,
+        "radius": 4,
+        "speed": 154,
+        "hit_count": 1,
+        "hit_interval": null,
+        "fork_degrees": null,
+        "turn_degrees": null,
+        "cooldown": 2
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_BONE_RUSH": {
+      "cost": 21,
+      "description": "Fire three bones 0.18 seconds apart. Each flies up to 74 px and deals a separate physical hit.",
+      "behavior": {
+        "kind": "projectile"
+      },
+      "tuning": {
+        "range": 74,
+        "speed": 170,
+        "radius": 3,
+        "hit_count": 3,
+        "hit_interval": 0.18,
+        "cooldown": 1.85
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_SPITE": {
+      "cost": 18,
+      "description": "Add 3 seconds of cooldown to the foe’s last released move. Requires a previous move and respects Safeguard.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "range": 46,
+        "radius": 8,
+        "revision": "spite",
+        "no_damage": true,
+        "preview_only": null,
+        "cooldown": 5.5
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_NIGHT_SHADE": {
+      "cost": 22,
+      "description": "Pulse in a 40 px radius. Base damage equals your level before field damage scaling. Normal types are immune.",
+      "behavior": {
+        "kind": "area"
+      },
+      "tuning": {
+        "range": 40,
+        "radius": 0,
+        "cooldown": 2.4
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_DREAM_EATER": {
+      "cost": 23,
+      "description": "Strike a sleeping foe within reach and heal for half the HP actually removed. An awake foe takes no damage.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "range": 37,
+        "radius": 7,
+        "requires_sleep": true,
+        "drain_fraction": 0.5,
+        "cooldown": 3
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_SHADOW_PUNCH": {
+      "cost": 16,
+      "description": "Close 8 px and punch through accuracy and evasion penalties. The target can still dodge or move out of reach.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "range": 27,
+        "radius": 6,
+        "lunge_distance": 8,
+        "lunge_seconds": 0.09,
+        "sure_hit": true,
+        "knockback": 6,
+        "knockback_seconds": 0.1,
+        "cooldown": 1.35
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    }
+  }
+}

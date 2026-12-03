@@ -1,0 +1,210 @@
+{
+  "source_export": "move-review-20261106-020841Z.json",
+  "export_sha256": "6f899a8dc8d0b4df20b3958a7c282604bb58cb18bd4a24cd49d042019fb5ce91",
+  "original_catalog_sha256": "254f960412a13da84aff21f3cc7731c2bada9d5914c43ed8f63c3aa8e4c4602d",
+  "inspected_moves": [
+    "MOVE_ABSORB",
+    "MOVE_ACID",
+    "MOVE_ACID_ARMOR",
+    "MOVE_AERIAL_ACE",
+    "MOVE_AGILITY",
+    "MOVE_AIR_CUTTER",
+    "MOVE_AMNESIA",
+    "MOVE_ANCIENTPOWER",
+    "MOVE_AROMATHERAPY",
+    "MOVE_ASTONISH",
+    "MOVE_REGULAR_ATTACK",
+    "MOVE_ATTRACT",
+    "MOVE_AURORA_BEAM",
+    "MOVE_BARRAGE",
+    "MOVE_BARRIER",
+    "MOVE_BATON_PASS",
+    "MOVE_BELLY_DRUM",
+    "MOVE_BIND",
+    "MOVE_BITE",
+    "MOVE_BLAST_BURN",
+    "MOVE_BLIZZARD",
+    "MOVE_BLOCK",
+    "MOVE_BODY_SLAM",
+    "MOVE_BONE_CLUB",
+    "MOVE_BONE_RUSH",
+    "MOVE_BONEMERANG",
+    "MOVE_BOUNCE",
+    "MOVE_BRICK_BREAK",
+    "MOVE_BUBBLEBEAM",
+    "MOVE_BULK_UP",
+    "MOVE_BULLET_SEED",
+    "MOVE_CALM_MIND",
+    "MOVE_CAMOUFLAGE",
+    "MOVE_CHARGE",
+    "MOVE_CLAMP",
+    "MOVE_COMET_PUNCH",
+    "MOVE_CONFUSE_RAY",
+    "MOVE_CONFUSION",
+    "MOVE_CONSTRICT",
+    "MOVE_CONVERSION",
+    "MOVE_CONVERSION_2",
+    "MOVE_COSMIC_POWER",
+    "MOVE_COUNTER",
+    "MOVE_COVET",
+    "MOVE_CRABHAMMER",
+    "MOVE_CROSS_CHOP",
+    "MOVE_CRUNCH",
+    "MOVE_CURSE",
+    "MOVE_CUT",
+    "MOVE_DEFENSE_CURL",
+    "MOVE_DESTINY_BOND",
+    "MOVE_DETECT",
+    "MOVE_DIG",
+    "MOVE_DISABLE",
+    "MOVE_DIVE",
+    "MOVE_DIZZY_PUNCH",
+    "MOVE_DOUBLE_KICK",
+    "MOVE_DOUBLE_TEAM",
+    "MOVE_DOUBLE_EDGE",
+    "MOVE_DOUBLESLAP",
+    "MOVE_DRAGON_CLAW",
+    "MOVE_DRAGON_DANCE",
+    "MOVE_DRAGON_RAGE",
+    "MOVE_DRAGONBREATH",
+    "MOVE_DREAM_EATER",
+    "MOVE_DRILL_PECK",
+    "MOVE_DYNAMICPUNCH",
+    "MOVE_EARTHQUAKE",
+    "MOVE_EGG_BOMB",
+    "MOVE_EMBER",
+    "MOVE_ENCORE",
+    "MOVE_ENDEAVOR",
+    "MOVE_ENDURE",
+    "MOVE_EXPLOSION",
+    "MOVE_EXTREMESPEED",
+    "MOVE_FACADE",
+    "MOVE_FAINT_ATTACK",
+    "MOVE_FAKE_OUT",
+    "MOVE_FAKE_TEARS",
+    "MOVE_FALSE_SWIPE",
+    "MOVE_FEATHERDANCE",
+    "MOVE_FIRE_BLAST",
+    "MOVE_FIRE_PUNCH",
+    "MOVE_FIRE_SPIN",
+    "MOVE_FISSURE",
+    "MOVE_FLAIL",
+    "MOVE_FLAME_WHEEL",
+    "MOVE_FLAMETHROWER",
+    "MOVE_FLASH",
+    "MOVE_FLATTER",
+    "MOVE_FLY",
+    "MOVE_FOCUS_ENERGY",
+    "MOVE_FOCUS_PUNCH",
+    "MOVE_FOLLOW_ME",
+    "MOVE_FORESIGHT",
+    "MOVE_FRENZY_PLANT",
+    "MOVE_FRUSTRATION",
+    "MOVE_FURY_ATTACK",
+    "MOVE_FURY_CUTTER",
+    "MOVE_FURY_SWIPES",
+    "MOVE_FUTURE_SIGHT",
+    "MOVE_GIGA_DRAIN",
+    "MOVE_GLARE",
+    "MOVE_GROWL",
+    "MOVE_GROWTH",
+    "MOVE_GRUDGE",
+    "MOVE_GUILLOTINE",
+    "MOVE_GUST",
+    "MOVE_HAIL",
+    "MOVE_HARDEN"
+  ],
+  "shared_values": {
+    "MOVE_AERIAL_ACE": {
+      "range": 36
+    },
+    "MOVE_ANCIENTPOWER": {
+      "impact_speed": 1,
+      "precast_speed": 0.5
+    },
+    "MOVE_AROMATHERAPY": {
+      "body_speed": 1,
+      "impact_speed": 0.5,
+      "precast_speed": 1.9
+    },
+    "MOVE_ATTRACT": {
+      "status_duration": 2
+    },
+    "MOVE_AURORA_BEAM": {
+      "impact_speed": 1,
+      "recovery": 0.5,
+      "release_speed": 1
+    },
+    "MOVE_BLAST_BURN": {
+      "range": 44
+    },
+    "MOVE_BLIZZARD": {
+      "beam_spacing": 10,
+      "charge_body_speed": 1,
+      "charge_seconds": 0.1,
+      "impact_speed": 0.5,
+      "range": 120,
+      "release_delay": 0.25,
+      "release_speed": 0.5
+    },
+    "MOVE_BODY_SLAM": {
+      "range": 28
+    },
+    "MOVE_BONE_CLUB": {
+      "range": 28
+    },
+    "MOVE_BOUNCE": {
+      "charge_seconds": 0.8,
+      "impact_speed": 0.5,
+      "lunge_distance": 50,
+      "lunge_seconds": 0.1,
+      "precast_speed": 0.5,
+      "range": 22,
+      "recovery": 0.2
+    },
+    "MOVE_BUBBLEBEAM": {
+      "beam_spacing": 20
+    },
+    "MOVE_BULK_UP": {
+      "status_duration": 5
+    },
+    "MOVE_CALM_MIND": {
+      "status_duration": 5
+    },
+    "MOVE_CHARGE": {
+      "status_duration": 5
+    },
+    "MOVE_COMET_PUNCH": {
+      "range": 30
+    },
+    "MOVE_CONFUSION": {
+      "range": 38
+    },
+    "MOVE_DRAGONBREATH": {
+      "beam_spacing": 12,
+      "impact_speed": 1,
+      "release_speed": 1
+    },
+    "MOVE_EARTHQUAKE": {
+      "range": 100
+    },
+    "MOVE_EMBER": {
+      "impact_speed": 1,
+      "release_speed": 1
+    },
+    "MOVE_FIRE_BLAST": {
+      "radius": 15,
+      "speed": 150
+    },
+    "MOVE_FRENZY_PLANT": {
+      "projectile_animation_speed": 0.3
+    },
+    "MOVE_GIGA_DRAIN": {
+      "radius": 10,
+      "range": 40
+    },
+    "MOVE_GROWL": {
+      "range": 59
+    }
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "batch": "I",
+  "moves": {
+    "MOVE_RAGE": {
+      "cost": 16,
+      "description": "For seven seconds, taking direct hits raises Attack, up to two stages.",
+      "behavior": {
+        "kind": "self",
+        "status": "rage"
+      },
+      "tuning": {
+        "status_duration": 7,
+        "status_multiplier": 1,
+        "revision": "rage",
+        "body_stationary": true,
+        "cooldown": 6
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_PURSUIT": {
+      "cost": 18,
+      "description": "Lunge after a foe; deal double power if they are retreating.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "range": 24,
+        "radius": 6,
+        "damage": 14,
+        "status": null,
+        "status_duration": null,
+        "status_multiplier": null,
+        "cooldown": 2.4,
+        "recovery": 0.3,
+        "lunge_distance": 28,
+        "lunge_seconds": 0.18,
+        "knockback": 4,
+        "knockback_seconds": 0.08,
+        "revision": "pursuit"
+      },
+      "presentation": {},
+      "assistance": {
+        "approach_step": 0
+      },
+      "deferred": [
+        "Voluntary switches still freeze combat; Pursuit does not strike during the transfer cinematic."
+      ]
+    },
+    "MOVE_SLASH": {
+      "cost": 18,
+      "description": "Slash harder after dodging an incoming attack.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "range": 26,
+        "cooldown": 1.25,
+        "knockback": 6,
+        "knockback_seconds": 0.1,
+        "crit_chance": null,
+        "revision": "slash"
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_SLAM": {
+      "cost": 22,
+      "description": "Deliver a heavy strike; its outer reach knocks foes farther away.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "range": 28,
+        "cooldown": 1.5,
+        "knockback": 10,
+        "knockback_seconds": 0.12,
+        "revision": "slam"
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_DRILL_PECK": {
+      "cost": 23,
+      "description": "Drive your beak through half of a temporary physical defense bonus.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "range": 27,
+        "cooldown": 1.5,
+        "knockback": 8,
+        "knockback_seconds": 0.1,
+        "revision": "drill"
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_CROSS_CHOP": {
+      "cost": 27,
+      "description": "Deliver a heavy crossing chop that staggers the foe.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "range": 27,
+        "cooldown": 2.1,
+        "knockback": 10,
+        "knockback_seconds": 0.12,
+        "hit_stun": 0.3,
+        "crit_chance": null
+      },
+      "presentation": {},
+      "assistance": {
+        "tracking_commit": 0.2
+      },
+      "deferred": []
+    },
+    "MOVE_SCARY_FACE": {
+      "cost": 18,
+      "description": "Hold a frightening gaze on a foe to slow them by 45% for five seconds.",
+      "behavior": {
+        "kind": "melee",
+        "status": "slow"
+      },
+      "tuning": {
+        "range": 45,
+        "radius": 10,
+        "cooldown": 7,
+        "status_duration": 5,
+        "status_multiplier": 0.55,
+        "damage_multiplier": null,
+        "revision": "scary",
+        "body_stationary": true
+      },
+      "presentation": {
+        "impact": null,
+        "release": 208
+      },
+      "assistance": {
+        "approach_step": 0,
+        "contact_half_angle": 12,
+        "melee_active_seconds": 0.5
+      },
+      "deferred": []
+    },
+    "MOVE_RAPID_SPIN": {
+      "cost": 17,
+      "description": "Spin to strike nearby foes and clear Leech Seed, roots and Bind.",
+      "behavior": {
+        "kind": "area"
+      },
+      "tuning": {
+        "range": 25,
+        "radius": 25,
+        "cooldown": 1.5,
+        "knockback": 10,
+        "knockback_seconds": 0.12,
+        "radial_push": true,
+        "body_stationary": true,
+        "revision": "spin"
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": [
+        "Uses the established rotating idle-pose fallback because the extracted RRT body selector is unresolved.",
+        "No fragile hazard class is currently implemented; Rock Tomb still takes normal physical hits and mud/mist remain."
+      ]
+    }
+  }
+}

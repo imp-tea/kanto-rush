@@ -1,0 +1,57 @@
+diff --git a/main.lua b/main.lua
+index c5bad24a7ec5db33cbbb30437ff062a45540f6de..1dee3378d4777014345eeb1abf17551ebdb6c3ac 100644
+--- a/main.lua
++++ b/main.lua
+@@ -645,6 +645,7 @@ local function rebuildLauncherInProcess(opts)
+ end
+ 
+ local function returnToLauncher(opts)
++  if os.getenv("KANTO_RUSH_MODE") then love.event.quit(); return end
+   if not Game or quitToLauncher then return end
+   opts = opts or {}
+   if not require("src.core.HostShell").canRestart() then
+@@ -678,6 +679,7 @@ function bootGame(version, cartId, opts)
+   local recovered, recoveryError, recoveryNotice = require("src.box.Transaction").recover(
+     require("src.core.SaveData").persistenceFs())
+   if recoveryNotice then require("src.core.Logger").warn("%s", recoveryNotice) end
++  if not recovered and os.getenv("KANTO_RUSH_MODE") then error(recoveryError) end
+   if not recovered then
+     Importer = makeLauncher({ initialTab = "box" })
+     Importer._boxState = nil
+@@ -954,6 +956,15 @@ function love.load(args)
+     return
+   end
+ 
++  if os.getenv("KANTO_RUSH_MODE") == "import" then
++    require("kanto_setup").run()
++    return
++  end
++  if os.getenv("KANTO_RUSH_MODE") == "story" then
++    launchedIntoGame = true
++    bootGame("firered")
++    return
++  end
+   local RomImporter = require("src.import.RomImporter")
+   local resolvedLaunch = LaunchOptions.resolveRequest(arg, args)
+   local forceImport = os.getenv("POKEPORT_FORCE_IMPORT") == "1"
+@@ -1087,7 +1098,7 @@ function love.update(dt)
+   if editorMode then return EditorApp.update(dt) end
+   if TouchEditor then return TouchEditor.update(dt) end
+   if Studio then return Studio.update(dt) end
+-  local launchURI = LaunchOptions.pollURI()
++  local launchURI = not os.getenv("KANTO_RUSH_MODE") and LaunchOptions.pollURI()
+   if launchURI then love.handlers.intent_uri(launchURI) end
+   if deferredLaunchRequest and not launcherBusy() then
+     local request = deferredLaunchRequest
+diff --git a/src/ui/game3/boot.lua b/src/ui/game3/boot.lua
+index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..213d353fbd98a0f804b5ce2b656ebd1a3d03ce2b 100644
+--- a/src/ui/game3/boot.lua
++++ b/src/ui/game3/boot.lua
+@@ -617,6 +617,7 @@ function Boot.draw(state)
+   if state.phase == Boot.PHASE.TITLE or state.phase == Boot.PHASE.TITLE_CRY
+       or state.phase == Boot.PHASE.TITLE_RESTART then
+     TitleScreen.draw(state)
++    if os.getenv("KANTO_RUSH_MODE") == "story" then require("kanto_credit").draw(W, H) end
+     return
+   end
+ 

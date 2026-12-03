@@ -1,0 +1,39 @@
+diff --git a/src/core/game3/items_data.lua b/src/core/game3/items_data.lua
+index 9483d304e9399f03f9b4af9cfc7ccace487deee2..b4594a947a26c9bb5ba6c061cce4c5d47d45eb80 100644
+--- a/src/core/game3/items_data.lua
++++ b/src/core/game3/items_data.lua
+@@ -305,6 +305,7 @@ function ItemsData.info(id)
+       secondaryId = e.secondaryId,
+       effect = e.effect,
+       modEffect = e.modEffect,
++      iconItem = e.iconItem,
+       pocketId = e.pocketId,
+       fieldUseName = e.fieldUseName,
+       battleUseName = e.battleUseName,
+diff --git a/src/mods/Schemas.lua b/src/mods/Schemas.lua
+index 6dd617d3be16dd35b31cf9cb1a85ea5fbb650d4a..170c367e55dc522250fa6c8065fc74d9c046239f 100644
+--- a/src/mods/Schemas.lua
++++ b/src/mods/Schemas.lua
+@@ -2294,7 +2294,7 @@ R.items = {
+     id = f.str, name = f.str,
+     index = f.opt(f.int(1, 65535)),
+     price = f.int(0),
+-    pocket = f.opt(f.str), fieldUse = f.opt(f.str),
++    pocket = f.opt(f.str), fieldUse = f.opt(f.str), iconItem = f.opt(f.int(1, 65535)),
+     holdEffect = f.opt(f.int(0, 255)), holdEffectParam = f.opt(f.int(0, 255)),
+     importance = f.opt(f.int(0, 255)), registrability = f.opt(f.int(0, 255)),
+     battleUsage = f.opt(f.int(0, 255)), secondaryId = f.opt(f.int(0)),
+diff --git a/src/ui/game3/bag_chrome.lua b/src/ui/game3/bag_chrome.lua
+index ddaca595197a24b042012382d674e63321276a6f..7fc7f118e2a9491c9f97906ad3f1c56fec250ef5 100644
+--- a/src/ui/game3/bag_chrome.lua
++++ b/src/ui/game3/bag_chrome.lua
+@@ -385,7 +385,8 @@ function BagChrome.iconImage(itemId)
+   if BagChrome._icons[id] ~= nil then
+     return BagChrome._icons[id] or nil
+   end
+-  local rgba = read_bytes(string.format("%s/icons/%d.rgba", bag_root(), id))
++  local info = ItemsData.info(id)
++  local rgba = read_bytes(string.format("%s/icons/%d.rgba", bag_root(), info and info.iconItem or id))
+   local img = rgba_to_image(rgba, 24, 24)
+   BagChrome._icons[id] = img or false
+   return img

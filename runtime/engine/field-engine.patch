@@ -1,0 +1,4221 @@
+diff --git a/Play-Mac.command b/Play-Mac.command
+index 89c79ff1055fec2295dc65f89a4525b1be530467..c9bf1edffa18db4f6a75baf8166f02e7f0670ce8 100755
+--- a/Play-Mac.command
++++ b/Play-Mac.command
+@@ -57,22 +57,8 @@ if ! command -v python3 >/dev/null 2>&1; then
+   fi
+ fi
+ 
+-# ----------------------------------------------------------------- Homebrew
+-if ! have_love && ! command -v brew >/dev/null 2>&1 \
+-    && [ ! -x /opt/homebrew/bin/brew ] && [ ! -x /usr/local/bin/brew ]; then
+-  warn "LÖVE (the game engine) is not installed; the easiest installer is Homebrew"
+-  if ask "Install Homebrew now? (asks for your macOS password)"; then
+-    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" \
+-      || { err "Homebrew install failed"; pause_exit 1; }
+-  else
+-    warn "OK, download LÖVE 11.x yourself from https://love2d.org,"
+-    warn "drop love.app into /Applications, then run this again."
+-    pause_exit 1
+-  fi
+-fi
+-# make brew visible in THIS shell (fresh installs aren't on PATH yet)
+-[ -x /opt/homebrew/bin/brew ] && eval "$(/opt/homebrew/bin/brew shellenv)"
+-[ -x /usr/local/bin/brew ]    && eval "$(/usr/local/bin/brew shellenv)"
++# LÖVE is installed from its official release by setup.sh. Homebrew's LÖVE
++# cask is disabled; Homebrew is not required for this launcher.
+ 
+ # ------------------------------------------------------------------- build
+ echo
+diff --git a/docs/guides/running-from-source.md b/docs/guides/running-from-source.md
+index b0159b3997d39a8ec71ea5f42c47e0fa7c28796c..3365ee5f84db59d1eff2089791f6bedb23a95b93 100644
+--- a/docs/guides/running-from-source.md
++++ b/docs/guides/running-from-source.md
+@@ -10,6 +10,11 @@ scripts/run.sh
+ 
+ then `love .` for later launches.
+ 
++On macOS, setup downloads the official LÖVE 11.5 release, verifies its SHA-256,
++and installs it in `~/Applications/love.app`. Homebrew is not required.
++Use `scripts/run.sh` or `Play-Mac.command` for later launches if `love` is
++not on your PATH.
++
+ Windows PowerShell scripts, the optional developer data build, test suites,
+ and cache management are covered in the
+ [Developer Setup guide](https://github.com/bryanthaboi/gen1recomp/wiki/Guide-Developer-Setup).
+diff --git a/docs/mystery-dungeon-importer.md b/docs/mystery-dungeon-importer.md
+index 93e4eff5c05b9b16c6931c186c32aff5de7f1628..654c46d9774355301cb0b33334e6f584b5bf3d3f 100644
+--- a/docs/mystery-dungeon-importer.md
++++ b/docs/mystery-dungeon-importer.md
+@@ -82,6 +82,13 @@ normal field depth sorting. The `world.follower.spawn` hook takes `(next, game,
+ world)` and returns whether a companion should exist. With no mod hook, vanilla
+ spawn rules apply, including no follower in Gen 2/3.
+ 
++Gen 3 also offers `world.follower.place(next, game, world, follower, spawning)`.
++Return nil for the normal trail, or `{x=tileX, y=tileY}` to stage the initial
++spawn or request a walking destination. The mod must choose a clear reachable
++tile. Returning the current tile holds the follower without hiding it; normal
++trail tracking resumes when the hook returns nil. False defers spawning until
++the scene has room. This never moves native NPCs.
++
+ ## Verification and source evidence
+ 
+ Run the focused headless tests:
+diff --git a/main.lua b/main.lua
+index 6cfec5bf21cc490bcb89667f65db4f033fe28da5..c5bad24a7ec5db33cbbb30437ff062a45540f6de 100644
+--- a/main.lua
++++ b/main.lua
+@@ -15,6 +15,10 @@ if os.getenv("POKEPORT_JIT") == "0" and jit and jit.off then
+   print("[info] jit off")
+ end
+ 
++local PlayLog = require("src.debug.PlayLog")
++if love.filesystem and love.filesystem.getIdentity and (love.filesystem.getIdentity() or ""):match("^kanto%-") then
++  PlayLog.start()
++end
+ local SwitchDiagnostics = require("src.debug.SwitchDiagnostics")
+ 
+ -- Global emergency quit: holding Start + Select for 5 seconds forcefully terminates LOVE.
+@@ -69,6 +73,7 @@ local function checkEmergencyQuit(dt)
+         if love.audio and love.audio.stop then love.audio.stop() end
+         if love.window and love.window.close then love.window.close() end
+       end)
++      PlayLog.event("session.force_quit")
+       local exitFn = os["exit"]
+       exitFn(0)
+     end
+@@ -83,6 +88,8 @@ do
+   local defaultErrorHandler = love.errorhandler or love.errhand
+   function love.errorhandler(msg)
+     local traceback = debug.traceback()
++    local logged, journal = pcall(PlayLog.crash, msg, traceback)
++    if not logged then journal = nil end
+     if os.getenv("POKEPORT_DRIVER") then
+       io.stdout:write("LUA ERROR: " .. tostring(msg) .. "\n" .. traceback .. "\n")
+       io.stdout:flush()
+@@ -95,6 +102,11 @@ do
+       if hint then nativeMsg = nativeMsg .. "\n\n" .. hint end
+     end
+ 
++    if journal then
++      report = report or { details = tostring(msg) .. "\n" .. traceback }
++      report.logPath, report.saved = journal, true
++      nativeMsg = nativeMsg .. "\nPlay log: " .. journal
++    end
+     local okScreen, CrashScreen = pcall(require, "src.debug.CrashScreen")
+     if okScreen and report then
+       local summaryOk, summary = pcall(CrashScreen.fallbackText, report)
+@@ -1099,6 +1111,7 @@ function love.update(dt)
+     if driverCo and not Game then
+       local ok, err = coroutine.resume(driverCo, Importer)
+       if not ok then
++        PlayLog.crash(err, debug.traceback(driverCo, tostring(err)))
+         print("driver error: " .. tostring(err))
+         love.event.quit(1)
+         return
+@@ -1124,7 +1137,7 @@ function love.update(dt)
+   if autopilot then
+     for _ = 1, iterations do
+       autopilot.update()
+-      Game:update(1 / 60) -- deterministic stepping for the autopilot
++      PlatformHooks.update(Game, 1 / 60) -- deterministic stepping, with the same mod lifecycle as live play
+     end
+     return
+   end
+@@ -1136,6 +1149,7 @@ function love.update(dt)
+       local ok, err = coroutine.resume(driverCo, Game, driverHost)
+       FrameProfiler.pop("driver")
+       if not ok then
++        PlayLog.crash(err, debug.traceback(driverCo, tostring(err)))
+         print("driver error: " .. tostring(err))
+         love.event.quit(1)
+         return
+@@ -1144,7 +1158,9 @@ function love.update(dt)
+         love.event.quit()
+         return
+       end
+-      Game:update(1 / 60)
++      -- Interactive playtest launchers also use a persistent driver. Keep
++      -- their frame hooks (combat audio, hit lag, etc.) identical to live play.
++      PlatformHooks.update(Game, 1 / 60)
+       iterations = math.min(iterations, scriptedIterations())
+     end
+     return
+@@ -1400,6 +1416,7 @@ local function noteJoysticksChanged()
+ end
+ 
+ function love.joystickadded(joystick)
++  PlayLog.event("controller.connected")
+   SwitchDiagnostics.onJoystickEvent("joystickadded", joystick)
+   noteJoysticksChanged()
+   if editorMode or TouchEditor or Studio then return end
+@@ -1409,6 +1426,7 @@ function love.joystickadded(joystick)
+ end
+ 
+ function love.joystickremoved(joystick)
++  PlayLog.event("controller.disconnected")
+   SwitchDiagnostics.onJoystickEvent("joystickremoved", joystick)
+   noteJoysticksChanged()
+   if editorMode or TouchEditor or Studio then return end
+@@ -1421,6 +1439,7 @@ end
+ -- direction's key-up can be delivered to the OS instead of the game while
+ -- unfocused, so reset input on either transition rather than trust it.
+ function love.focus(f)
++  PlayLog.event("window.focus", {focused=f})
+   SwitchDiagnostics.onFocus(f)
+   if editorMode or TouchEditor then return end
+   if Studio then
+@@ -1452,6 +1471,7 @@ function love.visible(v)
+ end
+ 
+ function love.lowmemory()
++  PlayLog.event("system.low_memory")
+   if editorMode or TouchEditor or Studio or Importer then return end
+   if Game then Game:onResume() end
+ end
+@@ -1705,6 +1725,7 @@ function love.quit()
+   if osName == "NX" then
+     FrameProfiler.finish()
+     endProcessOnce()
++    PlayLog.finish()
+     return
+   end
+   if editorMode and EditorApp.quit then
+@@ -1754,6 +1775,7 @@ function love.quit()
+   -- report still land exactly once, here).
+   FrameProfiler.finish()
+   endProcessOnce()
++  PlayLog.finish()
+ end
+ 
+ function love.filedropped(file)
+diff --git a/scripts/install-love-macos.sh b/scripts/install-love-macos.sh
+new file mode 100644
+index 0000000000000000000000000000000000000000..2545993dde9b697e57ca73f8f9c9e7ec6a92fe42
+--- /dev/null
++++ b/scripts/install-love-macos.sh
+@@ -0,0 +1,30 @@
++#!/usr/bin/env bash
++# Install the official LÖVE release for the current user, without Homebrew.
++set -euo pipefail
++
++[ "$(uname -s)" = Darwin ] || { echo "error: this installer requires macOS" >&2; exit 1; }
++
++VERSION=11.5
++# SHA-256 published in Homebrew's love 11.5 cask for the upstream archive.
++SHA256=6795bb3a1656af6a2fdfe741e150787b481886d3a280327a261a3fdded586913
++APP="$HOME/Applications/love.app"
++
++if [ -e "$APP" ]; then
++  [ -x "$APP/Contents/MacOS/love" ] || { echo "error: $APP exists but has no LÖVE executable" >&2; exit 1; }
++  "$APP/Contents/MacOS/love" --version
++  exit 0
++fi
++
++STAGING="$(mktemp -d "${TMPDIR:-/tmp}/gen1recomp-love.XXXXXX")"
++trap 'rm -rf "$STAGING"' EXIT
++echo "Installing official LÖVE $VERSION into $APP"
++curl --fail --location --retry 3 \
++  "https://github.com/love2d/love/releases/download/$VERSION/love-$VERSION-macos.zip" \
++  --output "$STAGING/love.zip"
++printf '%s  %s\n' "$SHA256" "$STAGING/love.zip" | shasum -a 256 --check
++ditto -x -k "$STAGING/love.zip" "$STAGING/unpacked"
++[ -x "$STAGING/unpacked/love.app/Contents/MacOS/love" ] \
++  || { echo "error: downloaded archive has no LÖVE executable" >&2; exit 1; }
++mkdir -p "$HOME/Applications"
++mv "$STAGING/unpacked/love.app" "$APP"
++"$APP/Contents/MacOS/love" --version
+diff --git a/scripts/setup.sh b/scripts/setup.sh
+index c1251b1d87cf7c82e3e6418a9039c4ca19535fc3..e06ac1997ebe1d032ba8f8dba51481561ee25f7c 100755
+--- a/scripts/setup.sh
++++ b/scripts/setup.sh
+@@ -72,9 +72,8 @@ find_love() {
+ 
+ if LOVE_BIN="$(find_love)"; then
+   say "LÖVE found: $LOVE_BIN"
+-elif [ "$(uname -s)" = "Darwin" ] && command -v brew >/dev/null 2>&1; then
+-  say "installing LÖVE via Homebrew"
+-  brew install --cask love
++elif [ "$(uname -s)" = "Darwin" ]; then
++  bash "$ROOT/scripts/install-love-macos.sh"
+ else
+   fail "LÖVE 11.x is not installed; install it from https://love2d.org"
+ fi
+diff --git a/src/core/Game3.lua b/src/core/Game3.lua
+index ba7b0bd7c3bbadf42ba739fe26e3a42af7af4823..4cb9dc7d9e6cb4dfa61e4fc97ae5be76890c62bd 100644
+--- a/src/core/Game3.lua
++++ b/src/core/Game3.lua
+@@ -850,7 +850,7 @@ function Game3:_drawFrame(w, h)
+   if self.phase == "quest_log" or (self.phase == "boot" and self.boot) then
+     local kind = (self.phase == "quest_log") and "quest" or "boot"
+     local function drawBootFrame()
+-      if self.phase == "quest_log" then QuestLog.draw(self.questPlayback,self.session)
++      if self.phase == "quest_log" then QuestLog.draw(self.questPlayback,self.session,self)
+       elseif Help.isOpen() then Help.draw() else Boot.draw(self.boot) end
+     end
+     if not Display.presentUi(self, w, h, kind, drawBootFrame) then
+diff --git a/src/core/Input.lua b/src/core/Input.lua
+index 794b7ece2342323a0d29f2971d98e57d3725d2be..582a2aa851b934647f264313aa619e7b00550e61 100644
+--- a/src/core/Input.lua
++++ b/src/core/Input.lua
+@@ -735,14 +735,27 @@ end
+ -- Deliberately separate from reset(): the soft-reset chord path in
+ -- Game:step needs the clean slate (re-arming A there would read it as a
+ -- title-menu choice).
+-function Input:reconcile()
++function Input:reconcile(movementOnly)
++  local function allowed(btn)
++    return not movementOnly or btn == "up" or btn == "down" or btn == "left" or btn == "right"
++  end
++  local function axisInput(j, axis, value)
++    if not movementOnly then return self:gamepadaxis(j, axis, value) end
++    -- Recover stick direction without re-arming a held attack/menu input.
++    -- Respect configured stick bindings and retain normal release tracking.
++    for _, event in ipairs(self:stickAxisEvents(axis, value) or {}) do
++      local btn = self.padBindings[event.button] or self.effectiveStickBindings[event.button]
++      if event.phase == "released" then self:gamepadreleased(j, event.button)
++      elseif allowed(btn) then self:gamepadpressed(j, event.button) end
++    end
++  end
+   local okD, Diag = pcall(require, "src.debug.SwitchDiagnostics")
+   if okD and Diag.onPadReconcile then pcall(Diag.onPadReconcile) end
+   local kb = love and love.keyboard
+   if kb and kb.isDown then
+     for key, btn in pairs(self.keyBindings) do
+       local ok, down = pcall(kb.isDown, key)
+-      if ok and down then press(self, btn, "key:" .. key) end
++      if ok and down and allowed(btn) then press(self, btn, "key:" .. key) end
+     end
+   end
+   local js = love and love.joystick
+@@ -756,7 +769,7 @@ function Input:reconcile()
+       if j.isGamepadDown then
+         for button, btn in pairs(self.padBindings) do
+           local ok2, down = pcall(j.isGamepadDown, j, button)
+-          if ok2 and down and not self:padAction(button, self.shoulderGameplay) then
++          if ok2 and down and allowed(btn) and not self:padAction(button, self.shoulderGameplay) then
+             press(self, btn, "pad:" .. button)
+           end
+         end
+@@ -765,7 +778,7 @@ function Input:reconcile()
+         local axes = { "leftx", "lefty", "rightx", "righty", "triggerleft", "triggerright" }
+         for _, axis in ipairs(axes) do
+           local ok2, v = pcall(j.getGamepadAxis, j, axis)
+-          if ok2 and type(v) == "number" then self:gamepadaxis(j, axis, v) end
++          if ok2 and type(v) == "number" then axisInput(j, axis, v) end
+         end
+       end
+     else
+@@ -773,13 +786,16 @@ function Input:reconcile()
+       if j.isDown then
+         for index, btn in pairs(self.joyBindings) do
+           local ok2, down = pcall(j.isDown, j, index)
+-          if ok2 and down then press(self, btn, "joy:" .. index) end
++          if ok2 and down and allowed(btn) then press(self, btn, "joy:" .. index) end
+         end
+       end
+       if j.getAxis then
+         for _, axis in ipairs({ 1, 2 }) do
+           local ok2, v = pcall(j.getAxis, j, axis)
+-          if ok2 and type(v) == "number" then self:joystickaxis(j, axis, v) end
++          if ok2 and type(v) == "number" then
++            if movementOnly then axisInput(j, axis == 1 and "leftx" or "lefty", v)
++            else self:joystickaxis(j, axis, v) end
++          end
+         end
+       end
+       if j.getHatCount and j.getHat then
+diff --git a/src/core/Logger.lua b/src/core/Logger.lua
+index 9584c2d0b1c6d53d1c1a69293b91ad5e9d1c126e..45e56349b6bd24bc716a82ddac41546cfa36156d 100644
+--- a/src/core/Logger.lua
++++ b/src/core/Logger.lua
+@@ -27,6 +27,8 @@ local function emit(level, fmt, ...)
+   local msg = format(fmt, ...)
+   local line = string.format("[%s] %s", level, msg)
+   print(line)
++  local journal = package.loaded["src.debug.PlayLog"]
++  if journal then journal.event("engine." .. level, {message=msg}) end
+   table.insert(Logger.history, line)
+   if #Logger.history > 200 then
+     table.remove(Logger.history, 1)
+diff --git a/src/core/game3/ambient_cry.lua b/src/core/game3/ambient_cry.lua
+index fad03c0d6153776c1462e7e6ff5b9d989fb4950c..6e3a5f3a5e5852687fc4b72876cd8695f71a2cfa 100644
+--- a/src/core/game3/ambient_cry.lua
++++ b/src/core/game3/ambient_cry.lua
+@@ -75,8 +75,9 @@ local function swarm_divisor(session)
+   if type(lead) ~= "table" then return 1 end
+   local Constants = require("src.core.game3.constants")
+   local swarm = Constants.active(session):require("abilities", "ABILITY_SWARM")
+-  local ability = tonumber(lead.abilityId or lead.ability)
+-    or tonumber(require("src.core.game3.pokemon").abilityId(lead.species or lead.speciesId, lead.personality))
++  local Pokemon = require("src.core.game3.pokemon")
++  local ability = Pokemon.customPassive(lead) and 0 or tonumber(lead.abilityId or lead.ability)
++    or tonumber(Pokemon.abilityId(lead.species or lead.speciesId, lead.personality))
+   if ability ~= swarm then return 1 end
+   for i = 1, 6 do
+     local mon = party[i]
+diff --git a/src/core/game3/audio.lua b/src/core/game3/audio.lua
+index 019a887b41382f38ace3a20bdbb3851f7d165605..a53afbd02a7e12a70df68bcdc3372d20c8acd887 100644
+--- a/src/core/game3/audio.lua
++++ b/src/core/game3/audio.lua
+@@ -94,6 +94,8 @@ Audio._bgmVolume = 1
+ Audio._sfxVolume = 1
+ Audio._duck = 1
+ Audio._duckHold = 0
++Audio._bgmMixGains = {}
++Audio._bgmMixGain = 1
+ Audio._mono = false
+ Audio._warned = {}
+ 
+@@ -309,6 +311,7 @@ local function bgm_gain(volume)
+   return (volume or Audio._bgmVolume or 1)
+     * (Audio._duck or 1)
+     * (Audio._helpActive and 0.5 or 1)
++    * (Audio._bgmMixGain or 1)
+ end
+ 
+ local function apply_bgm_gain()
+@@ -399,6 +402,18 @@ function Audio.setBgmVolume(volume)
+   apply_bgm_gain()
+ end
+ 
++-- Temporary mix requests are independent of user volume, cries and fades.
++-- The strongest request wins; overlapping effects must not compound ducks.
++-- Call with nil to release an owner's request. Existing PCM keeps playing.
++function Audio.setBgmMixGain(owner, gain)
++  assert(owner ~= nil, "BGM mix request needs an owner")
++  Audio._bgmMixGains[owner] = gain ~= nil and math.max(0, math.min(1, tonumber(gain) or 1)) or nil
++  local combined = 1
++  for _, value in pairs(Audio._bgmMixGains) do combined = math.min(combined, value) end
++  Audio._bgmMixGain = combined
++  apply_bgm_gain()
++end
++
+ -- Help lowers BGM without changing the user's volume or cry ducking state.
+ function Audio.setHelpActive(active)
+   Audio._helpActive = active == true
+@@ -429,6 +444,25 @@ function Audio.resolveSong(id)
+   return tonumber(id) or id
+ end
+ 
++-- Capture the audible buffer position, rather than the mixer read-ahead head.
++-- One temporary interlude (evolution or catch) owns the live bookmark.
++local bookmarkToken = 0
++function Audio.bookmarkBgm()
++  local song = Audio._currentSong
++  if not song then return nil end
++  local at = Audio.bgmHeardPosition() or 0
++  bookmarkToken = bookmarkToken + 1
++  local mark = { id = song.id, at = at, token = bookmarkToken }
++  if Audio._bgmGen == song.id and Audio._cmdCh then
++    Audio._cmdCh:push({ cmd = "bookmark", id = song.id, epoch = Audio._bgmEpoch, token = mark.token, at = at })
++  elseif Audio._bgmLocal then
++    for _,entry in ipairs(Audio._bgmQueuedAt) do
++      if entry.at <= at then mark.snap = entry.snap end
++    end
++  end
++  return mark
++end
++
+ function Audio.playSong(id, opts)
+   opts = opts or {}
+   id = Audio.resolveSong(id)
+@@ -465,6 +499,12 @@ function Audio.playSong(id, opts)
+     return true
+   end
+   ModAudio.stopSong()
++  -- A fanfare is a separate Source, not part of the streaming BGM. Clearing
++  -- its state alone leaves the evolved/level-up tail playing over the new song.
++  if Audio._fanfareSource then
++    Audio._fanfareSource:stop()
++    Audio._fanfareSource=nil
++  end
+   local info = Audio.songInfo(id) or {}
+   Audio._currentSong = {
+     id = id,
+@@ -493,8 +533,10 @@ function Audio.playSong(id, opts)
+     if Audio._outCh then Audio._outCh:clear() end
+     Audio._bgmEpoch = (Audio._bgmEpoch or 0) + 1
+     Audio._bgmQueuedAt = {}
+-    Audio._bgmBaseAt = 0
+-    Audio._cmdCh:push({ cmd = "play", id = id, epoch = Audio._bgmEpoch })
++    local mark = opts.bookmark
++    Audio._bgmBaseAt = mark and mark.id == id and mark.at or 0
++    Audio._cmdCh:push({ cmd = "play", id = id, epoch = Audio._bgmEpoch,
++      at = Audio._bgmBaseAt, token = mark and mark.token })
+     Audio._cmdCh:push({ cmd = "volume", volume = bgm_gain() })
+     Audio._bgmGen = id
+     local src = ensure_bgm_source()
+@@ -508,6 +550,13 @@ function Audio.playSong(id, opts)
+     -- Sync fallback
+     Audio._bgmLocal = { voices = {}, songId = id }
+     Player.start(Audio._pack, Audio._cache, Audio._bgmLocal, id, { forceSeq = true })
++    local mark = opts.bookmark
++    Audio._bgmQueuedAt = {}
++    Audio._bgmBaseAt = mark and mark.id == id and mark.at or 0
++    Audio._bgmLocal.abs = Audio._bgmBaseAt
++    if Audio._bgmBaseAt > 0 then
++      Player.stopAt(Audio._bgmLocal, {mark.snap}, mark.at, nil, Audio._pack, Audio._cache)
++    end
+     local src = ensure_bgm_source()
+     if src then
+       pcall(function()
+@@ -1558,6 +1607,7 @@ function Audio.update(dt)
+   if Audio._fanfareActive then
+     Audio._fanfareFrames = (Audio._fanfareFrames or 0) - dt * 60
+     if Audio._fanfareFrames <= 0 or Audio._suspended then
++      if Audio._fanfareSource then Audio._fanfareSource:stop();Audio._fanfareSource=nil end
+       Audio._fanfareActive = false
+       Audio._fanfarePending = nil
+       local deferred, restore = Audio._fanfareDeferred, Audio._fanfareRestore
+@@ -1636,13 +1686,19 @@ function Audio.update(dt)
+     local okFree, free = pcall(src.getFreeBufferCount, src)
+     if okFree and type(free) == "number" and free > 0 then
+       local n = Player.BUFFER_SAMPLES
++      local at = Audio._bgmLocal.abs or 0
++      local snap = Player.snapshotSlot(Audio._bgmLocal, at)
+       local sd = Player.renderBuffered(Audio._bgmLocal, n, {
+         master = 1,
+         sampleRate = Mix.SAMPLE_RATE,
+       })
+       if sd then
+         pcall(function()
+-          src:queue(sd)
++          if src:queue(sd) == false then return end
++          Audio._bgmLocal.abs = at + n
++          local q = Audio._bgmQueuedAt
++          q[#q+1] = { at = at, n = n, snap = snap }
++          if #q > Player.BUFFER_COUNT + 8 then table.remove(q, 1) end
+           if not src:isPlaying() then src:play() end
+         end)
+       end
+diff --git a/src/core/game3/battle/adapter.lua b/src/core/game3/battle/adapter.lua
+index 890b4f84534d3a014ae6d3124a96db997c7df360..7c3f96dc827f153939849b076c1ee8ea90c07773 100644
+--- a/src/core/game3/battle/adapter.lua
++++ b/src/core/game3/battle/adapter.lua
+@@ -486,7 +486,7 @@ function Adapter.new(battleState, sayFn)
+     return battler and (battler.substituteHP or 0) > 0
+   end
+   function a:abilityOf(battler)
+-    if not battler then return nil end
++    if not battler or battler.customPassive then return nil end
+     if battler.expTracedAbility then return battler.expTracedAbility end
+     if battler.expAbilitySuppressed then return nil end
+     local id = battler.ability
+diff --git a/src/core/game3/battle/catch_seq.lua b/src/core/game3/battle/catch_seq.lua
+index dfe6836dd8fc60c94db4413eda3340240c0b39ad..32bc268feb7a905922ccb50741c3405a7f2bdf4c 100644
+--- a/src/core/game3/battle/catch_seq.lua
++++ b/src/core/game3/battle/catch_seq.lua
+@@ -94,7 +94,8 @@ local function wally(st)
+   return st ~= nil and st.kinds ~= nil and st.kinds.tutorial == "wally"
+ end
+ 
+-local function gotcha_id(st)
++function CatchSeq.resultTextId(st, caught, shakes)
++  if not caught then return BALL_ESCAPE[math.max(0, math.min(3, shakes or 0))] end
+   if st and (st.oldManTutorial or st.pokedude) then return "STRINGID_GOTCHAPKMNCAUGHT2" end
+   -- pokeemerald/data/battle_scripts_2.s:90
+   if wally(st) then return "STRINGID_GOTCHAPKMNCAUGHTWALLY" end
+@@ -157,7 +158,7 @@ function CatchSeq.begin(st, itemId, caught, shakes, opts)
+       end
+       CatchSeq._catchResult = res
+       if CatchSeq._pushMsg then
+-        CatchSeq._pushMsg(catch_text(gotcha_id(st)))
++        CatchSeq._pushMsg(catch_text(CatchSeq.resultTextId(st, true)))
+         if res and res.firstTimeCaught then
+           CatchSeq._pushMsg(catch_text("STRINGID_PKMNDATAADDEDTODEX"))
+         end
+@@ -169,7 +170,7 @@ function CatchSeq.begin(st, itemId, caught, shakes, opts)
+       end
+     else
+       if CatchSeq._pushMsg then
+-        CatchSeq._pushMsg(catch_text(BALL_ESCAPE[math.min(3, CatchSeq._shakes)]))
++        CatchSeq._pushMsg(catch_text(CatchSeq.resultTextId(st, false, CatchSeq._shakes)))
+       end
+     end
+     finish()
+@@ -914,7 +915,7 @@ local function run_step(step)
+     end)
+     if not ok then seDone = true end
+     if CatchSeq._pushMsg then
+-      local id = gotcha_id(CatchSeq._st)
++      local id = CatchSeq.resultTextId(CatchSeq._st, true)
+       -- pokefirered/src/battle_message.c:475
+       CatchSeq._pushMsg(catch_text(id), nil, {
+         gate = function() return not seDone end,
+@@ -934,7 +935,7 @@ local function run_step(step)
+   if kind == "breakout" then
+     if CatchSeq._pushMsg then
+       -- pokefirered/data/battle_scripts_2.s:106
+-      CatchSeq._pushMsg(catch_text(BALL_ESCAPE[d.shakes]))
++      CatchSeq._pushMsg(catch_text(CatchSeq.resultTextId(CatchSeq._st, false, d.shakes)))
+     end
+     advance()
+     return
+diff --git a/src/core/game3/battle/damage.lua b/src/core/game3/battle/damage.lua
+index 458a860dbb58e3395a0410851a4d68dd55f3ad7c..877022231ff049292ac9d94bfdf8212ca80011b5 100644
+--- a/src/core/game3/battle/damage.lua
++++ b/src/core/game3/battle/damage.lua
+@@ -115,6 +115,7 @@ local function roll_from(rng, lo, hi)
+ end
+ 
+ local function ability_of(battler, adapter)
++  if battler and battler.customPassive then return nil end
+   if adapter and adapter.abilityOf then return adapter:abilityOf(battler) end
+   if not battler then return nil end
+   if battler.expTracedAbility then return battler.expTracedAbility end
+@@ -185,6 +186,7 @@ function Damage.base(attacker, defender, move, opts)
+   local dMon = defender.mon or defender
+   local power = tonumber(opts.power) or tonumber(move.power) or 0
+   local moveType = tonumber(opts.moveType) or tonumber(move.type) or 0
++  local physical = Moves.isPhysical(move, moveType)
+   local crit = opts.crit and true or false
+   local adapter = opts.adapter
+ 
+@@ -206,22 +208,23 @@ function Damage.base(attacker, defender, move, opts)
+   if aAb == "HUGE_POWER" or aAb == "PURE_POWER" then attack = attack * 2 end
+   local st = adapter and adapter._st
+   local Engine = package.loaded["src.core.game3.battle.engine"]
+-  local k = st and st.kinds or {}
++  local badgeState = opts.badgeState or st
++  local k = badgeState and badgeState.kinds or {}
+   -- pokeemerald/src/pokemon.c:3407
+-  local noBoost = st and require("src.core.game3.battle.profile").isRse(st)
+-    and (st.eReader or st.secretBase or k.frontier or k.recordedLink)
+-  if st and Engine and Engine.hasBadge and not noBoost then
+-    if attacker.side == "player" and Engine.hasBadge(st, 1) then attack = math.floor(110 * attack / 100) end
+-    if defender.side == "player" and Engine.hasBadge(st, 5) then defense = math.floor(110 * defense / 100) end
+-    if attacker.side == "player" and Engine.hasBadge(st, 7) then spAttack = math.floor(110 * spAttack / 100) end
+-    if defender.side == "player" and Engine.hasBadge(st, 7) then spDefense = math.floor(110 * spDefense / 100) end
++  local noBoost = badgeState and require("src.core.game3.battle.profile").isRse(badgeState)
++    and (badgeState.eReader or badgeState.secretBase or k.frontier or k.recordedLink)
++  if badgeState and Engine and Engine.hasBadge and not noBoost then
++    if attacker.side == "player" and Engine.hasBadge(badgeState, 1) then attack = math.floor(110 * attack / 100) end
++    if defender.side == "player" and Engine.hasBadge(badgeState, 5) then defense = math.floor(110 * defense / 100) end
++    if attacker.side == "player" and Engine.hasBadge(badgeState, 7) then spAttack = math.floor(110 * spAttack / 100) end
++    if defender.side == "player" and Engine.hasBadge(badgeState, 7) then spDefense = math.floor(110 * spDefense / 100) end
+   end
+   local HeldItems = require("src.core.game3.battle.held_items")
+   local HOLD = HeldItems.HOLD
+   local aHe, aParam = HeldItems.of(attacker, "damage", opts.st or st)
+   local dHe = HeldItems.of(defender, "damage", opts.st or st)
+   if HeldItems.TYPE_BOOST[aHe] == moveType then
+-    if Types.isPhysical(moveType) then
++    if physical then
+       attack = math.floor(attack * (aParam + 100) / 100)
+     else
+       spAttack = math.floor(spAttack * (aParam + 100) / 100)
+@@ -238,7 +241,7 @@ function Damage.base(attacker, defender, move, opts)
+   if dHe == HOLD.METAL_POWDER and dSp == 132 then defense = defense * 2 end
+   if aHe == HOLD.THICK_CLUB and (aSp == 104 or aSp == 105) then attack = attack * 2 end
+   if dAb == "THICK_FAT" and (moveType == Types.ID.FIRE or moveType == Types.ID.ICE) then
+-    spAttack = math.floor(spAttack / 2)
++    if physical then attack = math.floor(attack / 2) else spAttack = math.floor(spAttack / 2) end
+   end
+   if aAb == "HUSTLE" then attack = math.floor(150 * attack / 100) end
+   if (aAb == "PLUS" or aAb == "MINUS") and adapter and adapter.activeBattlers then
+@@ -261,7 +264,7 @@ function Damage.base(attacker, defender, move, opts)
+     power = math.floor(150 * power / 100)
+   end
+ 
+-  if tonumber(move.effect) == EffectIds.EXPLOSION then
++  if tonumber(move.effect) == EffectIds.EXPLOSION and not opts.noExplosionDefenseHalving then
+     defense = math.floor(defense / 2)
+   end
+ 
+@@ -280,7 +283,7 @@ function Damage.base(attacker, defender, move, opts)
+   local levelFactor = math.floor(2 * level / 5) + 2
+   local damage = 0
+ 
+-  if Types.isPhysical(moveType) then
++  if physical then
+     local atkStage = aStages.attack or 0
+     if crit and atkStage <= 0 then atkStage = 0 end
+     damage = Damage.applyStage(attack, atkStage)
+@@ -306,7 +309,7 @@ function Damage.base(attacker, defender, move, opts)
+ 
+   if moveType == Types.ID.MYSTERY then damage = 0 end
+ 
+-  if not Types.isPhysical(moveType) and moveType ~= Types.ID.MYSTERY then
++  if not physical and moveType ~= Types.ID.MYSTERY then
+     local atkStage = aStages.spAtk or 0
+     if crit and atkStage <= 0 then atkStage = 0 end
+     damage = Damage.applyStage(spAttack, atkStage)
+@@ -326,21 +329,22 @@ function Damage.base(attacker, defender, move, opts)
+     end
+     -- pokefirered/src/pokemon.c:2604
+     if opts.spread then damage = math.floor(damage / 2) end
+-    local weather = opts.weatherKind
+-    if weather == "RAIN" then
+-      if moveType == Types.ID.FIRE then damage = math.floor(damage / 2)
+-      elseif moveType == Types.ID.WATER then damage = math.floor(15 * damage / 10) end
+-    end
+-    if (weather == "RAIN" or weather == "SAND" or weather == "HAIL") and opts.isSolarBeam then
+-      damage = math.floor(damage / 2)
+-    end
+-    if weather == "SUN" then
+-      if moveType == Types.ID.FIRE then damage = math.floor(15 * damage / 10)
+-      elseif moveType == Types.ID.WATER then damage = math.floor(damage / 2) end
+-    end
+-    if attacker.expFlashFire and moveType == Types.ID.FIRE then
+-      damage = math.floor(15 * damage / 10)
+-    end
++  end
++
++  local weather = opts.weatherKind
++  if weather == "RAIN" then
++    if moveType == Types.ID.FIRE then damage = math.floor(damage / 2)
++    elseif moveType == Types.ID.WATER then damage = math.floor(15 * damage / 10) end
++  end
++  if (weather == "RAIN" or weather == "SAND" or weather == "HAIL") and opts.isSolarBeam then
++    damage = math.floor(damage / 2)
++  end
++  if weather == "SUN" then
++    if moveType == Types.ID.FIRE then damage = math.floor(15 * damage / 10)
++    elseif moveType == Types.ID.WATER then damage = math.floor(damage / 2) end
++  end
++  if attacker.expFlashFire and moveType == Types.ID.FIRE then
++    damage = math.floor(15 * damage / 10)
+   end
+ 
+   return damage + 2
+@@ -444,7 +448,7 @@ function Damage.calc(attacker, defender, moveId, opts)
+     end
+   end
+ 
+-  local physical = Types.isPhysical(moveType)
++  local physical = Moves.isPhysical(move, moveType)
+   local foresight = opts.foresight
+   if foresight == nil then foresight = defender.expIdentified and true or false end
+   local dType1 = defender.type1
+@@ -455,6 +459,11 @@ function Damage.calc(attacker, defender, moveId, opts)
+   end
+   local _, flags, eff = Types.typeCalc(moveType, dType1, dType2, nil, foresight)
+ 
++  local neutralized = opts.neutralizeTypeDisadvantage and eff < 1
++  if neutralized then
++    flags, eff = { super = false, notVery = false, immune = false }, 1
++  end
++
+   local fixedAmount = nil
+   if effectByte == EffectIds.COUNTER then
+     local taken = attacker.lastPhysicalDamageTaken or 0
+@@ -532,6 +541,7 @@ function Damage.calc(attacker, defender, moveId, opts)
+     crit = crit,
+     adapter = opts.adapter,
+     st = opts.st,
++    badgeState = opts.badgeState,
+     reflect = opts.reflect,
+     lightScreen = opts.lightScreen,
+     doubleScreens = opts.doubleScreens,
+@@ -540,6 +550,7 @@ function Damage.calc(attacker, defender, moveId, opts)
+     isSolarBeam = effectByte == EffectIds.SOLAR_BEAM,
+     mudSport = opts.mudSport,
+     waterSport = opts.waterSport,
++    noExplosionDefenseHalving = opts.noExplosionDefenseHalving,
+   })
+   -- pokefirered/src/battle_script_commands.c:1209
+   dmg = dmg * critMul * dmgMultiplier
+@@ -560,7 +571,9 @@ function Damage.calc(attacker, defender, moveId, opts)
+       stab = 1.5
+       dmg = math.floor(dmg * 15 / 10)
+     end
+-    dmg, flags, eff = Types.typeCalc(moveType, dType1, dType2, dmg, foresight)
++    if not neutralized then
++      dmg, flags, eff = Types.typeCalc(moveType, dType1, dType2, dmg, foresight)
++    end
+   else
+     flags = { super = false, notVery = false, immune = false }
+     eff = 1
+diff --git a/src/core/game3/battle/effects/hit.lua b/src/core/game3/battle/effects/hit.lua
+index b4e73b460f84ca830286fa50dfb96582eaedba04..d140de8cd8bf9656b4e80ad4b9677454d9914781 100644
+--- a/src/core/game3/battle/effects/hit.lua
++++ b/src/core/game3/battle/effects/hit.lua
+@@ -38,7 +38,7 @@ local function dealt_event(M, target, dealt, info, sub)
+   local eff = tonumber(info.effectiveness)
+   local mult = eff and math.floor(eff * 10 + 0.5) or 10
+   local physical = info.physical
+-  if physical == nil then physical = Types.isPhysical(M.moveType or M.move.type) end
++  if physical == nil then physical = Moves.isPhysical(M.move, M.moveType) end
+   ModRuntime.emit("battle.damage_dealt", {
+     battle = M.st, user = M.user, target = target, move = view,
+     moveId = view and view.id, moveNum = M.mnum, damage = dealt,
+@@ -90,7 +90,7 @@ function Hit.dealDamage(M, dmg, info)
+   target.expHurtById = user.id
+   target.expLastHitById = user.id
+   local physical = info.physical
+-  if physical == nil then physical = Types.isPhysical(M.moveType or M.move.type) end
++  if physical == nil then physical = Moves.isPhysical(M.move, M.moveType) end
+   -- pokefirered/src/battle_script_commands.c:1824
+   if physical then
+     target.lastPhysicalDamageTaken = dealt
+@@ -221,11 +221,11 @@ local function pre_checks(M)
+   end
+   if eff == E.COUNTER or eff == E.MIRROR_COAT then
+     -- pokefirered/src/battle_script_commands.c:7568
+-    local taken = (eff == E.COUNTER) and user.lastPhysicalDamageTaken or user.lastSpecialDamageTaken
++    local taken = user[eff == E.COUNTER and "lastPhysicalDamageTaken" or "lastSpecialDamageTaken"]
+     local foe = ad:foeOf(user)
+     if M.st and M.st.double then
+       local State = require("src.core.game3.battle.state")
+-      local src = (eff == E.COUNTER) and user.lastPhysicalById or user.lastSpecialById
++      local src = user[eff == E.COUNTER and "lastPhysicalById" or "lastSpecialById"]
+       foe = src ~= nil and State.battler(M.st, src) or nil
+       if foe and src % 2 == State.idOf(user) % 2 then foe = nil end
+       if foe and ad:hp(foe) > 0 then
+diff --git a/src/core/game3/battle/engine.lua b/src/core/game3/battle/engine.lua
+index 9c0dd3d6394d174e0b83cd23704fc6226228e46f..614a66fcdfa3f8a05dbd7278f98a68b59da1df62 100644
+--- a/src/core/game3/battle/engine.lua
++++ b/src/core/game3/battle/engine.lua
+@@ -452,7 +452,7 @@ function Ctx:accuracyCheck(mode, printFail)
+   local calc = math.floor(ratio[1] * moveAcc / ratio[2])
+   if ad:abilityOf(user) == "COMPOUND_EYES" then calc = math.floor(calc * 130 / 100) end
+   if weather == "SAND" and ad:abilityOf(target) == "SAND_VEIL" then calc = math.floor(calc * 80 / 100) end
+-  if ad:abilityOf(user) == "HUSTLE" and Types.isPhysical(self.moveType or self.move.type) then
++  if ad:abilityOf(user) == "HUSTLE" and Moves.isPhysical(self.move, self.moveType) then
+     calc = math.floor(calc * 80 / 100)
+   end
+   local tHe, tParam = HeldItems.of(target, "accuracy", self.st)
+@@ -1059,7 +1059,7 @@ local function ohko(M)
+   local endured = target.expEnduring and true or false
+   local hung = not endured and banded
+   if endured or hung then dmg = math.max(0, hpBefore - 1) end
+-  Hit.dealDamage(M, dmg, { physical = Types.isPhysical(M.move.type) })
++  Hit.dealDamage(M, dmg, { physical = Moves.isPhysical(M.move, M.moveType) })
+   if endured then
+     M:sayId("STRINGID_PKMNENDUREDHIT", { def = target })
+   elseif hung then
+@@ -1330,6 +1330,8 @@ local LOAF_TEXT = {
+ local function disobedient(M)
+   local ad, user, st = M.adapter, M.user, M.st
+   if not st or st.link or st.pokedude or not user or user.side ~= "player" then return nil end
++  if ModRuntime.wantsHook("battle.obedience_required")
++      and not ModRuntime.call("battle.obedience_required", function() return true end, st, user) then return nil end
+   -- pokeemerald/src/battle_util.c:3922
+   if st.playerHalf and State.idOf(user) == 2 then return nil end
+   local mon = State.partyMon(user) or user.mon or {}
+@@ -1450,7 +1452,7 @@ function Engine.moveEndRageDefrost(M)
+     M:sayId("STRINGID_PKMNRAGEBUILDING", { def = target })
+   end
+   if target and target ~= user and ad:status(target) == "FRZ" and not ad:isFainted(target)
+-      and (M.specialHit or false) and not M.noEffect and tonumber(M.moveType or M.move.type) == Types.ID.FIRE then
++      and M.targetDamaged and not M.noEffect and tonumber(M.moveType or M.move.type) == Types.ID.FIRE then
+     ad:clearStatus(target)
+     M:sayId("STRINGID_PKMNWASDEFROSTED", { def = target })
+   end
+diff --git a/src/core/game3/battle/experience.lua b/src/core/game3/battle/experience.lua
+index a35034853361c3fe670fc9c71e4c82996e634705..caa0a80cd7780804b697f700785d2dbe80ef607f 100644
+--- a/src/core/game3/battle/experience.lua
++++ b/src/core/game3/battle/experience.lua
+@@ -281,15 +281,16 @@ function Experience.awardFoe(st, foeBattler, opts)
+   end
+   local party = st.playerParty or {}
+   local function alive(mon)
+-    return mon and (tonumber(mon.species or mon.speciesId) or 0) ~= 0 and (tonumber(mon.hp) or 0) > 0
++    return mon and not Pokemon.isEgg(mon) and (tonumber(mon.species or mon.speciesId) or 0) ~= 0 and (tonumber(mon.hp) or 0) > 0
+   end
+   local function has_share(mon)
+-    return HeldItems.effectOf(mon and (mon.item or mon.heldItem)) == HeldItems.HOLD.EXP_SHARE
++    return opts.partyShare == true or HeldItems.effectOf(mon and (mon.item or mon.heldItem)) == HeldItems.HOLD.EXP_SHARE
+   end
+-  local viaSentIn, viaExpShare = 0, 0
++  local viaSentIn, viaExpShare, partyRecipients = 0, 0, 0
+   for i = 1, 6 do
+     local mon = party[i]
+     if alive(mon) then
++      if (tonumber(mon.level) or 1) < Experience.MAX_LEVEL then partyRecipients=partyRecipients+1 end
+       if sentIn[i] then viaSentIn = viaSentIn + 1 end
+       if has_share(mon) then viaExpShare = viaExpShare + 1 end
+     end
+@@ -316,6 +317,12 @@ function Experience.awardFoe(st, foeBattler, opts)
+       local per = opts.getOpts and opts.getOpts(mon, pi) or Experience.recipientOpts(st, mon)
+       local function vanilla_amount()
+         local amount
++        if opts.partyShare then
++          -- One equal allocation, never participant + holder shares. Personal
++          -- trade/Lucky Egg bonuses cannot make one member's share larger.
++          local pool=isTrainer and math.floor(calculated*150/100) or calculated
++          return math.max(1,math.floor(pool/math.max(1,partyRecipients)))
++        end
+         if split then
+           local pool = viaExpShare > 0 and math.floor(calculated / 2) or calculated
+           amount = math.max(1, math.floor(pool / split))
+diff --git a/src/core/game3/battle/init.lua b/src/core/game3/battle/init.lua
+index 6a813b1555c4438c808271469ca7c55b628daacb..7d3d1de4b5817c00876057e9c22c944b45e18959 100644
+--- a/src/core/game3/battle/init.lua
++++ b/src/core/game3/battle/init.lua
+@@ -237,7 +237,7 @@ local function link_mon_from(foe)
+   return Damage.ensureStats(mon, mon.level)
+ end
+ 
+-local function foe_mon_from(foe, link, trainerPolicy)
++local function foe_mon_from(foe, link, trainerPolicy, wildOwner)
+   if link then return link_mon_from(foe) end
+   if type(foe) ~= "table" then
+     return Damage.ensureStats({
+@@ -250,11 +250,16 @@ local function foe_mon_from(foe, link, trainerPolicy)
+   local nativeTrainer = trainerPolicy and foe.nativeNpcTrainer
+   if nativeTrainer then foe = trainerPolicy.prepareMon(foe) end
+   local species = foe.species or foe.id or 16
++  local otId, otSecretId = foe.otId, foe.otSecretId
++  if wildOwner then
++    otId = wildOwner.trainerId or wildOwner.id or wildOwner.playerId or 12345
++    otSecretId = Pokemon.playerSecretId(wildOwner)
++  end
+   local personality = foe.personality
+   if personality == nil then
+     -- pret GenerateWildMon → CreateMonWithNature uses Random stream;
+     -- Random32 matches Unown path; nature comes from personality % 25.
+-    personality = Rng.Random32()
++    personality = Pokemon.newPersonality(nil, nil, otId, otSecretId)
+   end
+   local gender = foe.gender
+   if gender ~= "M" and gender ~= "F" and gender ~= "U" then
+@@ -320,8 +325,8 @@ local function foe_mon_from(foe, link, trainerPolicy)
+     -- pokefirered/src/pokemon.c:2029
+     modernFatefulEncounter = foe.modernFatefulEncounter,
+   }
+-  if nativeTrainer or foe.otId ~= nil or foe.otSecretId ~= nil then
+-    mon.otId, mon.otSecretId = foe.otId, foe.otSecretId
++  if nativeTrainer or otId ~= nil or otSecretId ~= nil then
++    mon.otId, mon.otSecretId = otId, otSecretId
+   end
+   if not mon.moves or #mon.moves == 0 then
+     -- pokefirered/src/pokemon.c:2265
+@@ -346,6 +351,11 @@ local function foe_mon_from(foe, link, trainerPolicy)
+   return Damage.ensureStats(mon, mon.level)
+ end
+ 
++-- Use the same individual and growth curve for field combat and capture.
++function Battle.makeFieldFoe(foe, wildOwner)
++  return Experience.syncExpToLevel(foe_mon_from(foe, nil, nil, wildOwner))
++end
++
+ local ITEM_SILPH_SCOPE = 359
+ 
+ -- pokefirered/src/battle_setup.c:220
+@@ -578,12 +588,14 @@ function Battle.start(opts)
+       and BattleProfile.get(opts.session).trainerParty
+     local nativeTrainer = trainerPolicy
+       and opts.foe and opts.foe.nativeNpcTrainer and opts.foe.party and not opts.foeParty
+-    if not nativeTrainer then foeMon = foe_mon_from(opts.foe, nil, trainerPolicy) end
++    local runtime = package.loaded["src.core.game3.runtime"]
++    local wildOwner = opts.wild and (opts.session or (runtime and runtime.getSession()))
++    if not nativeTrainer then foeMon = foe_mon_from(opts.foe, nil, trainerPolicy, wildOwner) end
+     foeParty = opts.foeParty
+     if not foeParty and opts.foe and opts.foe.party then
+       foeParty = {}
+       for _, fm in ipairs(opts.foe.party) do
+-        foeParty[#foeParty + 1] = foe_mon_from(fm, nil, trainerPolicy)
++        foeParty[#foeParty + 1] = foe_mon_from(fm, nil, trainerPolicy, wildOwner)
+       end
+     end
+     if foeParty and foeParty[1] and (nativeTrainer
+diff --git a/src/core/game3/battle/moves.lua b/src/core/game3/battle/moves.lua
+index 1a5b77afa6834262db67898f9865f435a3596183..212cdd96eae8a61554b0f84d249f1a4292102bcf 100644
+--- a/src/core/game3/battle/moves.lua
++++ b/src/core/game3/battle/moves.lua
+@@ -1,5 +1,6 @@
+ -- Move table: ROM gBattleMoves pack.
+ 
++local Runtime = require("src.mods.Runtime")
+ local Types = require("src.core.game3.battle.types")
+ local EffectIds = require("src.core.game3.battle.effect_ids")
+ local Extract = require("src.import.gba.extract_island1")
+@@ -130,6 +131,21 @@ function Moves.numForName(name)
+   return byName[const_name(name)] or byName[name]
+ end
+ 
++local function noOverride() end
++local function categoryOverride(id)
++  if id and Runtime.wantsHook("battle.move_category") then
++    return Runtime.call("battle.move_category", noOverride, id)
++  end
++end
++
++-- An authored category follows the move even when Hidden Power or Weather Ball
++-- changes type. Original game profiles still classify the effective type.
++function Moves.isPhysical(move, effectiveType)
++  local category = move.categoryOverride or categoryOverride(move.numId or tonumber(move.id))
++  if category then return category == "physical" end
++  return Types.isPhysical(effectiveType or move.type)
++end
++
+ local function from_rom(numId)
+   Moves.romReady()
+   if not Moves._rom then return nil end
+@@ -137,12 +153,14 @@ local function from_rom(numId)
+   if not row then return nil end
+   local cat = Types.isPhysical(row.type) and "physical" or "special"
+   if (row.power or 0) == 0 then cat = "status" end
++  local override = categoryOverride(numId)
+   return {
+     id = Moves.constName(numId) or error("no ROM name for move " .. tostring(numId)),
+     numId = numId,
+     power = row.power,
+     type = row.type,
+-    category = cat,
++    category = override or cat,
++    categoryOverride = override,
+     accuracy = row.accuracy,
+     pp = row.pp,
+     effect = row.effect,
+diff --git a/src/core/game3/battle/prize.lua b/src/core/game3/battle/prize.lua
+index 180f9494c7fa09d85a5c3511296ed5ee2552ac2c..e702038e820353d20c69c3abef360f3ecb8cb236 100644
+--- a/src/core/game3/battle/prize.lua
++++ b/src/core/game3/battle/prize.lua
+@@ -273,7 +273,7 @@ local function pickup_banded(party, random, rules)
+     local mon = party[i]
+     if type(mon) == "table" then
+       local species = Pokemon.speciesOf and Pokemon.speciesOf(mon) or tonumber(mon.species)
+-      local ability = tonumber(mon.abilityId) or tonumber(mon.ability)
++      local ability = Pokemon.customPassive(mon) and 0 or tonumber(mon.abilityId) or tonumber(mon.ability)
+       if not ability and species and Pokemon.abilityId then
+         ability = Pokemon.abilityId(species, mon.personality or 0)
+       end
+@@ -319,7 +319,7 @@ function Prize.pickup(party, random, rules)
+     local mon = party[i]
+     if type(mon) == "table" then
+       local species = Pokemon.speciesOf and Pokemon.speciesOf(mon) or tonumber(mon.species)
+-      local ability = tonumber(mon.abilityId) or tonumber(mon.ability)
++      local ability = Pokemon.customPassive(mon) and 0 or tonumber(mon.abilityId) or tonumber(mon.ability)
+       if not ability and species and Pokemon.abilityId then
+         ability = Pokemon.abilityId(species, mon.personality or 0)
+       end
+diff --git a/src/core/game3/battle/state.lua b/src/core/game3/battle/state.lua
+index 4a32468ca9f1d1bf55394a5dc9bd89b7e9c65e26..3be3ec3164d8f3f9273d73f326948ac8567fa4aa 100644
+--- a/src/core/game3/battle/state.lua
++++ b/src/core/game3/battle/state.lua
+@@ -41,7 +41,8 @@ function State.makeBattler(mon, side, opts)
+   mon = Damage.ensureStats(mon, mon and mon.level)
+   local species = species_id(mon)
+   local t1, t2 = types_for(species)
+-  local ability = mon.ability or mon.abilityId
++  local passive = Pokemon.customPassive(mon)
++  local ability = passive and 0 or mon.ability or mon.abilityId
+   if not ability and Pokemon.abilityId then
+     ability = Pokemon.abilityId(species, mon.personality or 0)
+   end
+@@ -54,6 +55,7 @@ function State.makeBattler(mon, side, opts)
+     species = species,
+     type1 = t1,
+     type2 = (t2 ~= t1) and t2 or nil,
++    customPassive = passive and passive.id,
+     ability = ability,
+     item = held_item(mon),
+     stages = {
+@@ -79,6 +81,7 @@ function State.zeroBattler(b)
+   b.mon = { species = 0, level = 0, hp = 0, maxHp = 0, moves = {}, pp = {} }
+   b.species = 0
+   b.type1, b.type2 = 0, nil
++  b.customPassive = nil
+   b.ability = nil
+   b.item = 0
+   b.status = nil
+diff --git a/src/core/game3/battle_bridge.lua b/src/core/game3/battle_bridge.lua
+index 1547b390edae68241e3666ecfa5f1b4df17f9643..11169afe39ab01e82ad41ef4ca3c7379be338dac 100644
+--- a/src/core/game3/battle_bridge.lua
++++ b/src/core/game3/battle_bridge.lua
+@@ -400,6 +400,7 @@ local function start_battle(mod, game, foe, opts, lifecycle)
+   local Runtime = require("src.core.game3.runtime")
+   local session = (opts.link and type(opts.session) == "table" and opts.session) or Runtime.getSession()
+   if not session then return nil, "no session" end
++  if BattleBridge._fieldPending then return nil, "field battle in progress" end
+ 
+   BattleBridge.installWhiteoutIntercept(mod, game)
+   if not opts.headless then
+@@ -458,7 +459,10 @@ local function start_battle(mod, game, foe, opts, lifecycle)
+     foe, foeHalf = BattleBridge.twoOpponentFoe(foe, opts.trainerIdB)
+   end
+   local isDouble = (not opts.wild) and (opts.double or foeHalf or (foe and foe.doubleBattle)) and true or false
+-  if isDouble and Party.monsStateToDoubles(partyIndices and battleParty or linkParty or session.party) ~= Party.PLAYER_HAS_TWO_USABLE_MONS then
++  if opts.towerOwners and isDouble then
++    opts.fieldPair = require("src.core.game3.scripting.trainers").fieldPair(session, 0)
++  end
++  if isDouble and not opts.fieldPair and Party.monsStateToDoubles(partyIndices and battleParty or linkParty or session.party) ~= Party.PLAYER_HAS_TWO_USABLE_MONS then
+     return nil, "need two mons"
+   end
+   if not opts.link and require("src.core.game3.capabilities").gate(session, "match_call") then
+@@ -481,7 +485,7 @@ local function start_battle(mod, game, foe, opts, lifecycle)
+     foe = hooked_trainer_party(foe, opts.trainerId or (foe and foe.trainerId))
+   end
+ 
+-  local function finish(result)
++  local function finish(result, fieldFoe)
+     if lifecycle and not lifecycle.valid() then lifecycle.discard(); return end
+     if lifecycle and lifecycle.finished then return end
+     if lifecycle then lifecycle.finished = true end
+@@ -498,7 +502,8 @@ local function start_battle(mod, game, foe, opts, lifecycle)
+       local okR, Roamer = pcall(require, "src.core.game3.roamer")
+       if okR and Roamer and Roamer.onBattleEnd then
+         local st = package.loaded["src.core.game3.battle"] and package.loaded["src.core.game3.battle"].getState and package.loaded["src.core.game3.battle"].getState()
+-        local enemyMon = (st and st.enemy and st.enemy.mon) or foe
++        if fieldFoe then st = nil end
++        local enemyMon = fieldFoe or (st and st.enemy and st.enemy.mon) or foe
+         Roamer.onBattleEnd(session, enemyMon, result, st and st.endReason, st and st.enemy)
+       end
+     end
+@@ -540,6 +545,67 @@ local function start_battle(mod, game, foe, opts, lifecycle)
+   BattleBridge._finish = finish
+   if lifecycle then lifecycle.finish = finish end
+ 
++  -- Field presenters share stock party writeback, whiteout and script completion.
++  local fieldWild = opts.wild and (opts.fieldEncounter or opts.fieldStep or (opts.wildScripted and foe.ghost))
++      and not opts.link and not opts.firstBattle
++      and not opts.firstBattleKind and not opts.tutorialKind and not opts.oldManTutorial
++  local fieldHook = fieldWild and "battle.field_wild"
++  if opts.fieldTrainer and not opts.wild and not lifecycle and (not isDouble or opts.fieldPair) and not opts.link
++      and not opts.firstBattleKind and not opts.oldManTutorial and not opts.tutorialKind
++      and not opts.eReader then
++    fieldHook = "battle.field_trainer"
++  end
++  if fieldHook and ModRuntime.wantsHook(fieldHook) then
++    local safari = fieldWild and (opts.safari or foe.safari or safari_mode_active(session))
++    local valid = true
++    local function cancel()
++      if not valid then return end
++      valid = false
++      BattleBridge._fieldPending = nil
++      if BattleBridge._finish == finish then
++        BattleBridge._finish = nil
++        BattleBridge._remap = nil
++        BattleBridge._battleParty = nil
++      end
++      if opts.fieldTrainer and opts.cancel then opts.cancel("field battle closed") end
++    end
++    local function complete(result, fieldFoe)
++      if not valid or BattleBridge._finish ~= finish or Runtime.getSession() ~= session then return false end
++      if result ~= "win" and result ~= "lose" and not (opts.wild and (result == "run" or result == "catch" or (safari and result == "no_safari_balls"))) then return false end
++      valid = false
++      BattleBridge._fieldPending = nil
++      BattleBridge._finish = nil
++      if opts.fieldTrainer and not opts.trainerTower and result == "win" then
++        require("src.core.game3.battle.prize").awardTrainerWin(session, opts.trainerId, {double=opts.fieldPair})
++      end
++      -- The field presenter already owns its camera/blackout transitions.
++      -- A second native fade locks walking after the overworld is visible.
++      opts.fade = false
++      finish(result, fieldFoe)
++      if safari and result == "no_safari_balls" then
++        require("src.core.game3.safari").outOfBallsMidBattle(session, game)
++      end
++      return true
++    end
++    local encounter = { foe = foe, party = battleParty, complete = complete, cancel = cancel,
++      trainerId = opts.fieldTrainer and opts.trainerId, defeatText = opts.defeatText,
++      fieldPair = opts.fieldPair, npcId = opts.npcId, baseTrainerId = opts.baseTrainerId,
++      safari = safari, trainerTower = opts.trainerTower, towerOwners = opts.towerOwners,
++      singleWild = opts.legendary or foe.legendary or opts.wildScripted or foe.wildScripted or foe.roamer or safari,
++      victoryText = opts.victoryText, firstBattle = opts.firstBattle,
++      earlyRival = opts.earlyRival, rivalFlags = opts.rivalFlags, noWhiteout = opts.noWhiteout }
++    BattleBridge._fieldPending = encounter
++    local claimed = ModRuntime.call(fieldHook, function() return false end, game, encounter)
++    if claimed == true then return true end
++    BattleBridge._fieldPending = nil
++    valid = false
++  end
++
++  -- If the presenter declines (e.g. unsupported party data), preserve a playable
++  -- native fallback even when the player brought just one usable Pokémon.
++  if opts.fieldPair and isDouble then
++    isDouble = Party.monsStateToDoubles(partyIndices and battleParty or session.party) == Party.PLAYER_HAS_TWO_USABLE_MONS
++  end
+   local Battle = require("src.core.game3.battle")
+   local Map = package.loaded["src.core.game3.map"] or require("src.core.game3.map")
+   local mapId = Map.current
+@@ -850,7 +916,7 @@ function BattleBridge.start(mod, game, foe, opts)
+   local session = Runtime.getSession()
+   if not session then return nil, "no session" end
+   if type(session.party) ~= "table" or #session.party == 0 then return nil, "empty party" end
+-  if (opts.double or opts.twoOpponents or (foe and foe.doubleBattle))
++  if not opts.fieldPair and (opts.double or opts.twoOpponents or (foe and foe.doubleBattle))
+       and Party.monsStateToDoubles(session.party) ~= Party.PLAYER_HAS_TWO_USABLE_MONS then
+     return nil, "need two mons"
+   end
+@@ -1004,8 +1070,10 @@ function BattleBridge.start(mod, game, foe, opts)
+ end
+ 
+ function BattleBridge.startWild(mod, game, encounter, opts)
++  if game and game.allowsFieldWildBattle and not game.allowsFieldWildBattle() then return false end
+   opts = opts or {}
+   opts.wild = true
++  opts.fieldEncounter = true
+   -- pret battle_setup.c resets the encounter cooldown when a battle starts, so
+   -- the grace period re-arms after every wild battle -- including ones nothing
+   -- stepped into (scripted battles, fishing).
+@@ -1013,7 +1081,12 @@ function BattleBridge.startWild(mod, game, encounter, opts)
+   if okE and Encounters and Encounters.resetRateModifiers then
+     Encounters.resetRateModifiers()
+   end
+-  return BattleBridge.start(mod, game, encounter, opts)
++  local ok,err=BattleBridge.start(mod, game, encounter, opts)
++  if ok and encounter.wildPool and ModRuntime.wants("encounter.pool_seen") then
++    ModRuntime.emit("encounter.pool_seen",{session=game.session,pool=encounter.wildPool,
++      seen=encounter.fieldSeenSpecies or {encounter.species}})
++  end
++  return ok,err
+ end
+ 
+ -- pokeemerald/src/battle_setup.c:917
+@@ -1044,6 +1117,7 @@ end
+ 
+ --- Tests / emergency: complete pending battle writeback.
+ function BattleBridge.finishPending(result)
++  if BattleBridge._fieldPending then return false end
+   if BattleBridge._trainerPending and not BattleBridge._trainerPending.started then return false end
+   local Battle = package.loaded["src.core.game3.battle"]
+     or require("src.core.game3.battle")
+@@ -1060,6 +1134,7 @@ end
+ 
+ -- pokefirered/src/main.c:480
+ function BattleBridge.reset()
++  if BattleBridge._fieldPending then BattleBridge._fieldPending.cancel() end
+   if BattleBridge._trainerPending then
+     local pending = BattleBridge._trainerPending
+     if pending.started then pending.discard() else pending.cancel("battle reset") end
+diff --git a/src/core/game3/breeding.lua b/src/core/game3/breeding.lua
+index 42d4a023deeef3c24b7314e7e6cdb518b6af0015..89d1f30029970b8a8f8572914ce6a9e6b0b9a905 100644
+--- a/src/core/game3/breeding.lua
++++ b/src/core/game3/breeding.lua
+@@ -542,9 +542,12 @@ local function buildEggMon(session, species, personality)
+   local scratch = setmetatable({ party = {}, dex = { seen = {}, owned = {} } },
+     { __index = session })
+   local policy = daycarePolicy(session)
+-  local opts = policy and policy.fixedEggPersonality and {fixedPersonality = personality} or nil
++  -- FireRed consumes a temporary PID building the base mon. Only the actual
++  -- egg personality gets a shiny roll, before its nature and stats are derived.
++  local opts = {fixedPersonality = policy and policy.fixedEggPersonality and personality or rngMod().Random32()}
+   local ok, _, egg = Party.giveMon(scratch, species, EGG_HATCH_LEVEL, "EGG", opts)
+   if not (ok and egg) then return nil end
++  personality = Pokemon.newPersonality(session, personality)
+   egg.personality = personality
+   egg.nature = Pokemon.natureId(personality)
+   egg.gender = Pokemon.gender(species, personality)
+diff --git a/src/core/game3/collision.lua b/src/core/game3/collision.lua
+index 3fb5873a193ce55e93b0609a046e2b8180691bf9..efe13c0ebc17f7c474a035b5fd64b3648ad30ecc 100644
+--- a/src/core/game3/collision.lua
++++ b/src/core/game3/collision.lua
+@@ -849,6 +849,8 @@ function Collision.tryConnection(game, fromX, fromY, dir, run)
+     depth1Connections = true,
+   })
+ 
++  lazyReq("src.world.game3.Follower").rebase(lx - d[1] - fromX, ly - d[2] - fromY, destMap)
++
+   -- Park one cell before landing and keep the step running so the seam does
+   -- not hitch (same world pixels the neighbor strip already showed).
+   local CELL = 16
+@@ -904,6 +906,7 @@ function Collision.scriptConnection(game, fromX, fromY, dir)
+   Map.load(Runtime and Runtime._mod, game, conn.map, {
+     x = lx, y = ly, facing = facing, seamless = true, depth1Connections = true, keepScript = true, carry = carry,
+   })
++  lazyReq("src.world.game3.Follower").rebase(dx, dy, conn.map)
+   Player.cellX, Player.cellY = lx - d[1], ly - d[2]
+   Player.px, Player.py = Player.cellX * 16, Player.cellY * 16
+   Player.targetX, Player.targetY = Player.cellX, Player.cellY
+@@ -911,6 +914,12 @@ function Collision.scriptConnection(game, fromX, fromY, dir)
+   return lx, ly
+ end
+ 
++function Collision.ledgeFacings(cx, cy)
++  local P = permissions()
++  return Collision.inBounds(cx, cy) and P and P.ledgeFacings
++    and P.ledgeFacings(Collision.cell(cx, cy)) or nil
++end
++
+ function Collision.isWalkable(cx, cy)
+   local P = permissions()
+   local coll = Collision.cell(cx, cy)
+@@ -1043,6 +1052,12 @@ function Collision.canEnter(game, tx, ty, opts)
+   if Collision._grid and Collision._grid[1] ~= nil then
+     if not Collision.inBounds(tx, ty) then return false, "bounds" end
+     if overrideBlocks(tx, ty) then return false, "tile" end
++    -- Field-battle Pokémon clamber over ledges in either direction. Keep
++    -- native walking/hopping rules and explicit map/NPC blockers intact.
++    if opts.battleLedges and Collision.ledgeFacings(tx, ty) then
++      if entityBlocks(game, tx, ty, 0) then return false, "entity" end
++      return true, nil
++    end
+     -- pokefirered/src/event_object_movement.c:4835 GetCollisionAtCoords
+     if Collision.directionallyImpassable(opts.fromX, opts.fromY, tx, ty, opts.dir) then
+       return false, "tile"
+@@ -1085,6 +1100,39 @@ function Collision.canEnter(game, tx, ty, opts)
+   return true, nil
+ end
+ 
++-- Battle floor on a connected map, using the same terrain exceptions as
++-- the active field without loading that map's scripts or firing its warps.
++function Collision.battleTerrainOn(mapId, def, x, y, elevation, warpEvent)
++  local coll = def.midLayout:collAt(x, y)
++  local behavior = Collision.behaviorOn(def, x, y)
++  local warp = Collision.isWarpMetatileBehavior(behavior) or warpEvent and
++    (isWarpBehavior(coll) or behavior == nil and (coll == 0x07 or coll == 0xff))
++  local ridge = permissions().ledgeFacings(coll)
++  local water = Collision.isWaterOn(def, x, y, coll)
++  local wet = water or Collision.isSurfable(behavior)
++  local override = lazyReq("src.core.game3.field").metatileOverrideAt(mapId, x, y)
++  local open = warp or ridge or water or collWalkable(coll) and
++    (wet or not Collision.elevationMismatchOn(def, elevation, x, y))
++  return open and not (override and override.impassable), wet, not warp and ridge
++end
++
++-- Vertical arrival has no approach direction or source elevation.
++function Collision.canLandOn(game, mapId, def, x, y)
++  local l = def and def.midLayout
++  if not l or x < 0 or y < 0 or x >= (l.trueWidth or l.width) or y >= (l.trueHeight or l.height) then
++    return false
++  end
++  if mapId == Collision._mapId then
++    return Collision.canEnter(game, x, y, {surfing = false, elevation = Collision.elevationOn(def, x, y)})
++  end
++  local coll = l:collAt(x, y)
++  local override = lazyReq("src.core.game3.field").metatileOverrideAt(mapId, x, y)
++  if (override and override.impassable) or not collWalkable(coll) or Collision.isWaterOn(def, x, y, coll) then
++    return false
++  end
++  return not lazyReq("src.core.game3.ghosts").blocksOn(mapId, def, x, y)
++end
++
+ --- pret GetLedgeJumpDirection / ShouldJumpLedge: the DESTINATION cell (one
+ -- step along `dir`) is an impassable hop metatile whose facing matches `dir`.
+ -- Landing is two cells from `from` (Jump2). Wrong-facing approaches bump on
+diff --git a/src/core/game3/daycare.lua b/src/core/game3/daycare.lua
+index 5c1591f9effa469566a3529c3745fffb1847e058..7ff68b5c78433300631fe7394f4fd3bb18b0ffe0 100644
+--- a/src/core/game3/daycare.lua
++++ b/src/core/game3/daycare.lua
+@@ -395,7 +395,7 @@ function Daycare.eggCyclesToSubtract(session)
+   for i = 1, PARTY_SIZE do
+     local mon = session and session.party and session.party[i]
+     if mon and speciesOf(mon) ~= SPECIES_NONE and not isEgg(mon) then
+-      local ability = tonumber(mon.abilityId or mon.ability)
++      local ability = Pokemon.customPassive(mon) and 0 or tonumber(mon.abilityId or mon.ability)
+       if ability == nil and Pokemon.abilityId then ability = Pokemon.abilityId(speciesOf(mon), mon.personality) end
+       if ability == magma or ability == flame then return 2 end
+     end
+diff --git a/src/core/game3/display.lua b/src/core/game3/display.lua
+index c1c1a66e2d1d3cdfbdec3d21351f559d7503f534..ddf617007512f592b8cd9f22db0aa75ebd5f6f3a 100644
+--- a/src/core/game3/display.lua
++++ b/src/core/game3/display.lua
+@@ -20,19 +20,21 @@ local function log(msg)
+   print("[game3/display] " .. tostring(msg))
+ end
+ 
+-function Display.ensureCanvas(which)
++function Display.ensureCanvas(which, density)
+   which = which or "main"
++  density = density or 1
+   local key = which == "ui" and "_uiOnly" or "_canvas"
+   local existing = Display[key]
+   if existing then
+     local ok, cw, ch = pcall(function()
+       return existing:getWidth(), existing:getHeight()
+     end)
+-    if ok and cw == Display.W and ch == Display.H then
++    if ok and cw == Display.W and ch == Display.H
++        and (existing.getDPIScale and existing:getDPIScale() or 1) == density then
+       return existing
+     end
+   end
+-  local ok, canvas = pcall(love.graphics.newCanvas, Display.W, Display.H, { dpiscale = 1 })
++  local ok, canvas = pcall(love.graphics.newCanvas, Display.W, Display.H, { dpiscale = density })
+   if not ok or not canvas then
+     log("FAILED canvas create")
+     return nil
+@@ -249,7 +251,16 @@ function Display.presentUi(game, winW, winH, kind, drawFn)
+   return false
+ end
+ 
+-local function drawFieldPlane(game, vw, vh, Renderer)
++-- Field modals can supply a camera and extra actors while the regular world
++-- pass still owns tile culling, window resize, survey scale and compositing.
++local function fieldViewOptions(vw, vh)
++  local Stack = package.loaded["src.ui.game3.stack"]
++  local layer = Stack and Stack.top()
++  local options = layer and layer.mod and layer.mod.fieldViewOptions
++  return options and options(vw, vh) or {}
++end
++
++local function drawFieldPlane(game, vw, vh, Renderer, options)
+   local Bg = require("src.core.game3.bg")
+   local Oam = require("src.core.game3.oam")
+   local FieldView = require("src.core.game3.field_view")
+@@ -261,16 +272,18 @@ local function drawFieldPlane(game, vw, vh, Renderer)
+   local function exchange(current, replacement)
+     return Renderer and Renderer:exchangeWorldCanvas(current, replacement)
+   end
++  options = options or fieldViewOptions(vw, vh)
++  options.exchangeCanvas = exchange
+   if Tilt.active() and not transitioning and Renderer and Renderer.beginUprightPass then
+-    FieldView.draw(game, vw, vh, { skipActors = true, exchangeCanvas = exchange })
++    options.skipActors = true
++    FieldView.draw(game, vw, vh, options)
+     Renderer:beginUprightPass()
+-    FieldView.draw(game, vw, vh, {
+-      actorsOnly = true, billboard = true,
+-      endUnderActors = function(drawOverhead) Renderer:occludeUprightActors(drawOverhead) end,
+-    })
++    options.skipActors, options.actorsOnly, options.billboard = nil, true, true
++    options.endUnderActors = function(drawOverhead) Renderer:occludeUprightActors(drawOverhead) end
++    FieldView.draw(game, vw, vh, options)
+     Renderer:endUprightPass()
+   else
+-    FieldView.draw(game, vw, vh, { exchangeCanvas = exchange })
++    FieldView.draw(game, vw, vh, options)
+   end
+   Oam.setLayer(prev)
+   Oam.animateSprites("world")
+@@ -368,11 +381,12 @@ local function presentPlanes(game)
+     return
+   end
+ 
+-  Renderer:beginWorldPass()
++  local vw, vh = Renderer:worldViewSize()
++  local options = fieldViewOptions(vw, vh)
++  Renderer:beginWorldPass(options.windowResolution)
+   love.graphics.push("all")
+   love.graphics.origin()
+-  local vw, vh = Renderer:worldViewSize()
+-  drawFieldPlane(game, vw, vh, Renderer)
++  drawFieldPlane(game, vw, vh, Renderer, options)
+   love.graphics.pop()
+   love.graphics.setCanvas(Renderer.worldCanvas)
+   local Transition = package.loaded["src.core.game3.battle_transition"]
+@@ -551,7 +565,14 @@ function Display.presentCanvas(game, canvas, winW, winH, worldActive)
+ end
+ 
+ local function presentFlat(game, winW, winH)
+-  local canvas = Display.ensureCanvas("main")
++  local options = fieldViewOptions(Display.W, Display.H)
++  local density
++  if options.windowResolution then
++    local unitWidth = GameViewport.dimensions()
++    local pixelWidth = GameViewport.pixelDimensions()
++    density = math.max(1, math.floor(Display.fit(winW, winH) * pixelWidth / unitWidth + .5))
++  end
++  local canvas = Display.ensureCanvas("main", density)
+   if not canvas then return false end
+ 
+   local worldActive = false
+@@ -571,7 +592,7 @@ local function presentFlat(game, winW, winH)
+       Battle.draw(game, Display.W, Display.H)
+     else
+       local FieldView = require("src.core.game3.field_view")
+-      FieldView.draw(game, Display.W, Display.H)
++      FieldView.draw(game, Display.W, Display.H, options)
+     end
+ 
+     drawUiPass()
+diff --git a/src/core/game3/encounter_rules/frlg.lua b/src/core/game3/encounter_rules/frlg.lua
+index 04d8caa4f111acbc5d387e8ec7caa3bfb6b93be5..9ec35d45f3433af6225c40d80fb1ce7272127445 100644
+--- a/src/core/game3/encounter_rules/frlg.lua
++++ b/src/core/game3/encounter_rules/frlg.lua
+@@ -1,5 +1,6 @@
+ local Rng = require("src.core.game3.rng")
+ 
++local Mods = require("src.mods.Runtime")
+ local M = {}
+ 
+ function M.bind(E, H)
+@@ -106,7 +107,7 @@ end
+ local function ability_mod_type()
+   local mon = lead_mon()
+   if not mon then return 0 end
+-  local ability = tonumber(mon.abilityId or mon.ability) or 0
++  local ability = require("src.core.game3.pokemon").customPassive(mon) and 0 or tonumber(mon.abilityId or mon.ability) or 0
+   if ability == ABILITY_STENCH then return 1 end
+   if ability == ABILITY_ILLUMINATE then return 2 end
+   return 0
+@@ -206,6 +207,23 @@ local function rate_test(rate)
+   return rate_dice_roll(Encounters.encounterRate(rate))
+ end
+ 
++-- Preserve the vanilla slot and RNG path unless a mod requests this pool.
++local function select_entry(mapId, method, slots, weights)
++  if not Mods.wantsHook("encounter.pick_slot") then return pick_slot(slots,weights) end
++  local pool={map=tostring(mapId),method=method,slots=slots,weights=weights}
++  local entry=Mods.call("encounter.pick_slot",function(p)return pick_slot(p.slots,p.weights)end,pool)
++  return entry,pool
++end
++
++local function admit_random(enc)
++  if enc and Mods.wantsHook("encounter.admit_random")
++      and not Mods.call("encounter.admit_random",function()return true end) then
++    Encounters.resetRateModifiers()
++    return nil
++  end
++  return enc
++end
++
+ local function roll_area(mapId, areaKey, weights, enterFromOther, fallbackRate)
+   local t = table_for(mapId)
+   local area = normalize_area(t and t[areaKey], fallbackRate)
+@@ -234,7 +252,7 @@ local function roll_area(mapId, areaKey, weights, enterFromOther, fallbackRate)
+     end
+   end
+ 
+-  local entry = pick_slot(area.slots, weights)
++  local entry,pool = select_entry(mapId,areaKey,area.slots,weights)
+   if type(entry) ~= "table" then
+     -- pret banks here too: the rate test passed but TryGenerateWildMon found
+     -- no allowed mon (repel level check, empty slot).
+@@ -251,6 +269,7 @@ local function roll_area(mapId, areaKey, weights, enterFromOther, fallbackRate)
+     species = entry.species or entry[1],
+     level = level,
+     item = entry.item,
++    wildPool = pool,
+   }
+ end
+ 
+@@ -258,12 +277,12 @@ function Encounters.rollLand(mapId, rate, enterFromOther)
+   Encounters.ensureLoaded()
+   local enc = roll_area(mapId, "land", LAND_WEIGHTS, enterFromOther, rate)
+   if enc == false then return nil end
+-  return enc or roll_area(mapId, "grass", LAND_WEIGHTS, enterFromOther, rate) or nil
++  return admit_random(enc or roll_area(mapId, "grass", LAND_WEIGHTS, enterFromOther, rate)) or nil
+ end
+ 
+ function Encounters.rollWater(mapId, enterFromOther)
+   Encounters.ensureLoaded()
+-  return roll_area(mapId, "water", WATER_WEIGHTS, enterFromOther, 15) or nil
++  return admit_random(roll_area(mapId, "water", WATER_WEIGHTS, enterFromOther, 15)) or nil
+ end
+ 
+ -- pokefirered/src/wild_encounter.c:464
+@@ -281,9 +300,9 @@ function Encounters.rollSweetScent(mapId, terrain)
+     if roamerEnc then return roamerEnc end
+   end
+   if not area or #area.slots == 0 then return nil end
+-  local entry = pick_slot(area.slots, water and WATER_WEIGHTS or LAND_WEIGHTS)
++  local entry,pool = select_entry(mapId,water and "water" or "land",area.slots,water and WATER_WEIGHTS or LAND_WEIGHTS)
+   if type(entry) ~= "table" then return nil end
+-  return { species = entry.species or entry[1], level = level_of(entry), item = entry.item }
++  return { species = entry.species or entry[1], level = level_of(entry), item = entry.item, wildPool=pool }
+ end
+ 
+ --- pokefirered/src/wild_encounter.c:446
+@@ -296,16 +315,17 @@ function Encounters.rollRocks(mapId)
+     return nil
+   end
+   -- pokefirered/src/wild_encounter.c:269
+-  local entry = pick_slot(area.slots, WATER_WEIGHTS)
++  local entry,pool = select_entry(mapId,"rocks",area.slots,WATER_WEIGHTS)
+   if type(entry) ~= "table" then return nil end
+   local level = level_of(entry)
+   if not wild_level_allowed_by_repel(level) then return nil end
+   Encounters.resetRateModifiers()
+-  return {
++  return admit_random({
+     species = entry.species or entry[1],
+     level = level,
+     item = entry.item,
+-  }
++    wildPool = pool,
++  })
+ end
+ 
+ -- pokefirered/include/constants/items.h:457
+@@ -406,21 +426,41 @@ function Encounters.rollFishing(mapId, rodKind, opts)
+   if not area or #area.slots == 0 then return nil end
+   local rod = ROD_KINDS[rodKind]
+   if rod == nil then rod = ROD_OLD end
+-  local idx
+-  if pool ~= nil then
+-    idx = choose_mod_fishing_index(pool)
++  local entry,historyPool
++  if Mods.wantsHook("encounter.pick_slot") then
++    local slots,weights={},{}
++    local previous=0
++    if pool then
++      local cumulative=pool[#pool].chance==256
++      for _,row in ipairs(pool) do
++        if not row.chance or row.chance<previous then cumulative=false;break end
++        previous=row.chance
++      end
++      previous=0
++      for i,row in ipairs(pool) do
++        slots[i],weights[i]=row,cumulative and row.chance-previous or 1
++        previous=row.chance
++      end
++    else
++      for i,window in ipairs(FISHING_WINDOWS[rod]) do
++        slots[i]=area.slots[math.min(window[2],#area.slots)]
++        weights[i]=window[1]-previous
++        previous=window[1]
++      end
++    end
++    entry,historyPool=select_entry(mapId,"rod"..rod,slots,weights)
+   else
+-    idx = choose_fishing_index(rod)
+-    if idx > #area.slots then idx = #area.slots end
++    local idx=pool and choose_mod_fishing_index(pool) or math.min(choose_fishing_index(rod),#area.slots)
++    entry=area.slots[idx]
+   end
+-  local entry = area.slots[idx]
+   if type(entry) ~= "table" then return nil end
+   Encounters.resetRateModifiers()
+-  return {
++  return admit_random({
+     species = entry.species or entry[1],
+     level = level_of(entry),
+     item = entry.item,
+-  }
++    wildPool = historyPool,
++  })
+ end
+ 
+ local function vanilla_step(mapId, terrain, opts)
+diff --git a/src/core/game3/encounters.lua b/src/core/game3/encounters.lua
+index 60e2cc37446df43fc2868cf11a542164966363a1..e19409c94f55e5430af9dcb7d8cff57c6c8cca15 100644
+--- a/src/core/game3/encounters.lua
++++ b/src/core/game3/encounters.lua
+@@ -419,6 +419,7 @@ local function mod_encounter(enc)
+     speciesId = id or Pokemon.speciesFromName(enc.species),
+     level = enc.level,
+     item = enc.item,
++    wildPool = enc.wildPool,
+     roamer = enc.roamer,
+     hp = enc.hp,
+     status = enc.status,
+@@ -442,6 +443,7 @@ local function engine_encounter(enc)
+     species = id,
+     level = tonumber(enc.level) or 5,
+     item = enc.item,
++    wildPool = enc.wildPool,
+     roamer = enc.roamer,
+     hp = enc.hp,
+     status = enc.status,
+diff --git a/src/core/game3/evolution.lua b/src/core/game3/evolution.lua
+index 49ba64998df5704b1588d92f4c689feee358df17..a0c3aa04719468e83c136becbf0c3bf8042ed605 100644
+--- a/src/core/game3/evolution.lua
++++ b/src/core/game3/evolution.lua
+@@ -279,7 +279,10 @@ function Evolution.levelTarget(mon, session)
+   end
+   local target, param = Evolution.targetSpecies(mon, Evolution.EVO_MODE_NORMAL, nil, hook, session)
+   if target == 0 then return nil end
+-  if not Evolution.nationalAllows(target, session) then return nil end
++  if not Evolution.nationalAllows(target, session) then
++    if not ModRuntime.wantsHook("evolution.allow_level_target") or not
++        ModRuntime.call("evolution.allow_level_target", function() return false end,mon,target,session) then return nil end
++  end
+   return target, param
+ end
+ 
+diff --git a/src/core/game3/field.lua b/src/core/game3/field.lua
+index 9c49fd6f60849f30b6e74038011fade333c11aae..e318f8fdab1ea618f5aa9f8463d4d4c87b5b7bb4 100644
+--- a/src/core/game3/field.lua
++++ b/src/core/game3/field.lua
+@@ -1017,6 +1017,33 @@ function Field.runFrameTasks()
+   Field._frameTasks = keep
+ end
+ 
++local function quickMoveName(action)
++  return Field._game and Field._game.quickFieldMoves and Field._game.quickFieldMoves[action]
++end
++
++local function askFieldMove(res)
++  local Message = lazyReq("src.ui.game3.message")
++  local Choice = lazyReq("src.ui.game3.choice")
++  local name = quickMoveName(res.action)
++  if name then
++    Message.showStay("Would you like to use " .. name .. "?", { speed = 0 })
++    -- The HUD handles input after the field. Let the interaction press finish
++    -- before the choice starts accepting input.
++    lazyReq("src.core.game3.runtime").defer(function()
++      Choice.yesNo(function(yes)
++        Message.close()
++        if yes then Field.executeFieldMove(res) end
++      end)
++    end)
++  else
++    Message.show(res.ask, function()
++      Choice.yesNo(function(yes)
++        if yes then Field.executeFieldMove(res) else Message.close() end
++      end)
++    end)
++  end
++end
++
+ function Field.interact(game)
+   game = game or Field._game
+   if not Field.running then return false end
+@@ -1085,13 +1112,7 @@ function Field.interact(game)
+       local ctx = { party = party, store = Space.store, session = Field._session, facingObject = eo }
+       local res = FieldMoves.tryCutOW(ctx)
+       if res.ask then
+-        local Message = lazyReq("src.ui.game3.message")
+-        local Choice = lazyReq("src.ui.game3.choice")
+-        Message.show(res.ask, function()
+-          Choice.yesNo(function(yes)
+-            if yes then Field.executeFieldMove(res) else Message.close() end
+-          end)
+-        end)
++        askFieldMove(res)
+         return true
+       elseif res.text then
+         local Message = lazyReq("src.ui.game3.message")
+@@ -1102,13 +1123,7 @@ function Field.interact(game)
+       local ctx = { party = party, store = Space.store, session = Field._session, facingObject = eo }
+       local res = FieldMoves.tryRockSmashOW(ctx)
+       if res.ask then
+-        local Message = lazyReq("src.ui.game3.message")
+-        local Choice = lazyReq("src.ui.game3.choice")
+-        Message.show(res.ask, function()
+-          Choice.yesNo(function(yes)
+-            if yes then Field.executeFieldMove(res) else Message.close() end
+-          end)
+-        end)
++        askFieldMove(res)
+         return true
+       elseif res.text then
+         local Message = lazyReq("src.ui.game3.message")
+@@ -1119,13 +1134,7 @@ function Field.interact(game)
+       local ctx = { party = party, store = Space.store, session = Field._session, facingObject = eo }
+       local res = FieldMoves.tryStrengthOW(ctx)
+       if res.ask then
+-        local Message = lazyReq("src.ui.game3.message")
+-        local Choice = lazyReq("src.ui.game3.choice")
+-        Message.show(res.ask, function()
+-          Choice.yesNo(function(yes)
+-            if yes then Field.executeFieldMove(res) else Message.close() end
+-          end)
+-        end)
++        askFieldMove(res)
+         return true
+       elseif res.text then
+         local Message = lazyReq("src.ui.game3.message")
+@@ -1210,13 +1219,7 @@ function Field.interact(game)
+     local ctx = { party = party, store = Space.store, session = Field._session, isFacingWater = true }
+     local res = FieldMoves.trySurfOW(ctx)
+     if res.ask then
+-      local Message = lazyReq("src.ui.game3.message")
+-      local Choice = lazyReq("src.ui.game3.choice")
+-      Message.show(res.ask, function()
+-        Choice.yesNo(function(yes)
+-          if yes then Field.executeFieldMove(res) else Message.close() end
+-        end)
+-      end)
++      askFieldMove(res)
+       return true
+     end
+   end
+@@ -1230,12 +1233,7 @@ function Field.interact(game)
+     local res = FieldMoves.tryWaterfallOW(ctx)
+     local Message = lazyReq("src.ui.game3.message")
+     if res.ask then
+-      local Choice = lazyReq("src.ui.game3.choice")
+-      Message.show(res.ask, function()
+-        Choice.yesNo(function(yes)
+-          if yes then Field.executeFieldMove(res) else Message.close() end
+-        end)
+-      end)
++      askFieldMove(res)
+       return true
+     elseif res.text then
+       Message.show(res.text)
+@@ -1334,8 +1332,9 @@ function Field.executeFieldMove(payload)
+   local Objects = lazyReq("src.core.game3.objects")
+ 
+   local act = payload.action
++  local quick = quickMoveName(act)
+   -- pokefirered/data/scripts/field_moves.inc:12
+-  if payload.text and (act == "cut_tree" or act == "rock_smash" or act == "surf") then
++  if payload.text and not quick and (act == "cut_tree" or act == "rock_smash" or act == "surf") then
+     local rest = {}
+     for k, v in pairs(payload) do rest[k] = v end
+     rest.text = nil
+@@ -1360,7 +1359,7 @@ function Field.executeFieldMove(payload)
+   local function showMon(fn, opts)
+     opts = opts or {}
+     lazyReq("src.core.game3.field_move_show_mon").start(payload.mon, {
+-      pose = opts.pose ~= false, noDuck = opts.noDuck,
++      pose = opts.pose ~= false, noDuck = opts.noDuck, speed = quick and 1.5 or 1,
+     }, fn)
+   end
+   local function removeObstacle(target, action, onDone)
+@@ -1466,6 +1465,9 @@ function Field.executeFieldMove(payload)
+       end,
+     })
+   elseif act == "fly" then
++    if Field._game and Field._game.startFieldFlight then
++      return Field._game.startFieldFlight(payload.mon)
++    end
+     -- pokefirered/src/region_map.c:3873 CB2_OpenFlyMap
+     Field.locked = true
+     lazyReq("src.ui.game3.region_map").show({
+@@ -1528,7 +1530,7 @@ function Field.executeFieldMove(payload)
+           Field._session.flags[payload.flag] = true
+         end
+       end
+-      if payload.text then
++      if payload.text and not quick then
+         Message.show(payload.text, function()
+           Message.close()
+           Field.locked = false
+@@ -1553,7 +1555,7 @@ function Field.executeFieldMove(payload)
+       -- pokefirered/src/field_effect.c:1627
+       showMon(function() Field.rideWaterfall("up", 0) end, { pose = false })
+     end
+-    if payload.text then
++    if payload.text and not quick then
+       Message.show(payload.text, function()
+         Message.close()
+         ride()
+@@ -1809,23 +1811,29 @@ local function fishingStop()
+   Field.locked = false
+ end
+ 
+--- pokefirered/src/wild_encounter.c:519 FishingWildEncounter
+-function Field.tryFishingEncounter(rod)
+-  local okE, Encounters = pcall(lazyReq, "src.core.game3.encounters")
+-  if not (okE and Encounters and Encounters.rollFishing) then return false end
++local function fishingMapId()
+   local session = Field._session
+   local mapId = session and session.map
+-  if not mapId then
+-    local Map = package.loaded["src.core.game3.map"]
+-    mapId = Map and Map.current
+-  end
++  if mapId then return mapId end
++  local Map = package.loaded["src.core.game3.map"]
++  return Map and Map.current
++end
++
++-- pokefirered/src/wild_encounter.c:519 FishingWildEncounter
++local function rollFishingEncounter(rod)
++  local okE, Encounters = pcall(lazyReq, "src.core.game3.encounters")
++  if not (okE and Encounters and Encounters.rollFishing) then return nil end
+   local fishOpts
+   if lazyReq("src.core.game3.field_moves").isRse() then
+     -- pokeemerald/src/wild_encounter.c:124
+     local fx, fy = facing_cell(Player.cellX, Player.cellY, Player.facing)
+     fishOpts = { x = fx, y = fy }
+   end
+-  local enc = Encounters.rollFishing(mapId, tonumber(rod) or 0, fishOpts)
++  return Encounters.rollFishing(fishingMapId(), tonumber(rod) or 0, fishOpts)
++end
++
++function Field.tryFishingEncounter(rod, encounter)
++  local enc = encounter or rollFishingEncounter(rod)
+   if not enc then return false end
+   if lazyReq("src.core.game3.field_moves").isRse() then
+     -- pokeemerald/src/wild_encounter.c:796
+@@ -1842,14 +1850,6 @@ function Field.tryFishingEncounter(rod)
+   return true
+ end
+ 
+-local function fishingMapId()
+-  local session = Field._session
+-  local mapId = session and session.map
+-  if mapId then return mapId end
+-  local Map = package.loaded["src.core.game3.map"]
+-  return Map and Map.current
+-end
+-
+ -- pokefirered/src/field_player_avatar.c:1691 Task_Fishing
+ function Field.updateFishing()
+   local f = Field._fishing
+@@ -1901,7 +1901,9 @@ function Field.updateFishing()
+     local okE, Encounters = pcall(lazyReq, "src.core.game3.encounters")
+     local hasMons = okE and Encounters and Encounters.hasFishingMons
+       and Encounters.hasFishingMons(fishingMapId()) or false
+-    if (not hasMons) or (Rng.Random() % 2 == 1) then
++    -- Resolve both the bite and the encounter before promising a catch.
++    local encounter = hasMons and Rng.Random() % 2 == 0 and rollFishingEncounter(f.rod)
++    if not encounter then
+       -- pokefirered/src/field_player_avatar.c:1890 Fishing12
+       f.anim, f.animT = "putaway", 0
+       -- pokefirered/src/field_player_avatar.c:1895
+@@ -1919,10 +1921,10 @@ function Field.updateFishing()
+       local rod = f.rod
+       Message.show(RomText.box("gText_PokemonOnHook"), function()
+         fishingStop()
+-        Field.tryFishingEncounter(rod)
++        local started = Field.tryFishingEncounter(rod, encounter)
+         if lazyReq("src.core.game3.field_moves").isRse() then
+           -- pokeemerald/src/field_player_avatar.c:1975
+-          lazyReq("src.core.game3.rse.init").call("tv", "recordFishingAttempt", "RecordFishingAttemptForTV", nil, true)
++          lazyReq("src.core.game3.rse.init").call("tv", "recordFishingAttempt", "RecordFishingAttemptForTV", nil, started)
+         end
+       end)
+     end
+@@ -2068,28 +2070,45 @@ local function resetCyclingRoadAfterTravel()
+   end
+ end
+ 
+--- pokefirered/src/field_effect.c:1065 ReturnToFieldFromFlyMapSelect
+-function Field.flyTo(section, mon, info)
+-  local dest = (info and info.dest)
+-    or assert(Field.flyDestination(section), "no fly destination for mapsec " .. tostring(section))
+-  if dest.healLocation and lazyReq("src.core.game3.field_modules").enabled("questLog", Field._session) then
+-    -- pokefirered/src/region_map.c:4029 SetUsedFlyQuestLogEvent
++local function recordFly(mon, dest)
++  if lazyReq("src.core.game3.field_modules").enabled("questLog", Field._session) then
+     local Q = lazyReq("src.core.game3.quest_log_recorder")
+     Q.event(Field._session, "UsedFly", { lazyReq("src.core.game3.pokemon").displayMonName(mon),
+       Q.location(Field._game, { map = dest.map }) })
+   end
+-  Field.locked = true
+-  local FieldEffects = lazyReq("src.core.game3.field_effects")
+-  local function land()
+-    local Map = lazyReq("src.core.game3.map")
+-    resetCyclingRoadAfterTravel()
++end
++
++local function landFromFly(dest, facing, localLanding)
++  local Map = lazyReq("src.core.game3.map")
++  resetCyclingRoadAfterTravel()
++  if not localLanding then
+     Map.load(Field._mod, Field._game, dest.map, {
+-      x = dest.x, y = dest.y, facing = "down", depth1Connections = true,
++      x = dest.x, y = dest.y, facing = facing, depth1Connections = true,
+     })
+-    Player.reset(dest.x, dest.y, "down")
+-    Player.syncToHost(Field._game)
+-    Player.setVisible(true)
+   end
++  Player.reset(dest.x, dest.y, facing)
++  Player.setVisible(true)
++  Player.syncToHost(Field._game)
++end
++
++-- An airborne modal has already handled the approach and descent.
++function Field.landFlight(mon, dest, facing)
++  recordFly(mon, dest)
++  local localLanding = dest.map == lazyReq("src.core.game3.map").current
++  if localLanding and Player.surfing then lazyReq("src.core.game3.audio").stopSurfMusic() end
++  landFromFly(dest, facing, localLanding)
++  Field._session.x, Field._session.y, Field._session.facing = dest.x, dest.y, facing
++  lazyReq("src.world.game3.Follower").reset()
++end
++
++-- pokefirered/src/field_effect.c:1065 ReturnToFieldFromFlyMapSelect
++function Field.flyTo(section, mon, info)
++  local dest = (info and info.dest)
++    or assert(Field.flyDestination(section), "no fly destination for mapsec " .. tostring(section))
++  if dest.healLocation then recordFly(mon, dest) end
++  Field.locked = true
++  local FieldEffects = lazyReq("src.core.game3.field_effects")
++  local function land() landFromFly(dest, "down", false) end
+   if love and love.graphics then
+     local Fade = lazyReq("src.ui.game3.fade")
+     local Warp = lazyReq("src.core.game3.warp")
+@@ -2146,6 +2165,9 @@ end
+ 
+ -- pokefirered/src/safari_zone.c:60 CB2_EndSafariBattle
+ function Field.pollSafariBalls(game)
++  if game and game.safariBallPending and game.safariBallPending() then return false end
++  local bridge = package.loaded["src.core.game3.battle_bridge"]
++  if bridge and bridge._fieldPending then return false end
+   if Field.locked then return false end
+   local Battle = package.loaded["src.core.game3.battle"]
+   if Battle and Battle.isActive and Battle.isActive() then return false end
+diff --git a/src/core/game3/field_move_show_mon.lua b/src/core/game3/field_move_show_mon.lua
+index 6305cd74bae8a0ab26a3ca2ac806fedeb0d34e8f..7018576e4ace53b66bd2fed597e9be587c38b043 100644
+--- a/src/core/game3/field_move_show_mon.lua
++++ b/src/core/game3/field_move_show_mon.lua
+@@ -60,6 +60,7 @@ function ShowMon.start(mon, opts, onDone)
+   local P = player()
+   local Pokemon = require("src.core.game3.pokemon")
+   local monTable = type(mon) == "table" and mon or nil
++  local speed = opts.speed or 1
+   local fx = {
+     species = species,
+     -- pokefirered/src/field_effect.c:2920
+@@ -72,14 +73,16 @@ function ShowMon.start(mon, opts, onDone)
+     phase = opts.pose and "pose" or 1,
+     posed = opts.pose == true,
+     -- pokefirered/src/data/object_events/object_event_anims.h:633
+-    poseWait = 24,
++    poseWait = math.ceil(24 / speed),
++    speed = speed,
++    frameRemainder = 0,
+     hofs = 0,
+     winL = 240, winT = 80, winB = 81,
+     revealed = 0, cleared = 0,
+     sprite = nil,
+   }
+   ShowMon._fx = fx
+-  if opts.pose then P.startFieldMove(24) end
++  if opts.pose then P.startFieldMove(fx.poseWait) end
+   return true
+ end
+ 
+@@ -191,7 +194,11 @@ function ShowMon.step()
+     fx.phase = 1
+   end
+   if fx.posed then P.fieldMoveAnim = 1 end
+-  if fx.outdoors then step_outdoors(fx) else step_indoors(fx) end
++  fx.frameRemainder = fx.frameRemainder + fx.speed
++  while fx.frameRemainder >= 1 and ShowMon._fx == fx do
++    fx.frameRemainder = fx.frameRemainder - 1
++    if fx.outdoors then step_outdoors(fx) else step_indoors(fx) end
++  end
+ end
+ 
+ local function draw_band(img, x0, x1, y0, y1, hofs)
+diff --git a/src/core/game3/field_moves.lua b/src/core/game3/field_moves.lua
+index 6bbf3399cd4c78afdcfd8e5333fd70ec051a8967..81e5eeb88206b87308b11815d42ae1f58eacaa31 100644
+--- a/src/core/game3/field_moves.lua
++++ b/src/core/game3/field_moves.lua
+@@ -326,40 +326,51 @@ function FieldMoves.normalizeMoveId(move)
+   return nil
+ end
+ 
++-- Field actions can also come from a mod's permanent move list.
++function FieldMoves.movesFor(mon, session)
++  local moves = mon.moves or {}
++  if not ModRuntime.wantsHook("party.field_moves") then return moves end
++  local runtime = package.loaded["src.core.game3.runtime"]
++  session = session or (runtime and runtime.getSession())
++  return ModRuntime.call("party.field_moves", function(_, _, list) return list end, session, mon, moves)
++end
++
++function FieldMoves.knows(mon, targetId, session)
++  for _, m in ipairs(FieldMoves.movesFor(mon, session)) do
++    if FieldMoves.normalizeMoveId(m) == targetId then return true end
++  end
++  return false
++end
++
+ --- Check if the party has a mon knowing the given move
+ -- Returns: monTable, slotIndex (0-based) or nil, 6
+-local function findMoveUser(party, moveIdentifier)
++local function findMoveUser(party, moveIdentifier, session)
+   local targetId = FieldMoves.normalizeMoveId(moveIdentifier)
+   if not targetId or not party then return nil, 6 end
+ 
+   for slot = 1, #party do
+     local mon = party[slot]
+-    if mon and not mon.isEgg and not mon.egg then
+-      local moves = mon.moves or {}
+-      for _, m in ipairs(moves) do
+-        local mId = FieldMoves.normalizeMoveId(m)
+-        if mId == targetId then
+-          return mon, slot - 1
+-        end
+-      end
++    if mon and not mon.isEgg and not mon.egg and FieldMoves.knows(mon,targetId,session) then
++      return mon, slot - 1
+     end
+   end
+   return nil, 6
+ end
+ 
+ local function partyMoveUserVanilla(moveId, ctx)
+-  return (findMoveUser(ctx and ctx.party, moveId))
++  return (findMoveUser(ctx and ctx.party, moveId, ctx and ctx.session))
+ end
+ 
+ function FieldMoves.partyMoveUser(party, moveIdentifier, fieldCtx)
+   if not ModRuntime.wantsHook("fieldmove.eligibility") then
+-    return findMoveUser(party, moveIdentifier)
++    return findMoveUser(party, moveIdentifier, fieldCtx and fieldCtx.session)
+   end
+   local moveId = FieldMoves.normalizeMoveId(moveIdentifier)
+   if not moveId or not party then return nil, 6 end
+   local runtime = package.loaded["src.core.game3.runtime"]
+   local game = fieldCtx and fieldCtx.game or runtime and runtime._game
+   local mon = ModRuntime.call("fieldmove.eligibility", partyMoveUserVanilla, moveId, {
++    session = fieldCtx and fieldCtx.session or game and game.session,
+     save = fieldCtx and fieldCtx.save or game and game.save,
+     data = fieldCtx and fieldCtx.data or game and game.data,
+     party = party,
+@@ -670,6 +681,13 @@ function FieldMoves.flyFromMenu(ctx)
+     return { ok = false, text = FieldMoves.TEXT.CANT_USE_HERE }
+   end
+ 
++  local runtime = package.loaded["src.core.game3.runtime"]
++  local game = ctx.game or runtime and runtime._game
++  if game and game.canStartFieldFlight and (not ctx.session or ctx.session == game.session)
++      and not game.canStartFieldFlight() then
++    return { ok = false, text = FieldMoves.TEXT.CANT_USE_HERE }
++  end
++
+   local mon = ctx.mon or FieldMoves.partyMoveUser(ctx.party, "FLY", ctx)
+ 
+   return {
+diff --git a/src/core/game3/field_plan.lua b/src/core/game3/field_plan.lua
+index b7bda86bcb8c178e55004927faad4287e8526efd..1f8b298481e07c9184028d0dd72fdf5bfd8441d0 100644
+--- a/src/core/game3/field_plan.lua
++++ b/src/core/game3/field_plan.lua
+@@ -61,7 +61,10 @@ local function snapshot(game, id, x, y, cols, rows, mode, Native, reachW, reachH
+   if not root then return nil end
+   -- Map.load changes current before the next draw refreshes Map.world. Do not
+   -- replace a forecast with the previous root's graph during that interval.
+-  local world = id == Map._worldRoot and Map.world or Map.computeWorld(maps, id, Map.WORLD_HOPS, reachW, reachH)
++  local regional = game.fieldBackdrop and game.fieldBackdrop.origins[id]
++  local world = id == Map._worldRoot and Map.world
++    or regional and game.fieldBackdrop:neighbors(id, reachW, reachH)
++    or Map.computeWorld(maps, id, Map.WORLD_HOPS, reachW, reachH, nil, game.clipFieldToMap == "connected")
+   local s = { x0 = x - MARGIN, y0 = y - MARGIN, cols = cols + MARGIN * 2, rows = rows + MARGIN * 2,
+     mode = mode, layouts = {}, neighbors = {}, world = {} }
+   local stamps, added, neighborDefs = {}, {}, {}
+@@ -91,7 +94,8 @@ local function snapshot(game, id, x, y, cols, rows, mode, Native, reachW, reachH
+       lines[#lines + 1] = table.concat(bytes)
+     end
+     local n = #s.layouts + 1
+-    s.layouts[n] = { x0 = x0, y0 = y0, w = w, h = h, width = l.width, height = l.height,
++    s.layouts[n] = { x0 = x0, y0 = y0, w = w, h = h,
++      width = regional and l.trueWidth or l.width, height = regional and l.trueHeight or l.height,
+       pair = pair, blob = table.concat(lines), packed = packed }
+     stamps[n] = stamp(l, d); positions[key] = n
+     return n
+@@ -102,7 +106,7 @@ local function snapshot(game, id, x, y, cols, rows, mode, Native, reachW, reachH
+     local d = n.def or maps[n.map]
+     local l = d and d.midLayout
+     if d then neighborDefs[#neighborDefs + 1] = { dir = n.dir, offset = n.offset, def = d } end
+-    if l then
++    if l and not regional then
+       local ox, oy = 0, 0
+       if n.dir == "north" then ox, oy = n.offset, -l.height
+       elseif n.dir == "south" then ox, oy = n.offset, root.height
+diff --git a/src/core/game3/field_view.lua b/src/core/game3/field_view.lua
+index 2359d17d735ed2c1cf8fc78d3df844d68af15b84..7f0ed307a8028ddbbdd6f68d73527e82a663bd95 100644
+--- a/src/core/game3/field_view.lua
++++ b/src/core/game3/field_view.lua
+@@ -570,6 +570,14 @@ local function weatherMask()
+   return W and W.maskActive and W.maskActive() and W or nil
+ end
+ 
++-- Specific event artwork takes precedence when unrelated objects share a graphics ID.
++function FieldView.npcDrawer(game, mapId, localId, graphicsId)
++  local drawers = game and game.fieldObjectDrawers
++  if not drawers then return end
++  local byId = drawers[mapId]
++  return byId and byId[localId] or drawers[graphicsId]
++end
++
+ local function drawSingleActor(game, mapDef, a, camX, camY)
+   local daytime = daytimeFor(game, mapDef)
+   local OwSprites = modOwSprites()
+@@ -577,9 +585,14 @@ local function drawSingleActor(game, mapDef, a, camX, camY)
+   love.graphics.setColor(1, 1, 1, 1)
+   local billboarded = pushBillboard(a.x, a.y, camX, camY)
+   local drew = false
+-  if a.draw then
+-    a:draw(camX, camY)
+-    drew = true
++  local draw = a.draw
++  if not draw and a.kind == "npc" and game.fieldObjectDrawers then
++    local eo = a.eventObject
++    draw = FieldView.npcDrawer(game, a.ghost or (eo and eo.originMapId) or currentMapId(game),
++      (a.obj and a.obj.localId) or (eo and eo.localId), a.graphicsId)
++  end
++  if draw then
++    drew = draw(a, camX, camY) ~= false
+   end
+   if not drew and a.renderer then
+     a.renderer:draw(a.x, a.y, camX, camY, a.facing, a.walkPhase or 0, false)
+@@ -587,6 +600,7 @@ local function drawSingleActor(game, mapDef, a, camX, camY)
+   end
+   if not drew and useOw and a.graphicsId ~= nil then
+     local opts = owOpts
++    opts.crouch = a.crouch
+     opts.bow = a.bow
+     opts.fieldMove = a.fieldMove
+     opts.fieldMoveFrame = a.fieldMoveFrame
+@@ -629,7 +643,7 @@ local frameActors, frameUnder, frameOver = {}, {}, {}
+ local npcActors = setmetatable({}, { __mode = "k" })
+ local playerActor = {}
+ 
+-local function collectGame3Actors(game, mapDef, camX, camY, px, py, facing, walkPhase, stepFlip, playerYOff, playerXOff)
++local function collectGame3Actors(game, mapDef, camX, camY, px, py, facing, walkPhase, stepFlip, playerYOff, playerXOff, collectExtra)
+   local Objects = modObjects()
+   local OwSprites = modOwSprites()
+   local useOw = OwSprites and OwSprites.ready and OwSprites.ready()
+@@ -668,8 +682,10 @@ local function collectGame3Actors(game, mapDef, camX, camY, px, py, facing, walk
+       a.subpriority = nil
+       actors[#actors + 1] = a
+     end
+-    collectNeighborActors(actors, 10000, currentMapId(game),
+-      resolveMapDef(game, currentMapId(game)), camX, camY)
++    if game.clipFieldToMap ~= true then
++      collectNeighborActors(actors, 10000, currentMapId(game),
++        resolveMapDef(game, currentMapId(game)), camX, camY)
++    end
+     local Space = package.loaded["src.core.game3.scripting.space"]
+     if Space and Space.resolveObjectGraphicsId then
+       for _, a in ipairs(actors) do
+@@ -736,6 +752,7 @@ local function collectGame3Actors(game, mapDef, camX, camY, px, py, facing, walk
+     end
+     local a = playerActor
+     a.kind = "player"
++    a.crouch = nil
+     a.elevation = PlayerMod and PlayerMod.elevation or 3
+     a.x = px + (playerXOff or 0) + (fishX2 or 0)
+     a.y = py + (playerYOff or 0) + (fishY2 or 0)
+@@ -761,6 +778,8 @@ local function collectGame3Actors(game, mapDef, camX, camY, px, py, facing, walk
+   local Follower = modFollower()
+   local follower = Follower and Follower.actor and Follower.actor()
+   if follower then actors[#actors + 1] = follower end
++  if game.collectFieldActors then game.collectFieldActors(actors, camX, camY, FieldView._viewW, FieldView._viewH) end
++  if collectExtra then collectExtra(actors) end
+ 
+   local FieldEffects = modFieldEffects()
+   if FieldEffects and FieldEffects.collectActors then
+@@ -1107,10 +1126,24 @@ local function drawLayer(batches, pair, ox, oy, fromBatches, camX, camY)
+   end
+ end
+ 
++-- Split backdrop banks sample the same live atlas as full metatiles, including
++-- native water animation. The cache belongs to the atlas and expires with it.
++local function halfQuad(ts, slot, half)
++  ts.halfQuads = ts.halfQuads or {}
++  local key = slot * 2 + half
++  local quad = ts.halfQuads[key]
++  if not quad then
++    quad = love.graphics.newQuad(slot % ts.cols * 16 + half * 8, math.floor(slot / ts.cols) * 16,
++      8, 16, ts.image:getDimensions())
++    ts.halfQuads[key] = quad
++  end
++  return quad
++end
++
+ --- Prefer native mid atlas when ready. Supports cross-pair connection seams
+ -- (e.g. Route1 pallet_outdoor → Viridian viridian_outdoor) by batching per pair.
+ -- Draws under-layer (BG3/BG1) only; call drawNativeOverTiles after sprites for BG2.
+-local function drawNativeTiles(mapDef, camX, camY, canvasW, canvasH)
++local function drawNativeTiles(mapDef, camX, camY, canvasW, canvasH, backdrop, origin)
+   if not Versions.NATIVE_RENDER then return false end
+   local layout = mapDef.midLayout
+   local pair = mapDef.pair or (layout and layout.pair)
+@@ -1192,16 +1225,20 @@ local function drawNativeTiles(mapDef, camX, camY, canvasW, canvasH)
+   local preparedCells = CellPlan.get(mapDef, cx0, cy0, cols, rows, voidMode)
+   FieldView._cellPreparationRoute = preparedCells and "worker" or "sync"
+   local function addCell(wx, wy)
+-    local mid, srcPair, isVoid
++    local mid, srcPair, isVoid, rightMid
+     local skip = false
+     if preparedCells then
+       mid, srcPair, isVoid, skip = CellPlan.cell(preparedCells, wx, wy)
+     elseif Map.worldMidAt then
+-      mid, srcPair, isVoid = Map.worldMidAt(wx, wy, mapDef)
++      mid, srcPair, isVoid = Map.worldMidAt(wx, wy, mapDef, origin)
+       srcPair = srcPair or pair
+     else
+       mid, srcPair, isVoid = layout:midAt(wx, wy), pair, false
+     end
++    if isVoid and origin then
++      local terrain, source, right = backdrop:sample(origin.x + wx, origin.y + wy)
++      if terrain then mid, srcPair, rightMid, isVoid, skip = terrain, source, right, false, false end
++    end
+     if not preparedCells and isVoid and voidMode ~= "map" then
+       local fill = VoidFill.fillAt(voidMode, wx, wy,
+         function(m) return NativeTileset.hasMid(pair, m) end, VoidFill.primaryFor(pair))
+@@ -1218,19 +1255,21 @@ local function drawNativeTiles(mapDef, camX, camY, canvasW, canvasH)
+       info.key = key
+       local ts = nativeAtlas(NativeTileset, srcPair)
+       if ts and ts.image then
+-        local slot = NativeTileset.slotFor(ts, mid)
+-        local q = NativeTileset.quad(ts, slot)
+-        if q then
+-          info.under = acquireNativeSprite(underStore,
+-            FieldView._nativeFreeUnder, key, ts.image, capacity, q,
+-            (wx - baseBx) * CELL, (wy - baseBy) * CELL, "under")
+-        end
+-        if ts.layered and ts.overImage then
+-          local oq = NativeTileset.overQuad(ts, slot)
+-          if oq then
+-            info.over = acquireNativeSprite(overStore,
+-              FieldView._nativeFreeOver, key, ts.overImage, capacity, oq,
+-              (wx - baseBx) * CELL, (wy - baseBy) * CELL, "over")
++        local px, py = (wx - baseBx) * CELL, (wy - baseBy) * CELL
++        for half = 0, rightMid and 1 or 0 do
++          local slot = NativeTileset.slotFor(ts, half == 0 and mid or rightMid)
++          local split = rightMid and halfQuad(ts, slot, half)
++          local q = split or NativeTileset.quad(ts, slot)
++          if q then
++            info[half == 0 and "under" or "rightUnder"] = acquireNativeSprite(underStore,
++              FieldView._nativeFreeUnder, key, ts.image, capacity, q, px + half * 8, py, "under")
++          end
++          if ts.layered and ts.overImage then
++            local oq = split or NativeTileset.overQuad(ts, slot)
++            if oq then
++              info[half == 0 and "over" or "rightOver"] = acquireNativeSprite(overStore,
++                FieldView._nativeFreeOver, key, ts.overImage, capacity, oq, px + half * 8, py, "over")
++            end
+           end
+         end
+       end
+@@ -1241,6 +1280,8 @@ local function drawNativeTiles(mapDef, camX, camY, canvasW, canvasH)
+   local function releaseCell(info)
+     return releaseNativeSprite(underStore, FieldView._nativeFreeUnder, info.under)
+       and releaseNativeSprite(overStore, FieldView._nativeFreeOver, info.over)
++      and releaseNativeSprite(underStore, FieldView._nativeFreeUnder, info.rightUnder)
++      and releaseNativeSprite(overStore, FieldView._nativeFreeOver, info.rightOver)
+   end
+ 
+   if not reset and moved then
+@@ -1699,6 +1740,11 @@ function FieldView.draw(game, canvasW, canvasH, opts)
+   canvasW = canvasW or Display.W
+   canvasH = canvasH or Display.H
+   opts = opts or {}
++  if opts.drawWorld then
++    if not opts.actorsOnly then opts.drawWorld(game, canvasW, canvasH) end
++    if not opts.skipActors and opts.drawAboveWorld then opts.drawAboveWorld(canvasW, canvasH) end
++    return
++  end
+ 
+   local SeagallopUi = modSeagallop()
+   if SeagallopUi and SeagallopUi.isActive and SeagallopUi.isActive() then
+@@ -1743,6 +1789,11 @@ function FieldView.draw(game, canvasW, canvasH, opts)
+   -- pokefirered/src/field_camera.c:89
+   camX = camX + (FieldView.cameraPanX or 0)
+   camY = camY + (FieldView.cameraPanY or 0)
++  if opts.cameraX and opts.cameraY then
++    local blend = opts.cameraBlend or 1
++    camX = math.floor(camX + (opts.cameraX - camX) * blend + .5)
++    camY = math.floor(camY + (opts.cameraY - camY) * blend + .5)
++  end
+ 
+   local screenOx = math.floor((canvasW - Display.W) / 2)
+   local screenOy = math.floor((canvasH - Display.H) / 2)
+@@ -1776,13 +1827,15 @@ function FieldView.draw(game, canvasW, canvasH, opts)
+     local Map = package.loaded["src.core.game3.map"]
+       or require("src.core.game3.map")
+     if Map.refreshWorld then
+-      Map.refreshWorld(game, math.ceil(canvasW / CELL), math.ceil(canvasH / CELL), mapId)
++      Map.refreshWorld(game, opts.worldReach or math.ceil(canvasW / CELL), opts.worldReach or math.ceil(canvasH / CELL), mapId)
+     end
+   end
+ 
++  local backdrop = game.fieldBackdrop
++  local origin = backdrop and backdrop.origins[mapId]
+   local usedNative = FieldView._nativeOverPair ~= nil
+   if not opts.actorsOnly then
+-    usedNative = drawNativeTiles(mapDef, camX, camY, canvasW, canvasH)
++    usedNative = drawNativeTiles(mapDef, camX, camY, canvasW, canvasH, backdrop, origin)
+     if usedNative then
+       -- Native batch already covers viewport (+ overscan); wash skipped.
+     else
+@@ -1871,7 +1924,7 @@ function FieldView.draw(game, canvasW, canvasH, opts)
+   -- pokefirered/src/credits.c:717
+   if not (opts.skipActors or FieldView.hideActors) then
+     underActors, overActors = collectGame3Actors(
+-      game, mapDef, camX, camY, px, py, facing, walkPhase, stepFlip, playerYOff, playerXOff)
++      game, mapDef, camX, camY, px, py, facing, walkPhase, stepFlip, playerYOff, playerXOff, opts.collectActors)
+   end
+ 
+   -- Draw Game3 actors with normal priority (under BG1 / overhead layer).
+@@ -1955,6 +2008,12 @@ function FieldView.draw(game, canvasW, canvasH, opts)
+     if crisis and crisis.drawField then crisis.drawField() end
+   end
+   drawFlashMask(canvasW, canvasH)
++  if opts.fieldEffect then opts.fieldEffect(canvasW, canvasH, opts.actorsOnly, opts.fieldEffectState) end
++
++  if game.clipFieldToMap and not opts.actorsOnly then
++    local world = game.clipFieldToMap == "connected" and require("src.core.game3.map").world
++    require("src.core.game3.field_visibility").draw(mapDef, camX, camY, canvasW, canvasH, world, usedNative and origin, backdrop)
++  end
+ 
+   love.graphics.setColor(1, 1, 1, 1)
+ end
+diff --git a/src/core/game3/field_visibility.lua b/src/core/game3/field_visibility.lua
+new file mode 100644
+index 0000000000000000000000000000000000000000..f23495232f09309255bbad0f17d45f1a7ea4d5a2
+--- /dev/null
++++ b/src/core/game3/field_visibility.lua
+@@ -0,0 +1,60 @@
++-- Mask holes between authored layouts after terrain and field effects are drawn.
++local Visibility = {}
++
++local function pixelSize(def)
++  local layout = def.midLayout
++  if layout then
++    return (layout.trueWidth or layout.width) * 16, (layout.trueHeight or layout.height) * 16
++  end
++  return def.width * 32, def.height * 32
++end
++
++local function add(rects, left, top, right, bottom)
++  if left < right and top < bottom then
++    rects[#rects + 1] = {left, top, right, bottom}
++  end
++end
++
++-- Subtract one map from the still-uncovered rectangles, using half-open bounds.
++local function uncoverMap(voids, x, y, w, h)
++  for i = #voids, 1, -1 do
++    local r = voids[i]
++    local left, top = math.max(x, r[1]), math.max(y, r[2])
++    local right, bottom = math.min(x + w, r[3]), math.min(y + h, r[4])
++    if left < right and top < bottom then
++      table.remove(voids, i)
++      add(voids, r[1], r[2], r[3], top)
++      add(voids, r[1], bottom, r[3], r[4])
++      add(voids, r[1], top, left, bottom)
++      add(voids, right, top, r[3], bottom)
++    end
++  end
++end
++
++function Visibility.draw(def, camX, camY, width, height, connectedMaps, origin, backdrop)
++  local mapW, mapH = pixelSize(def)
++  if camX >= 0 and camY >= 0 and camX + width <= mapW and camY + height <= mapH then return end
++
++  local voids = {{camX, camY, camX + width, camY + height}}
++  uncoverMap(voids, 0, 0, mapW, mapH)
++  if origin then
++    uncoverMap(voids, -origin.x * 16, -origin.y * 16, backdrop.width * 16, backdrop.height * 16)
++    if #voids == 0 then return end
++  end
++  if connectedMaps then
++    for _, entry in ipairs(connectedMaps) do
++      local w, h = pixelSize(entry.def)
++      uncoverMap(voids, entry.ox * 16, entry.oy * 16, w, h)
++      if #voids == 0 then return end
++    end
++  end
++
++  local g = love.graphics
++  g.setColor(0, 0, 0, 1)
++  for _, r in ipairs(voids) do
++    g.rectangle("fill", r[1] - camX, r[2] - camY, r[3] - r[1], r[4] - r[2])
++  end
++  g.setColor(1, 1, 1, 1)
++end
++
++return Visibility
+diff --git a/src/core/game3/ghosts.lua b/src/core/game3/ghosts.lua
+index ea17577fa698c2430104ae1242f90e3c15cd61e3..8056be29ae241000275a72d8f66460e22aa92b30 100644
+--- a/src/core/game3/ghosts.lua
++++ b/src/core/game3/ghosts.lua
+@@ -228,15 +228,21 @@ function Ghosts.forDraw(mapId)
+   return Objects().poolForDraw(pool)
+ end
+ 
+--- pokefirered/src/event_object_movement.c:4899
+-function Ghosts.blocksOn(mapId, def, tx, ty)
++function Ghosts.poolOn(mapId, def)
+   local pool = Ghosts._pools[mapId]
+   if not pool then
+     local defs = defsFor(mapId, def)
+-    if not defs then return false end
++    if not defs then return nil end
+     pool = Objects().spawnFromDefs(defs, def, mapId)
+     Ghosts._pools[mapId] = pool
+   end
++  return pool
++end
++
++-- pokefirered/src/event_object_movement.c:4899
++function Ghosts.blocksOn(mapId, def, tx, ty)
++  local pool = Ghosts.poolOn(mapId, def)
++  if not pool then return false end
+   for _, lid in ipairs(pool.order or {}) do
+     local eo = pool.byId[lid]
+     if eo and eo.visible and not eo.hidden and not eo.passable then
+diff --git a/src/core/game3/item_use.lua b/src/core/game3/item_use.lua
+index 18c7fb6a151e1d9929468dd67dcc62b33ebf172b..de5fa3a4161b64b54640f3607b0566058df0453c 100644
+--- a/src/core/game3/item_use.lua
++++ b/src/core/game3/item_use.lua
+@@ -615,7 +615,7 @@ end
+ --- Check TM pre-flight compatibility and known moves matching retail FRLG.
+ -- Returns status ("knows" | "incompatible" | "ok"), messageText, moveId, moveName
+ -- src/party_menu.c:4762 ItemUseCB_TMHM
+-function ItemUse.checkTmPreflight(mon, tmId)
++local function checkTmPreflight(mon, tmId)
+   if not mon then return "none", no_pokemon_text(), nil, nil end
+   local moveId = Pokemon.moveFromTmItem(tmId)
+   if not moveId then
+@@ -642,14 +642,35 @@ function ItemUse.checkTmPreflight(mon, tmId)
+   return "ok", nil, moveId, moveName
+ end
+ 
++-- Shared by the TM Case labels, party teaching UI and direct item use.
++-- A mod may keep learned moves outside the native four-slot moveset.
++function ItemUse.checkTmPreflight(mon, tmId, session)
++  if ModRuntime.wantsHook("item.tm_check") then
++    return ModRuntime.call("item.tm_check", function(_, m, id)
++      return checkTmPreflight(m, id)
++    end, session, mon, tmId)
++  end
++  return checkTmPreflight(mon, tmId)
++end
++
++-- Optional result: {ok, kind, text, afterMessage(done)}. The UI invokes
++-- afterMessage only after acknowledging the result; nil keeps native teaching.
++function ItemUse.tmOverride(session, bag, id, partySlot)
++  if ModRuntime.wantsHook("item.tm_use") then
++    return ModRuntime.call("item.tm_use", function() return nil end, session, bag, id, partySlot)
++  end
++end
++
+ --- Teach TM/HM. partySlot required. Consumes TM (not HM).
+ function ItemUse.useTm(session, bag, id, partySlot)
++  local override = ItemUse.tmOverride(session, bag, id, partySlot)
++  if override then return override.ok, override.kind, override.text end
+   local party = session and session.party
+   local mon = party and party[partySlot]
+   if not mon then
+     return false, "noparty", no_pokemon_text()
+   end
+-  local status, preflightMsg, moveId, moveName = ItemUse.checkTmPreflight(mon, id)
++  local status, preflightMsg, moveId, moveName = ItemUse.checkTmPreflight(mon, id, session)
+   if status ~= "ok" then
+     return false, status, preflightMsg
+   end
+@@ -1263,6 +1284,8 @@ end
+ 
+ -- pokefirered/src/item_use.c:296 CanFish
+ function ItemUse.canFish()
++  local game = require("src.core.game3.runtime")._game
++  if game and game.allowsFieldWildBattle and not game.allowsFieldWildBattle() then return false end
+   local P = package.loaded["src.core.game3.player"] or require("src.core.game3.player")
+   local Collision = require("src.core.game3.collision")
+   local FieldMoves = require("src.core.game3.field_moves")
+diff --git a/src/core/game3/items_data.lua b/src/core/game3/items_data.lua
+index 652a25920e7580ba215d6500c3db8d96806c0133..9483d304e9399f03f9b4af9cfc7ccace487deee2 100644
+--- a/src/core/game3/items_data.lua
++++ b/src/core/game3/items_data.lua
+@@ -1,6 +1,7 @@
+ -- FRLG item metadata loaded from extracted pack (pret items.json).
+ 
+ local RomText = require("src.core.game3.rom_text")
++local Runtime = require("src.mods.Runtime")
+ local ItemsData = {}
+ 
+ ItemsData.POCKET = {}
+@@ -346,12 +347,19 @@ function ItemsData.displayName(id)
+   return info and info.name or tostring(id)
+ end
+ 
+-function ItemsData.description(id)
++local function nativeDescription(id)
+   local info = ItemsData.info(id)
+   local desc = (info and info.description) or ""
+   return desc:gsub("\\n", "\n"):gsub("\\p", "\n")
+ end
+ 
++function ItemsData.description(id)
++  if Runtime.wantsHook("ui.item_description") then
++    return Runtime.call("ui.item_description", nativeDescription, id)
++  end
++  return nativeDescription(id)
++end
++
+ function ItemsData.isTm(id)
+   local num = tonumber(id)
+   if not num then
+diff --git a/src/core/game3/m4a_worker.lua b/src/core/game3/m4a_worker.lua
+index a7585d0e0105d6c64f417bd395702f9df7c65c2c..16b3f0baf974abc87bf8354a66893c5ac0c4a401 100644
+--- a/src/core/game3/m4a_worker.lua
++++ b/src/core/game3/m4a_worker.lua
+@@ -50,6 +50,7 @@ local statusCh = love.thread.getChannel("game3_m4a_status")
+ 
+ local bgm = { voices = {}, seq = nil, songId = nil, muted = false, volume = 1, abs = 0 }
+ local snaps = {}
++local bookmark
+ local SNAP_KEEP = 64
+ local packRoot = nil
+ local baked = {}
+@@ -76,6 +77,7 @@ local function apply_cmd(msg)
+       BUFFER = Player.BUFFER_SAMPLES or 8192
+       TARGET_QUEUED = Player.CHANNEL_TARGET or 12
+     end
++    bookmark = nil
+     cache:setPrefix(msg.prefix)
+     local err
+     pack, err = Player.loadPack(cache, msg.root)
+@@ -108,12 +110,24 @@ local function apply_cmd(msg)
+     end
+   elseif msg.cmd == "bakeFanfare" then
+     priority = tonumber(msg.id)
++  elseif msg.cmd == "bookmark" then
++    if bgm.songId == msg.id and bgm.epoch == msg.epoch then
++      bookmark = { token = msg.token, id = msg.id }
++      for i = #snaps, 1, -1 do
++        if snaps[i].at <= msg.at then bookmark.snap = snaps[i]; break end
++      end
++    end
+   elseif msg.cmd == "play" then
+     if not pack then return end
+     bgm = { voices = {}, seq = nil, songId = msg.id, muted = false,
+       volume = bgm.volume or 1, reverb = bgm.reverb, abs = 0, epoch = msg.epoch }
+     snaps = {}
+     Player.start(pack, cache, bgm, msg.id, { forceSeq = true })
++    if msg.at and msg.at > 0 then
++      local snap = bookmark and bookmark.id == msg.id and bookmark.token == msg.token and bookmark.snap
++      bgm.abs = Player.stopAt(bgm, snap and {snap} or {}, msg.at, nil, pack, cache)
++    end
++    if msg.token then bookmark = nil end
+   elseif msg.cmd == "stop" then
+     bgm.voices = {}
+     bgm.seq = nil
+diff --git a/src/core/game3/map.lua b/src/core/game3/map.lua
+index 7771f27ff25b961f5e49ef8d512361043618fd59..f755e0dbed5718a5494ad5d8456e1627a70dc931 100644
+--- a/src/core/game3/map.lua
++++ b/src/core/game3/map.lua
+@@ -70,7 +70,7 @@ Map._worldReachW = -1
+ Map._worldReachH = -1
+ Map.WORLD_HOPS = 2
+ 
+-function Map.computeWorld(maps, rootId, hops, reachW, reachH, ensure)
++function Map.computeWorld(maps, rootId, hops, reachW, reachH, ensure, followOffscreen)
+   local out = {}
+   local rootDef = maps and maps[rootId]
+   if not rootDef then return out end
+@@ -111,10 +111,15 @@ function Map.computeWorld(maps, rootId, hops, reachW, reachH, ensure)
+         if ox then
+           ox, oy = cur.ox + ox, cur.oy + oy
+           local reach = inReach(destDef, ox, oy)
+-          if cur.hops + 1 <= (hops or 0) or reach then
++          local nearby = cur.hops + 1 <= (hops or 0) or reach
++          -- A visible route can connect through a sequence of offscreen maps.
++          -- Visit those intermediate layouts without adding them to the draw list.
++          if nearby or followOffscreen then
+             placed[destId] = true
+-            out[#out + 1] = { id = destId, def = destDef, ox = ox, oy = oy }
+-            if cur.hops + 1 < (hops or 0) or reach then
++            if nearby then
++              out[#out + 1] = { id = destId, def = destDef, ox = ox, oy = oy }
++            end
++            if followOffscreen or cur.hops + 1 < (hops or 0) or reach then
+               queue[#queue + 1] = {
+                 id = destId, def = destDef, ox = ox, oy = oy, hops = cur.hops + 1,
+               }
+@@ -141,10 +146,11 @@ function Map.refreshWorld(game, reachW, reachH, rootId)
+       and Map._worldReachW == reachW and Map._worldReachH == reachH then
+     return Map.world
+   end
+-  Map.world = Map.computeWorld(maps, rootId, Map.WORLD_HOPS, reachW, reachH,
++  Map.world = game.fieldBackdrop and game.fieldBackdrop:neighbors(rootId, reachW, reachH)
++    or Map.computeWorld(maps, rootId, Map.WORLD_HOPS, reachW, reachH,
+     function(id, def)
+       Map.ensureMidLayout(game, id, def)
+-    end)
++    end, game.clipFieldToMap == "connected")
+   for _, entry in ipairs(Map.world) do
+     Map._loadedLayouts[entry.id] = true
+   end
+@@ -399,40 +405,43 @@ end
+ --- Resolve a cell in current-map space, sampling connected neighbors when OOB
+ -- (pret VMap connection fill). Returns mid, sourcePair. OOB with no neighbor
+ -- falls through to primary border tiling.
+-function Map.worldMidAt(cx, cy, primaryDef)
++function Map.worldMidAt(cx, cy, primaryDef, placedOnly)
+   local layout = primaryDef and primaryDef.midLayout
+   if not layout then return 0, nil end
+   local w, h = layout.width or 0, layout.height or 0
+   local primaryPair = layout.pair or primaryDef.pair
+ 
++  if placedOnly then w, h = layout.trueWidth or w, layout.trueHeight or h end
+   if cx >= 0 and cy >= 0 and cx < w and cy < h then
+     return layout:midAt(cx, cy), primaryPair
+   end
+ 
+-  local list = Map.neighborList or {}
++  if not placedOnly then
++    local list = Map.neighborList or {}
+ 
+-  -- pokefirered/src/fieldmap.c:129
+-  if cy < 0 then
+-    local mid, pair = fromDir(list, "north", cx, cy, w, h, primaryPair)
+-    if mid ~= nil then return mid, pair end
+-  elseif cy >= h then
+-    local mid, pair = fromDir(list, "south", cx, cy, w, h, primaryPair)
+-    if mid ~= nil then return mid, pair end
+-  end
++    -- pokefirered/src/fieldmap.c:129
++    if cy < 0 then
++      local mid, pair = fromDir(list, "north", cx, cy, w, h, primaryPair)
++      if mid ~= nil then return mid, pair end
++    elseif cy >= h then
++      local mid, pair = fromDir(list, "south", cx, cy, w, h, primaryPair)
++      if mid ~= nil then return mid, pair end
++    end
+ 
+-  if cx < 0 then
+-    local mid, pair = fromDir(list, "west", cx, cy, w, h, primaryPair)
+-    if mid ~= nil then return mid, pair end
+-  elseif cx >= w then
+-    local mid, pair = fromDir(list, "east", cx, cy, w, h, primaryPair)
+-    if mid ~= nil then return mid, pair end
++    if cx < 0 then
++      local mid, pair = fromDir(list, "west", cx, cy, w, h, primaryPair)
++      if mid ~= nil then return mid, pair end
++    elseif cx >= w then
++      local mid, pair = fromDir(list, "east", cx, cy, w, h, primaryPair)
++      if mid ~= nil then return mid, pair end
++    end
+   end
+ 
+   for _, entry in ipairs(Map.world) do
+     local L = entry.def ~= primaryDef and entry.def and entry.def.midLayout
+     if L then
+       local nx, ny = cx - entry.ox, cy - entry.oy
+-      if nx >= 0 and ny >= 0 and nx < (L.width or 0) and ny < (L.height or 0) then
++      if nx >= 0 and ny >= 0 and nx < (placedOnly and L.trueWidth or L.width or 0) and ny < (placedOnly and L.trueHeight or L.height or 0) then
+         return L:midAt(nx, ny), L.pair or entry.def.pair or primaryPair
+       end
+     end
+diff --git a/src/core/game3/objects.lua b/src/core/game3/objects.lua
+index d900091b18e3b4b0e9102d139470ea2c0e584e3a..313aa9009e933afe00d000a40525c4071762082d 100644
+--- a/src/core/game3/objects.lua
++++ b/src/core/game3/objects.lua
+@@ -983,8 +983,10 @@ function Objects.restoreSnapshot(snap)
+   if type(snap) ~= "table" or type(snap.list) ~= "table" or snap.mapId ~= Objects._mapId then return false end
+   for _, row in ipairs(snap.list) do
+     local lid = type(row) == "table" and tonumber(row.l) or 0
+-    if lid > 0 and lid < FOREIGN_BASE then
+-      local eo = Objects._byId[lid]
++    local eo = Objects._byId[lid]
++    -- Snapshots record map templates only. A runtime NPC may now occupy a
++    -- local ID that belonged to a different object when this save was made.
++    if lid > 0 and lid < FOREIGN_BASE and not (eo and eo.runtime) then
+       if row.h then
+         if eo and not eo.hidden then
+           eo.hidden, eo.visible = true, false
+diff --git a/src/core/game3/ow_sprites.lua b/src/core/game3/ow_sprites.lua
+index 110e921ced0bcd5d5450a63d671dd474e46d259a..987eba33e413de88285a007ea5146fc51ac2affe 100644
+--- a/src/core/game3/ow_sprites.lua
++++ b/src/core/game3/ow_sprites.lua
+@@ -472,7 +472,22 @@ function OwSprites.draw(graphicsId, px, py, camX, camY, facing, walkPhase, stepF
+   local sx = px - camX + (16 - spr.width) / 2 + offX
+   local sy = py - camY + 16 - spr.height + (spr.drawOffY or 0)
+   love.graphics.setColor(1, 1, 1, opts and opts.alpha or 1)
+-  if flip then
++  if opts and opts.crouch and spr.height >= 12 then
++    -- Drop two rows just above the shoes. Keep the feet and horizontal flip
++    -- exactly where the native walking frame put them.
++    spr.crouch = spr.crouch or {}
++    local slices = spr.crouch[frame]
++    if not slices then
++      local x, y, w, h = q:getViewport()
++      local iw, ih = spr.image:getDimensions()
++      slices = { love.graphics.newQuad(x, y, w, h-7, iw, ih),
++                 love.graphics.newQuad(x, y+h-5, w, 5, iw, ih) }
++      spr.crouch[frame] = slices
++    end
++    local x, scale = flip and sx + spr.width or sx, flip and -1 or 1
++    love.graphics.draw(spr.image, slices[1], x, sy+2, 0, scale, 1)
++    love.graphics.draw(spr.image, slices[2], x, sy+spr.height-5, 0, scale, 1)
++  elseif flip then
+     love.graphics.draw(spr.image, q, sx + spr.width, sy, 0, -1, 1)
+   else
+     love.graphics.draw(spr.image, q, sx, sy)
+diff --git a/src/core/game3/party.lua b/src/core/game3/party.lua
+index 5e5df0436ffdc20e691945a5dd88eeb0f650df2a..70229d4be7ce219a4209595dbb572d36cd715ce4 100644
+--- a/src/core/game3/party.lua
++++ b/src/core/game3/party.lua
+@@ -194,7 +194,7 @@ function Party.giveMon(session, species, level, nickname, opts)
+ 
+   local Rng = require("src.core.game3.rng")
+   local personality = opts and tonumber(opts.fixedPersonality)
+-  if personality == nil then personality = Rng.Random32() end
++  if personality == nil then personality = Pokemon.newPersonality(session) end
+   personality = personality % 0x100000000
+   local iv1 = Rng.Random()
+   local iv2 = Rng.Random()
+diff --git a/src/core/game3/player.lua b/src/core/game3/player.lua
+index b0cfeeff8d260feaea332f9983ebbb07363fdc90..993e8cbf846704d75d8267b8acdd6f990988bd1b 100644
+--- a/src/core/game3/player.lua
++++ b/src/core/game3/player.lua
+@@ -1356,7 +1356,7 @@ local function finishStep(game)
+         local BattleBridge = lazyReq("src.core.game3.battle_bridge")
+         local mod = Runtime and Runtime._mod
+         local g = game or (Runtime and Runtime._game)
+-        local okB, errB = BattleBridge.startWild(mod, g, enc, {})
++        local okB, errB = BattleBridge.startWild(mod, g, enc, { fieldStep = true })
+         if not okB then
+           print("[game3/encounters] startWild failed: " .. tostring(errB))
+         end
+diff --git a/src/core/game3/pokedex_data.lua b/src/core/game3/pokedex_data.lua
+index 338112a436ad56f174e22724c3e84dd59d042f22..05783c93dbfc747d2172d64c0fe0469f55a34a36 100644
+--- a/src/core/game3/pokedex_data.lua
++++ b/src/core/game3/pokedex_data.lua
+@@ -329,6 +329,10 @@ end
+ function PokedexData.getWildAreasForSpecies(speciesId)
+   PokedexData.init()
+   local sp = tonumber(speciesId) or 1
++  if PokedexData.habitatProvider then
++    local report = PokedexData.habitatProvider(sp)
++    return report and report.areas or {}
++  end
+   local dynamic = PokedexData._speciesWildAreas and PokedexData._speciesWildAreas[sp]
+   if dynamic and #dynamic > 0 then return dynamic end
+   return (PokedexData._areaData and PokedexData._areaData.speciesAreas and PokedexData._areaData.speciesAreas[sp])
+diff --git a/src/core/game3/pokemon.lua b/src/core/game3/pokemon.lua
+index 9e87cf5cc78df8455c501a913f914cdc94e33ab7..e9ea162698ff0098bb516034d8fc59c576e126e5 100644
+--- a/src/core/game3/pokemon.lua
++++ b/src/core/game3/pokemon.lua
+@@ -427,6 +427,14 @@ function Pokemon.gender(species, personality)
+   return GENDER_CODES[gender] or native
+ end
+ 
++local function noCustomPassive() return nil end
++
++function Pokemon.customPassive(mon)
++  if mon and ModRuntime.wantsHook("pokemon.custom_passive") then
++    return ModRuntime.call("pokemon.custom_passive", noCustomPassive, mon)
++  end
++end
++
+ --- Ability id for species + personality (ability1 vs ability2).
+ function Pokemon.abilityId(species, personality)
+   species = tonumber(species)
+@@ -516,6 +524,7 @@ function Pokemon.applyStats(mon, session)
+   mon.spe = st.speed
+   mon.spa = st.spAtk
+   mon.spd = st.spDef
++  Pokemon.customPassive(mon)
+   return mon
+ end
+ 
+@@ -1502,13 +1511,44 @@ function Pokemon.picBaseSpecies(species)
+   return species, nil
+ end
+ 
+-local function native_shiny(personality, otId, otSecretId)
++local function shinyValue(personality, otId, otSecretId)
+   local p = (tonumber(personality) or 0) % 4294967296
+   local full = (tonumber(otId) or 0) % 4294967296
+   local tid = full % 65536
+   local sid = (tonumber(otSecretId) or math.floor(full / 65536)) % 65536
+-  local value = bit.bxor(bit.bxor(tid, sid), bit.bxor(math.floor(p / 65536), p % 65536))
+-  return value < 8
++  return bit.bxor(tid, sid, math.floor(p / 65536), p % 65536)
++end
++
++local function native_shiny(personality, otId, otSecretId)
++  return shinyValue(personality, otId, otSecretId) < 8
++end
++
++-- Only called when creating a new random individual. Encode the result in its
++-- original Gen III identity so pictures, saves, trades and evolution agree.
++function Pokemon.newPersonality(owner, pid, otId, otSecretId)
++  local rng = require("src.core.game3.rng")
++  pid = pid or rng.Random32()
++  local runtime = package.loaded["src.core.game3.runtime"]
++  local game = runtime and runtime._game
++  local denominator = game and game.newMonShinyDenominator
++  if not denominator then return pid end
++  assert(denominator >= 1 and denominator <= 65536 and denominator % 1 == 0)
++  if owner then
++    otId = owner.trainerId or owner.id or owner.playerId or 12345
++    otSecretId = Pokemon.playerSecretId(owner)
++  end
++  -- Discard the incomplete final bucket so each outcome is equally likely.
++  local limit = 65536 - 65536 % denominator
++  local draw
++  repeat draw = rng.Random() until draw < limit
++  local value = shinyValue(pid, otId, otSecretId)
++  local hi = math.floor(pid / 65536)
++  if draw % denominator == 0 then
++    hi = bit.bxor(hi, bit.band(value, 0xfff8))
++  elseif value < 8 then
++    hi = bit.bxor(hi, 0x8000)
++  end
++  return hi * 65536 + pid % 65536
+ end
+ 
+ -- pokefirered/src/pokemon.c:6062
+diff --git a/src/core/game3/quest_log_recorder.lua b/src/core/game3/quest_log_recorder.lua
+index 5abfe1e4f5da6161de5065ee5a8bff4442345f27..a93eddd1eb6433c619a8193efecf0ea07b963648 100644
+--- a/src/core/game3/quest_log_recorder.lua
++++ b/src/core/game3/quest_log_recorder.lua
+@@ -22,9 +22,10 @@ function R.capture(game,session)
+   end
+   for _,o in ipairs(O.forDraw()) do
+     local gid=Space and Space.resolveObjectGraphicsId and o.def and Space.resolveObjectGraphicsId(o.def)
+-    f.actors[#f.actors+1]={id=o.localId or 1000+(tonumber(o.virtualId) or 0),x=o.px or o.cellX*16,y=o.py or o.cellY*16,
++    f.actors[#f.actors+1]={id=o.localId or 1000+(tonumber(o.virtualId) or 0),
++      x=(o.px or o.cellX*16)+(o.raiseX or 0),y=(o.py or o.cellY*16)+(o.raiseY or 0),
+       graphicsId=gid or o.graphicsId or (o.def and (o.def.graphicsId or o.def.graphics)),
+-      facing=o.facing,walkPhase=O.walkPhase(o),stepFlip=o.stepFlip,frame=o.customFrame,bow=(o.bowFrames or 0)>8 and (o.bowFrames or 0)<=40}
++      facing=o.facing,moving=o.moving or nil,walkPhase=O.walkPhase(o),stepFlip=o.stepFlip,frame=o.customFrame,bow=(o.bowFrames or 0)>8 and (o.bowFrames or 0)<=40}
+   end
+   return Q.trimActors(f)
+ end
+diff --git a/src/core/game3/roamer.lua b/src/core/game3/roamer.lua
+index c377da9cc8ed9b993b1fcf22a61c1b77d6a45be7..03422785881324ad54d4a9e8ddabeb3f2aeb0594 100644
+--- a/src/core/game3/roamer.lua
++++ b/src/core/game3/roamer.lua
+@@ -110,14 +110,15 @@ local function update_hp_status(session, mon, battler)
+ end
+ 
+ -- pokefirered/src/roamer.c:103
+-local function create_initial(species, level)
++local function create_initial(species, level, owner)
+   -- pokefirered/src/pokemon.c:1778
+-  local personality = Rng.Random32()
++  local Pokemon = require("src.core.game3.pokemon")
++  local personality = Pokemon.newPersonality(owner)
+   -- pokefirered/src/pokemon.c:1836
+   local iv1 = Rng.Random()
+   local iv2 = Rng.Random()
+   local ivs = iv_table(iv1 % 0x8000 + (iv2 % 0x8000) * 0x8000)
+-  local stats = require("src.core.game3.pokemon").calcStats(species, level, ivs, {}, personality)
++  local stats = Pokemon.calcStats(species, level, ivs, {}, personality)
+   return {
+     active = true,
+     species = species,
+@@ -166,7 +167,7 @@ function Roamer.initRse(session, createLatios)
+   local C = require("src.core.game3.constants").of(require("src.core.game3.constants").versionOf(session))
+   -- pokeruby/include/constants/species.h:1282
+   local species = C:require("species", cfg.fixedSpecies or cfg.species[createLatios and 1 or 0])
+-  session.roamer = create_initial(species, cfg.level)
++  session.roamer = create_initial(species, cfg.level, session)
+   session.roamer.history = { false, false, false }
+   -- pokeemerald/src/roamer.c:104
+   local sets = Roamer.locationSets(cfg)
+@@ -269,7 +270,7 @@ end
+ function Roamer.init(session, starterChoice)
+   local cfg = cfg_of(session)
+   if not (session and cfg) then return false end
+-  session.roamer = create_initial(Roamer.speciesForStarter(starterChoice), cfg.level)
++  session.roamer = create_initial(Roamer.speciesForStarter(starterChoice), cfg.level, session)
+   session.roamer.history = { false, false, false }
+   -- pokefirered/src/roamer.c:117
+   local sets = Roamer.locationSets(cfg)
+diff --git a/src/core/game3/safari.lua b/src/core/game3/safari.lua
+index 7174ae58d28f78bcd2e3652ebf9c09dc809abb36..ddae001561736aa62ce4c811c84bf4fcadc8e1a7 100644
+--- a/src/core/game3/safari.lua
++++ b/src/core/game3/safari.lua
+@@ -110,6 +110,7 @@ function Safari.reset(session)
+   if state then
+     state.balls = 0
+     state.steps = 0
++    state.secondsLeft = nil
+   end
+   return true
+ end
+@@ -145,6 +146,8 @@ function Safari.enter(session)
+   end
+   state.balls = Safari.BALLS
+   state.steps = Safari.STEPS
++  local game = game_of(nil)
++  state.secondsLeft = game and game.safariVisitSeconds
+   return true
+ end
+ 
+@@ -161,6 +164,7 @@ function Safari.exit(session)
+   if state then
+     state.balls = 0
+     state.steps = 0
++    state.secondsLeft = nil
+     -- pokeemerald/src/safari_zone.c:70
+     if rse_cfg(session) then state.feeders = {} end
+   end
+@@ -325,6 +329,8 @@ function Safari.takeStep(session, game)
+     run_script(cfg.timesUp)
+     return true
+   end
++  -- A timed field visit owns its deadline, including any last ball in flight.
++  if state.secondsLeft ~= nil then return false end
+   local steps = (tonumber(state.steps) or 0) - 1
+   if steps < 0 then steps = 0 end
+   state.steps = steps
+diff --git a/src/core/game3/save_schema_firered.lua b/src/core/game3/save_schema_firered.lua
+index dbbb4edccb361323ea7400d8c614ef0997b139a1..6d1fad5bfa131930ee006e32e64a2320879437b4 100644
+--- a/src/core/game3/save_schema_firered.lua
++++ b/src/core/game3/save_schema_firered.lua
+@@ -138,6 +138,8 @@ local function each_held_mon(session, fn)
+   visit_held_list(md.savedPlayerParty)
+ end
+ 
++Schema.eachHeldMon = each_held_mon
++
+ function Schema.repairOwnMons(session)
+   require("src.core.game3.pokemon").playerSecretId(session)
+   each_held_mon(session, function(mon) repair_own_mon(session, mon) end)
+diff --git a/src/core/game3/scripting/adapters.lua b/src/core/game3/scripting/adapters.lua
+index b4e22aa33e3522c189c82cbe9cd534496b467e63..0b056c5ac3df7cc22a1aa8d30554db89f26aafb8 100644
+--- a/src/core/game3/scripting/adapters.lua
++++ b/src/core/game3/scripting/adapters.lua
+@@ -1593,6 +1593,9 @@ function Adapters.host(mod, game, world)
+       local function failed(reason) stopBattle(battleOpts.failed, reason) end
+       local started, reason = BattleBridge.start(mod, g, foe, {
+         wild = false,
++        fieldTrainer = true,
++        fieldPair = battleOpts.fieldPair, npcId = battleOpts.npcId,
++        baseTrainerId = battleOpts.baseTrainerId, towerOwners = battleOpts.towerOwners,
+         trainerId = battleOpts.trainerId or (foe and foe.trainerId),
+         defeatText = battleOpts.defeatText or (foe and foe.defeatText),
+         victoryText = battleOpts.victoryText or (foe and foe.victoryText),
+diff --git a/src/core/game3/scripting/natives_tower.lua b/src/core/game3/scripting/natives_tower.lua
+index f91465c2dfd1b50f78eecddeb4b96ac1bb1423ec..b42b988fc09f27756b33a39cb064788fef56f086 100644
+--- a/src/core/game3/scripting/natives_tower.lua
++++ b/src/core/game3/scripting/natives_tower.lua
+@@ -281,7 +281,8 @@ end
+ FUNCS[Tower.FUNC.DO_BATTLE] = function(ctx, adapters)
+   local session = sessionOf()
+   local floor = currentFloor(session)
+-  local foe = floor and Tower.battleFoe(session, floor, varGet(ctx, VAR_TEMP_1))
++  local index = varGet(ctx, VAR_TEMP_1)
++  local foe = floor and Tower.battleFoe(session, floor, index)
+   if not foe then
+     log("DoTrainerTowerBattle has no floor trainers in this cache")
+     -- pokefirered/include/constants/battle.h:77 B_OUTCOME_LOST
+@@ -292,6 +293,10 @@ FUNCS[Tower.FUNC.DO_BATTLE] = function(ctx, adapters)
+     trainerId = 0,
+     double = floor.challengeType == Tower.CHALLENGE_TYPE.DOUBLE,
+     trainerTower = true,
++    -- The four dynamic-graphics objects are shared by all eight floor maps.
++    npcId = floor.challengeType == Tower.CHALLENGE_TYPE.DOUBLE and 2
++      or floor.challengeType == Tower.CHALLENGE_TYPE.KNOCKOUT and ({4, 2, 3})[index + 1] or 3,
++    towerOwners = floor.challengeType == Tower.CHALLENGE_TYPE.DOUBLE and {2, 5} or nil,
+     -- pokefirered/src/battle_message.c:2066 GetTrainerTowerOpponentName
+     trainerName = foe.trainerName,
+     trainerPicId = foe.trainerPicId,
+@@ -435,6 +440,9 @@ end
+ FUNCS[Tower.FUNC.CHECK_DOUBLES] = function(ctx)
+   local Party = require("src.core.game3.party")
+   local session = sessionOf()
++  if require("src.core.game3.scripting.trainers").fieldPair(session, 0) then
++    return setResult(ctx, Party.PLAYER_HAS_TWO_USABLE_MONS)
++  end
+   return setResult(ctx, Party.monsStateToDoubles(session and session.party))
+ end
+ 
+diff --git a/src/core/game3/scripting/ops_a.lua b/src/core/game3/scripting/ops_a.lua
+index 6ec364bdd7a8d714ed311dc2f7634b4d7b6e90eb..0c62926107ed68ede935ce1043cba2c371f41f8c 100644
+--- a/src/core/game3/scripting/ops_a.lua
++++ b/src/core/game3/scripting/ops_a.lua
+@@ -275,9 +275,10 @@ local function set_map_layout(layoutId, log)
+     if log then log("[game3] setmaplayoutindex " .. layoutId .. ": size mismatch") end
+     return false
+   end
++  local edits = def.alternateLayoutCells and def.alternateLayoutCells[layoutId]
+   local swapped = 0
+   for i = 1, decoded.width * decoded.height do
+-    local cell = decoded.cells[i]
++    local cell = (edits and edits[i]) or decoded.cells[i]
+     if cell then
+       local x = (i - 1) % decoded.width
+       local y = math.floor((i - 1) / decoded.width)
+@@ -1626,12 +1627,14 @@ local function dispatch(vm, row)
+     end
+ 
+     local isDouble = battleType == 4 or battleType == 6 or battleType == 7 or battleType == 8
++    local fieldPair = false
+     if op == "trainerbattle" and isDouble and a.startTrainerBattle then
+       local Party = require("src.core.game3.party")
+       local Runtime = package.loaded["src.core.game3.runtime"]
+       local session = Runtime and Runtime.getSession and Runtime.getSession()
+       -- pokefirered/data/scripts/trainer_battle.inc:30
+-      if Party.monsStateToDoubles(session and session.party) ~= Party.PLAYER_HAS_TWO_USABLE_MONS then
++      fieldPair = Trainers.fieldPair(session, opponentA, trainerId)
++      if not fieldPair and Party.monsStateToDoubles(session and session.party) ~= Party.PLAYER_HAS_TWO_USABLE_MONS then
+         local dialogs = Trainers.dialogs(trainerId) or {}
+         local cantText = (row.notEnoughText and resolve_text(vm, row.notEnoughText)) or dialogs.notEnough
+         if cantText and cantText ~= "" and a.openMessageAsync then
+@@ -1780,6 +1783,7 @@ local function dispatch(vm, row)
+           defeatText = defeatText,
+           victoryText = victoryText,
+           double = (foe.doubleBattle == true) or nil,
++          fieldPair = fieldPair, npcId = lastTalked, baseTrainerId = trainerId,
+           cancel = stopBattle,
+           failed = stopBattle,
+         })
+@@ -2287,7 +2291,8 @@ local function dispatch(vm, row)
+       local mon = party[i]
+       local sp = mon and (tonumber(mon.species) or 0) or 0
+       if sp == 0 then break end
+-      if not mon.isEgg and not mon.egg and Pokemon.knowsMove(mon, moveId) then
++      if not mon.isEgg and not mon.egg and (Pokemon.knowsMove(mon, moveId) or
++          ModRuntime.wantsHook("party.field_moves") and require("src.core.game3.field_moves").knows(mon, moveId, session)) then
+         Flags.setVar(store, ctx, Ctx.VAR_RESULT, i - 1)
+         Flags.setVar(store, ctx, 0x8004, sp)
+         break
+diff --git a/src/core/game3/scripting/trainers.lua b/src/core/game3/scripting/trainers.lua
+index 8a2dd55d64048bc5ceae28edc077fd2a87697105..cab2c301fecb34e74aa6b0763cba4b89309cf31e 100644
+--- a/src/core/game3/scripting/trainers.lua
++++ b/src/core/game3/scripting/trainers.lua
+@@ -7,6 +7,13 @@ local TRAINER_CLASS_RIVAL_EARLY = 81
+ local TRAINER_CLASS_RIVAL_LATE = 89
+ local TRAINER_CLASS_CHAMPION = 90
+ 
++-- A field presenter may stage a native doubles trainer against one active partner.
++function Trainers.fieldPair(session, trainerId, baseTrainerId)
++  local mods = require("src.mods.Runtime")
++  return session and mods.wantsHook("trainer.field_pair") and
++    mods.call("trainer.field_pair", function() return false end, session, trainerId, baseTrainerId) == true
++end
++
+ Trainers._pack = nil
+ 
+ local function load_pack()
+diff --git a/src/core/game3/summary_data.lua b/src/core/game3/summary_data.lua
+index b44655c93720bd86e04806af3134ff48e6d0bae7..9b8daf9ea7433b806ff6af2663dfbbfcbe1e06bc 100644
+--- a/src/core/game3/summary_data.lua
++++ b/src/core/game3/summary_data.lua
+@@ -1,6 +1,7 @@
+ -- Pokémon Summary Screen Data & Mechanics.
+ -- Faithful replication of FRLG experience tables, natures, trainer memo logic, and move/ability descriptions.
+ 
++local Runtime = require("src.mods.Runtime")
+ local Strings = require("src.core.Strings")
+ local RomText = require("src.core.game3.rom_text")
+ local SummaryData = {}
+@@ -453,7 +454,7 @@ function SummaryData.contestCategoryName(name)
+   return Strings(name or "")
+ end
+ 
+-function SummaryData.moveDescription(moveId, moveName)
++local function nativeMoveDescription(moveId, moveName)
+   local d = get_descriptions()
+   moveName = rom_name("romMoveName", moveId, moveName)
+   if d and d.MOVES and moveName then
+@@ -465,4 +466,11 @@ function SummaryData.moveDescription(moveId, moveName)
+   return "---"
+ end
+ 
++function SummaryData.moveDescription(moveId, moveName)
++  if Runtime.wantsHook("ui.move_description") then
++    return Runtime.call("ui.move_description", nativeMoveDescription, moveId, moveName)
++  end
++  return nativeMoveDescription(moveId, moveName)
++end
++
+ return SummaryData
+diff --git a/src/core/game3/trainer_sight.lua b/src/core/game3/trainer_sight.lua
+index 7b03d900e9a92532bc8c79c255c88abcada99795..ce87f851ffee81206b740a6b52c7eedd0becfdc1 100644
+--- a/src/core/game3/trainer_sight.lua
++++ b/src/core/game3/trainer_sight.lua
+@@ -146,6 +146,7 @@ function TrainerSight.blockedByDoubles(eo)
+   local Party = require("src.core.game3.party")
+   local Runtime = package.loaded["src.core.game3.runtime"]
+   local session = Runtime and Runtime.getSession and Runtime.getSession()
++  if require("src.core.game3.scripting.trainers").fieldPair(session, TrainerSight.getTrainerId(eo)) then return false end
+   return Party.monsStateToDoubles(session and session.party) ~= Party.PLAYER_HAS_TWO_USABLE_MONS
+ end
+ 
+diff --git a/src/debug/PlayLog.lua b/src/debug/PlayLog.lua
+new file mode 100644
+index 0000000000000000000000000000000000000000..2b67691d789514aba9a79d6dad55d7335599cbb5
+--- /dev/null
++++ b/src/debug/PlayLog.lua
+@@ -0,0 +1,89 @@
++-- One plain-text journal per game process, under the current LÖVE identity.
++-- Flush at each event so a process exit does not need a working error handler.
++local Log = {}
++local file, path, started, sequence
++local failed, crashed = false, false
++local folder = "play-logs"
++
++local function write(line)
++  if not file then return false end
++  local ok, written = pcall(function()
++    return file:write(line .. "\n") and file:flush()
++  end)
++  if ok and written then return true end
++  pcall(file.close, file)
++  file, failed = nil, true
++  print("[play log] Could not write to " .. tostring(path))
++  return false
++end
++
++local function scalar(value)
++  return tostring(value):sub(1, 2048):gsub("[%c]", " ")
++end
++
++function Log.event(kind, fields)
++  if not file then return end
++  local parts = {}
++  for key, value in pairs(fields or {}) do
++    local t = type(value)
++    if t == "number" or t == "string" or t == "boolean" then
++      parts[#parts+1] = key .. "=" .. scalar(value)
++    end
++  end
++  table.sort(parts)
++  sequence = sequence + 1
++  return write(("%06d +%.3fs %s %s"):format(sequence, love.timer.getTime()-started, kind, table.concat(parts, " ")))
++end
++
++function Log.start()
++  if file or failed then return end
++  local fs = love.filesystem
++  local ok, err = pcall(function()
++    assert(fs.createDirectory(folder))
++    started, sequence = love.timer.getTime(), 0
++    local stem = folder .. "/play-" .. os.date("!%Y%m%d-%H%M%SZ") .. ("-%06d"):format(math.floor((started%1)*1000000))
++    local name = stem .. ".log"
++    local suffix = 0
++    while fs.getInfo(name) do
++      suffix = suffix + 1
++      name = stem .. "-" .. suffix .. ".log"
++    end
++    local stream = fs.newFile(name)
++    assert(stream:open("w"))
++    file, path = stream, fs.getSaveDirectory() .. "/" .. name
++    local major, minor, patch = love.getVersion()
++    Log.event("session.start", {utc=os.date("!%Y-%m-%dT%H:%M:%SZ"), identity=fs.getIdentity(),
++      os=love.system.getOS(), love=("%d.%d.%d"):format(major,minor,patch)})
++    local logs = {}
++    for _, entry in ipairs(fs.getDirectoryItems(folder)) do
++      if entry:match("^play%-%d+%-%d+Z%-%d[%d%-]*%.log$") then logs[#logs+1] = entry end
++    end
++    table.sort(logs)
++    for i=1,#logs-12 do
++      local old = folder .. "/" .. logs[i]
++      local info = fs.getInfo(old)
++      if info and info.modtime and os.time()-info.modtime>86400 then fs.remove(old) end
++    end
++  end)
++  if not ok then
++    if not file then failed=true end
++    print("[play log] " .. tostring(err))
++  end
++end
++
++function Log.crash(message, trace)
++  if not file then return end
++  crashed = true
++  if not Log.event("session.crash", {message=message}) then return end
++  if not write(tostring(trace or ""):sub(1,65536)) then return end
++  if Log.context then pcall(Log.context) end
++  return path
++end
++
++function Log.finish()
++  if not file then return end
++  if not crashed then Log.event("session.end", {reason="quit"}) end
++  if file then pcall(file.close,file); file=nil end
++end
++
++return Log
+diff --git a/src/import/pmd/Sprite.lua b/src/import/pmd/Sprite.lua
+index 708486daaca5882b78d8958ec8d8cb2e79e340ab..af44cc929ac10843ed02fb05d46be7871e5550be 100644
+--- a/src/import/pmd/Sprite.lua
++++ b/src/import/pmd/Sprite.lua
+@@ -1,5 +1,6 @@
+ local Sprite = {}
+-local DIRECTIONS = { down = 1, right = 3, up = 5, left = 7 }
++local DIRECTIONS = { down = 1, downright = 2, right = 3, upright = 4,
++  up = 5, upleft = 6, left = 7, downleft = 8 }
+ 
+ function Sprite.definition(entry)
+   local meta = assert(entry.sprite, "entry has no PMD sprite metadata")
+@@ -34,8 +35,8 @@ function Sprite.new(entry, metadata)
+   local Renderer = require("src.render.SpriteRenderer")
+   local renderer = Renderer.new(Sprite.definition(entry))
+   renderer.pmdTicks = 0
+-  function renderer:step(moving)
+-    self.pmdTicks = moving and self.pmdTicks + 1 or 0
++  function renderer:step(moving, speed)
++    self.pmdTicks = moving and self.pmdTicks + (speed or 1) or 0
+   end
+   function renderer:draw(px, py, camX, camY, facing, phase, flip, top, forceFlip, override, row)
+     local f = Sprite.frame(metadata, 0, facing, self.pmdTicks)
+diff --git a/src/mods/UnifiedCallbacks.lua b/src/mods/UnifiedCallbacks.lua
+index cc00975e20fa4114160d439a09d7c6a326c48b5c..83bd83a35f4c63e88aa0fb26d9979eeda76ad58a 100644
+--- a/src/mods/UnifiedCallbacks.lua
++++ b/src/mods/UnifiedCallbacks.lua
+@@ -97,6 +97,7 @@ nativeTo("hooks", GEN2_VERSIONS .. " " .. GEN3_VERSIONS, [[
+ ]])
+ 
+ local sitesByGeneration = { events = {}, hooks = {} }
++names("hooks", 1, "world.follower.place")
+ local function sites(surface, generations, list)
+   for name in list:gmatch("%S+") do
+     local set = {}
+@@ -104,6 +105,7 @@ local function sites(surface, generations, list)
+     sitesByGeneration[surface][name] = set
+   end
+ end
++sites("hooks", "3", "world.follower.place")
+ sites("events", "123", [[
+   assets.transformed battle.ball_thrown battle.battler_switched
+   battle.damage_dealt battle.ended battle.exp_gained battle.fainted
+@@ -568,6 +570,7 @@ local function boundary(loader, name, fishing)
+   end
+ 
+   local function roles()
++    if name == "world.follower.place" then return { false, false, false, false } end
+     if name == "battle.exp_award" then return { "exp_award" } end
+     if name == "battle.turn_order" then return { "battler", "move", "battler", "move", "context" } end
+     if name == "catch.rate" then return { "itemId", "mon", "species", "context" } end
+diff --git a/src/render/Renderer.lua b/src/render/Renderer.lua
+index c593d262b60e25479e0fec8f7ebf4f44e1b4022f..15874e04fbe09ab69730558efdaabe9f0d1e39f8 100644
+--- a/src/render/Renderer.lua
++++ b/src/render/Renderer.lua
+@@ -492,16 +492,21 @@ function Renderer:drawBattleWipe(wipe, ww, wh, ox, oy, vpw, vph, Sx, Sy, wx, wy)
+   love.graphics.setColor(1, 1, 1, 1)
+ end
+ 
+-function Renderer:beginWorldPass()
++-- Keep world coordinates in game pixels. A modal with a continuous shader
++-- can request one raster sample per display pixel at the current survey zoom.
++local function worldSurface(canvas, w, h, density, filter)
++  if canvas and canvas:getWidth() == w and canvas:getHeight() == h
++     and (canvas.getDPIScale and canvas:getDPIScale() or 1) == density then return canvas end
++  releaseCanvas(canvas)
++  local nextCanvas = love.graphics.newCanvas(w, h, { dpiscale = density })
++  nextCanvas:setFilter(filter, filter)
++  return nextCanvas
++end
++
++function Renderer:beginWorldPass(windowResolution)
+   local vw, vh = self:worldViewSize()
+-  if not self.worldCanvas or self.worldCanvas:getWidth() ~= vw
+-     or self.worldCanvas:getHeight() ~= vh then
+-    -- free the old canvas before replacing it: a zoom/tilt tween changes
+-    -- the view size every frame, so without this the superseded canvases
+-    -- pile up in VRAM until a GC finalizer happens to run
+-    if self.worldCanvas and self.worldCanvas.release then self.worldCanvas:release() end
+-    self.worldCanvas = PixelCanvas.new(vw, vh, "nearest")
+-  end
++  local density = windowResolution and math.max(1, Zoom.scale(self:fitScale())) or 1
++  self.worldCanvas = worldSurface(self.worldCanvas, vw, vh, density, "nearest")
+   self.worldActive = true
+   PaletteFX.setPass("world")
+   love.graphics.setCanvas(self.worldCanvas)
+@@ -674,11 +679,8 @@ function Renderer:drawTiltedWorld(zoneList, sx, sy, wox, woy, target,
+   -- sampling softens the pixel shimmer the perspective warp would cause
+   -- (the flat path keeps nearest).  TODO(tilt): optionally render this at
+   -- 2x for extra crispness.
+-  if not self.tiltCanvas or self.tiltCanvas:getWidth() ~= wvw
+-     or self.tiltCanvas:getHeight() ~= wvh then
+-    if self.tiltCanvas and self.tiltCanvas.release then self.tiltCanvas:release() end
+-    self.tiltCanvas = PixelCanvas.new(wvw, wvh, "linear")
+-  end
++  local density = self.worldCanvas.getDPIScale and self.worldCanvas:getDPIScale() or 1
++  self.tiltCanvas = worldSurface(self.tiltCanvas, wvw, wvh, density, "linear")
+ 
+   love.graphics.setCanvas(self.tiltCanvas)
+   love.graphics.clear(1, 1, 1, 1)
+diff --git a/src/ui/game3/boot.lua b/src/ui/game3/boot.lua
+index 8d98214e8c5b40cfbda33e552b125c9a7d387bf3..b99855dcb76218b8cfdfc46b23f48c3d309acbfd 100644
+--- a/src/ui/game3/boot.lua
++++ b/src/ui/game3/boot.lua
+@@ -1,6 +1,7 @@
+ -- Fire Red boot UI: copyright → title → main menu → Oak speech → field.
+ -- Oak onboarding lives in oak_speech.lua (pret oak_speech.c task chain).
+ 
++local ModRuntime = require("src.mods.Runtime")
+ local Display = require("src.core.game3.display")
+ local Window = require("src.ui.game3.window")
+ local Audio = require("src.core.game3.audio")
+@@ -126,6 +127,8 @@ function Boot.new(game)
+ 
+   local state = {
+     phase = Boot.PHASE.INTRO,
++    -- Retain the mod's session preference when returning to the title screen.
++    skipControlsGuide = game and game.boot and game.boot.skipControlsGuide or false,
+     timer = 0,
+     blink = 0,
+     menuIndex = 1,
+@@ -205,8 +208,12 @@ Boot.menuItems = menuItems
+ 
+ local function beginNewGame(state)
+   NamingChrome.install()
+-  state.phase = Boot.PHASE.CONTROLS
+-  state.newGame = NewGameScene.new(state.assets, { textSpeed = state.textSpeed })
++  local startAtOak = ModRuntime.wantsHook("intro.start_at_oak")
++    and ModRuntime.call("intro.start_at_oak", function() return false end)
++  state.newGame = NewGameScene.new(state.assets, {
++    textSpeed = state.textSpeed, skipControlsGuide = state.skipControlsGuide, startAtOak = startAtOak,
++  })
++  state.phase = startAtOak and Boot.PHASE.OAK or state.skipControlsGuide and Boot.PHASE.PIKACHU or Boot.PHASE.CONTROLS
+   state.timer = 0
+   return nil
+ end
+diff --git a/src/ui/game3/box_storage_ui.lua b/src/ui/game3/box_storage_ui.lua
+index 19aff1217e8f88f13312a7f8fab974b3c40dd88a..69814ad6664cf0c717c660bc060ca8c1c7638b4e 100644
+--- a/src/ui/game3/box_storage_ui.lua
++++ b/src/ui/game3/box_storage_ui.lua
+@@ -370,7 +370,7 @@ local function open_summary_for_cursor()
+     local function show()
+       if not BoxStorageUI.open or BoxStorageUI._session ~= session or BoxStorageUI._presentation ~= presentation then return end
+       SummaryMenu.openMenu(mons, startIndex, {
+-        session = session, context = context,
++        session = session, context = context, fieldMoves = "edit",
+         onClose = function()
+           if not BoxStorageUI.open or BoxStorageUI._session ~= session or BoxStorageUI._presentation ~= presentation then return end
+           BoxStorageUI.mode = returnMode
+diff --git a/src/ui/game3/evolution_scene.lua b/src/ui/game3/evolution_scene.lua
+index f6ce96019597804bb4e429953cff7ee7ccb6f748..d07866405d40f75a9f476308cffbc5a6616f712f 100644
+--- a/src/ui/game3/evolution_scene.lua
++++ b/src/ui/game3/evolution_scene.lua
+@@ -158,6 +158,7 @@ function EvolutionScene.start(mon, postSpecies, opts)
+   EvolutionScene._onDone = opts.onDone
+   EvolutionScene._isBattle = opts.isBattle and true or false
+   EvolutionScene._headless = opts.headless and true or false
++  EvolutionScene._skipMoveLearning = opts.skipMoveLearning == true
+ 
+   local saved = opts.savedSong
+   if not saved or is_fanfare_or_evo_song(saved) then
+@@ -169,6 +170,7 @@ function EvolutionScene.start(mon, postSpecies, opts)
+     saved = Audio._mapSong
+   end
+   EvolutionScene._savedSong = saved
++  EvolutionScene._musicBookmark = opts.musicBookmark
+ 
+   EvolutionScene._state = "fade_in"
+   EvolutionScene._timer = 0
+@@ -254,12 +256,13 @@ local function finish_scene(result)
+   -- Restore previous BGM (victory loop if after battle, or map song if from menu/field)
+   if saved then
+     if not is_fanfare_or_evo_song(saved) then
+-      Audio.playSong(saved)
++      Audio.playSong(saved, { bookmark = EvolutionScene._musicBookmark })
+     elseif Audio._mapSong then
+       Audio.playSong(Audio._mapSong)
+     end
+   end
+ 
++  EvolutionScene._musicBookmark = nil
+   if cb then cb(result, mon) end
+ end
+ 
+@@ -350,6 +353,7 @@ function learn_next()
+ end
+ 
+ local function start_learn_moves()
++  if EvolutionScene._skipMoveLearning then finish_scene("evolved");return end
+   local mon = EvolutionScene._mon
+   local level = tonumber(mon.level) or 1
+   local displayName = Pokemon.displayMonName(mon)
+@@ -412,7 +416,7 @@ function EvolutionScene.handleInput(input)
+           local saved = EvolutionScene._savedSong or Audio._mapSong
+           if saved then
+             if not is_fanfare_or_evo_song(saved) then
+-              Audio.playSong(saved)
++              Audio.playSong(saved, { bookmark = EvolutionScene._musicBookmark })
+             elseif Audio._mapSong then
+               Audio.playSong(Audio._mapSong)
+             end
+diff --git a/src/ui/game3/new_game_scene.lua b/src/ui/game3/new_game_scene.lua
+index a56c7dd57ce976ac1eedf1234aad922293fe5496..a1e639f0f767d7a0a8115cda59631882c521f2f9 100644
+--- a/src/ui/game3/new_game_scene.lua
++++ b/src/ui/game3/new_game_scene.lua
+@@ -294,7 +294,16 @@ function Scene.new(assets, opts)
+   self.textSpeed = ({ [0] = 8, 4, 1 })[self.textSpeedOption] or 4
+   Oam.destroyAll()
+   BallOpen.reset()
+-  self:createTask(Scene.Task_NewGameScene, 0)
++  if opts.startAtOak then
++    self.section = "oak"
++    self:createTask(Scene.Task_OakSpeech_Init, 0).data.timer = 0
++  elseif opts.skipControlsGuide then
++    self.section = "pikachu"
++    local task = self:createTask(Scene.Task_PikachuIntro_LoadPage1, 0)
++    task.data.timer = 0
++  else
++    self:createTask(Scene.Task_NewGameScene, 0)
++  end
+   return self
+ end
+ 
+@@ -901,6 +910,8 @@ function Scene.Task_OakSpeech_Init(self, t)
+   if ModRuntime.wants("intro.oak_speech.started") then
+     ModRuntime.emit("intro.oak_speech.started", { speech = self, steps = {} })
+   end
++  -- Oak owns his dialogue and background layers even when no guide ran before him.
++  self.bgVisible[0], self.bgVisible[1] = true, true
+   self.bg1 = { image = self.assets.oakSpeechBg }
+   d.nidoran = createSprite(self, {
+     dims = Oam.SQUARE_64, priority = 1, image = self.assets.nidoranFront,
+diff --git a/src/ui/game3/option_rows.lua b/src/ui/game3/option_rows.lua
+index 3186b57a903f3a800946da719ad3e1794ec4c0bb..2dbae303cc35b6496510971dc0afbdfbd5c49c83 100644
+--- a/src/ui/game3/option_rows.lua
++++ b/src/ui/game3/option_rows.lua
+@@ -610,7 +610,7 @@ Rows.GROUPS = {
+   { id = "group.audio", label = "AUDIO",
+     members = { "sound", "musicVol", "sfxVol", "musicFilter" } },
+   { id = "group.battle", label = "BATTLE OPTIONS",
+-    members = { "battleScene", "battleStyle" } },
++    members = { "battleScene", "battleStyle", "kantoExpShare" } },
+   { id = "group.extras", label = "EXTRAS",
+     members = { "tilt", "zoom", "voidFill", "eventTickets" } },
+ }
+diff --git a/src/ui/game3/party_menu.lua b/src/ui/game3/party_menu.lua
+index 4c850498b1f2c60d12f8390e1890260ba41a1900..1b787966ffb1f7656f90ae736d765a40e207bd40 100644
+--- a/src/ui/game3/party_menu.lua
++++ b/src/ui/game3/party_menu.lua
+@@ -1108,6 +1108,7 @@ function PartyMenu.show(sessionParty, moveOverlay, opts)
+   PartyMenu._party = sessionParty or (opts.session and opts.session.party)
+   PartyMenu._overlay = moveOverlay or (opts.session and (opts.session.move_overlay or opts.session.moveOverlay))
+   PartyMenu._session = opts.session
++  PartyMenu._fieldMoves = opts.fieldMoves
+   PartyMenu._bag = opts.bag or (opts.session and (opts.session.bag or opts.session.inventory))
+   PartyMenu._item = opts.item
+   PartyMenu._giveSource = opts.giveSource
+@@ -1367,6 +1368,18 @@ local function tutor_learned(moveLearned)
+   if moveLearned then PartyMenu._tutorResult = true end
+ end
+ 
++local function tutor_status(mon, tutor)
++  local MoveLearn = require("src.core.game3.move_learn")
++  local status = MoveLearn.canMonLearnTutorMove(mon, tutor)
++  if (status == MoveLearn.CAN_LEARN_MOVE or status == MoveLearn.ALREADY_KNOWS_MOVE)
++      and Runtime.wantsHook("party.tutor_known") then
++    local known = Runtime.call("party.tutor_known", function() return nil end,
++        PartyMenu._session, mon, MoveLearn.tutorMove(tutor))
++    if known ~= nil then return known and MoveLearn.ALREADY_KNOWS_MOVE or MoveLearn.CAN_LEARN_MOVE end
++  end
++  return status
++end
++
+ -- pokefirered/src/party_menu.c:5391 TryTutorSelectedMon
+ local function try_tutor_selected_mon(slot)
+   local mon = PartyMenu._party and PartyMenu._party[slot]
+@@ -1379,7 +1392,7 @@ local function try_tutor_selected_mon(slot)
+   end
+   local monName = Pokemon.displayMonName(mon)
+   local moveName = Pokemon.moveName(moveId) or ""
+-  local status = MoveLearn.canMonLearnTutorMove(mon, tutor)
++  local status = tutor_status(mon, tutor)
+   if status == MoveLearn.CANNOT_LEARN_MOVE or status == MoveLearn.CANNOT_LEARN_MOVE_IS_EGG then
+     -- pokefirered/src/party_menu.c:5407
+     show_rom_message("gText_PkmnCantLearnMove", { monName, moveName }, function()
+@@ -1388,8 +1401,20 @@ local function try_tutor_selected_mon(slot)
+     return
+   end
+   if status == MoveLearn.ALREADY_KNOWS_MOVE then
+-    -- pokefirered/src/party_menu.c:5410
+-    show_rom_message("gText_PkmnAlreadyKnows", { monName, moveName }, function()
++    show_rom_message("gText_PkmnAlreadyKnows", { monName, moveName }, PartyMenu.close)
++    return
++  end
++  local fieldResult = Runtime.wantsHook("party.tutor_unlock") and Runtime.call("party.tutor_unlock",
++      function() return false end, PartyMenu._session, mon, moveId)
++  if fieldResult == "known" then
++    show_rom_message("gText_PkmnAlreadyKnows", { monName, moveName }, PartyMenu.close)
++    return
++  end
++  if fieldResult then
++    if Pokemon.moveSlotCount(mon) < 4 and not Pokemon.knowsMove(mon, moveId) then Pokemon.teachMove(mon, moveId) end
++    require("src.core.game3.audio").playFanfare("MUS_LEVEL_UP")
++    show_rom_message("gText_PkmnLearnedMove3", { monName, moveName }, function()
++      tutor_learned(true)
+       PartyMenu.close()
+     end)
+     return
+@@ -1790,6 +1815,8 @@ function PartyMenu.handleInput(input)
+       destroy_party_oam()
+       SummaryMenu.openMenu(PartyMenu._party, PartyMenu.cursor, {
+         session = PartyMenu._session,
++        fieldParty = not PartyMenu._battle,
++        fieldMoves = PartyMenu._fieldMoves,
+         onClose = function()
+           PartyMenu.mode = "list"
+           sync_all_oam()
+@@ -1964,6 +1991,8 @@ function PartyMenu.handleInput(input)
+         destroy_party_oam()
+         SummaryMenu.openMenu(PartyMenu._party, PartyMenu.cursor, {
+           session = PartyMenu._session,
++          fieldParty = prevMode == "list" and not PartyMenu._battle,
++          fieldMoves = PartyMenu._fieldMoves,
+           onClose = function()
+             local p = partyUi()
+             PartyMenu.mode = p and p.buildActions and prevMode == "list" and "action" or prevMode
+@@ -2246,7 +2275,19 @@ function PartyMenu.handleInput(input)
+ 
+       -- Case 1: TM / HM
+       if ItemsData.isTm(PartyMenu._item) then
+-        local status, preflightMsg, moveId, moveName = ItemUse.checkTmPreflight(mon, PartyMenu._item)
++        local override = ItemUse.tmOverride(PartyMenu._session, PartyMenu._bag, PartyMenu._item, PartyMenu.cursor)
++        if override then
++          se("SE_SELECT")
++          if override.ok then pcall(function() require("src.core.game3.audio").playFanfare("MUS_LEVEL_UP") end) end
++          PartyMenu.showMessage(override.text, function()
++            local function done()
++              if override.ok then PartyMenu.close() else PartyMenu.mode = "use" end
++            end
++            if override.afterMessage then override.afterMessage(done) else done() end
++          end)
++          return
++        end
++        local status, preflightMsg, moveId, moveName = ItemUse.checkTmPreflight(mon, PartyMenu._item, PartyMenu._session)
+         if status == "knows" or status == "incompatible" or status == "invalid" then
+           se("SE_SELECT") -- pokefirered/src/party_menu.c:5001
+           PartyMenu.showMessage(preflightMsg, function()
+@@ -2359,6 +2400,12 @@ function PartyMenu.handleInput(input)
+           end
+         end
+ 
++        local slot = PartyMenu.cursor
++        local offerLearnedMoves
++        if not nativeEnigma and Runtime.wantsHook("party.rare_candy_moves") then
++          offerLearnedMoves = Runtime.call("party.rare_candy_moves", function() end,
++            PartyMenu._session, PartyMenu._party, slot)
++        end
+         Bag.remove(PartyMenu._bag, PartyMenu._item, 1)
+         require("src.core.game3.quest_log_recorder").event(PartyMenu._session,
+           "UsedItemOnMonAtThisLocation",{ItemsData.displayName(PartyMenu._item),Pokemon.displayMonName(mon)})
+@@ -2377,7 +2424,13 @@ function PartyMenu.handleInput(input)
+         local monName = Pokemon.displayMonName(mon)
+         -- pokefirered/src/party_menu.c:5059
+         local lvlMsg = RomText.plain("gText_PkmnElevatedToLvVar2", { stringVars = { monName, tostring(mon.level) } })
+-        local slot = PartyMenu.cursor
++        local function resume_item_use()
++          if Bag.has(PartyMenu._bag, PartyMenu._item, 1) then
++            PartyMenu.mode = "use"
++          else
++            PartyMenu.close()
++          end
++        end
+ 
+         local function check_evolution()
+           local toSpecies, blocked = level_evolution_target(mon, PartyMenu._session)
+@@ -2390,22 +2443,26 @@ function PartyMenu.handleInput(input)
+               bag = PartyMenu._bag,
+               canStop = true,
+               autoCancel = blocked,
++              skipMoveLearning = offerLearnedMoves ~= nil,
+               savedSong = Audio._mapSong,
+               onDone = function(result)
+                 PartyMenu.reloadSprites()
+-                PartyMenu.mode = "list"
++                if offerLearnedMoves and result == "evolved" then
++                  offerLearnedMoves(resume_item_use)
++                elseif offerLearnedMoves then
++                  resume_item_use()
++                else
++                  PartyMenu.mode = "list"
++                end
+               end,
+             })
+           else
+-            if Bag.has(PartyMenu._bag, PartyMenu._item, 1) then
+-              PartyMenu.mode = "use"
+-            else
+-              PartyMenu.close()
+-            end
++            resume_item_use()
+           end
+         end
+ 
+         local function after_level_up()
++          if offerLearnedMoves then return offerLearnedMoves(check_evolution) end
+           local spId = Pokemon.speciesOf(mon) or tonumber(mon.species or mon.speciesId)
+           local newMoves = Pokemon.movesLearnedAt(spId, mon.level)
+           if #newMoves > 0 then
+@@ -2750,8 +2807,8 @@ function PartyMenu.handleInput(input)
+     local fmNames = {}
+     local gfm = gameFieldMoves()
+     local fmIndex = fieldMoveIndex()
+-    if mon and not mon.isEgg and mon.moves then
+-      for _, m in ipairs(mon.moves) do
++    if mon and not mon.isEgg then
++      for _, m in ipairs(FieldMoves.movesFor(mon, PartyMenu._session)) do
+         local mId = FieldMoves.normalizeMoveId(m)
+         local label
+         if gfm then
+@@ -2859,7 +2916,7 @@ local function slot_description(slot, mon)
+   -- pokefirered/src/party_menu.c:881 DisplayPartyPokemonDataToTeachMove
+   if PartyMenu._tutor then
+     local MoveLearn = require("src.core.game3.move_learn")
+-    local status = MoveLearn.canMonLearnTutorMove(mon, PartyMenu._tutor)
++    local status = tutor_status(mon, PartyMenu._tutor)
+     if status == MoveLearn.ALREADY_KNOWS_MOVE then return desc_text("LEARNED") end
+     if status == MoveLearn.CAN_LEARN_MOVE then return desc_text("ABLE_2") end
+     return desc_text("NOT_ABLE_2")
+@@ -2871,10 +2928,9 @@ local function slot_description(slot, mon)
+   if ItemsData.isTm(item) then
+     -- pokefirered/src/party_menu.c:4760 CanMonLearnTMTutor
+     if Pokemon.isEgg(mon) then return desc_text("NOT_ABLE_2") end
+-    local moveId = Pokemon.moveFromTmItem(item)
+-    local species = tonumber(mon.species or mon.speciesId)
+-    if not moveId or not Pokemon.canLearnTmItem(species, item) then return desc_text("NOT_ABLE_2") end
+-    if Pokemon.knowsMove(mon, moveId) then return desc_text("LEARNED") end
++    local status = ItemUse.checkTmPreflight(mon, item, PartyMenu._session)
++    if status == "knows" then return desc_text("LEARNED") end
++    if status ~= "ok" then return desc_text("NOT_ABLE_2") end
+     return desc_text("ABLE_2")
+   end
+   if not is_evolution_stone(item) then return nil end
+diff --git a/src/ui/game3/pokedex.lua b/src/ui/game3/pokedex.lua
+index 182e974e1cb743f6bdef435ada5525b40a34f86c..5da32421e63f62cd57a77647d9548df054f2aa8d 100644
+--- a/src/ui/game3/pokedex.lua
++++ b/src/ui/game3/pokedex.lua
+@@ -231,6 +231,7 @@ end
+ 
+ function Pokedex.showRegistration(speciesId, opts)
+   opts = opts or {}
++  Pokedex._registrationGuard = opts.confirmDelay and {left=opts.confirmDelay, armed=false} or nil
+   Pokedex.open = true
+   Pokedex._regSpecies = tonumber(speciesId) or 1
+   Pokedex._unitTexts = nil
+@@ -286,6 +287,8 @@ end
+ 
+ function Pokedex.update(_dt)
+   PokedexChrome._animTimer = (PokedexChrome._animTimer or 0) + 0.05
++  local guard=Pokedex._registrationGuard
++  if guard then guard.left=math.max(0,guard.left-(_dt or 1/60)) end
+ end
+ 
+ function Pokedex.close()
+@@ -568,10 +571,40 @@ local function handle_ordered_list_input(input)
+   end
+ end
+ 
++-- A field habitat provider may supply exact map names alongside the native region markers.
++local lastHabitat, habitatPages, habitatPage
++local function areaPages(sp)
++  local report = PokedexData.habitatProvider and PokedexData.habitatProvider(sp)
++  if not report then return end
++  if report == lastHabitat then return habitatPages end
++  lastHabitat, habitatPages, habitatPage = report, {}, 1
++  for _, key in ipairs(report.areas) do
++    if PokedexData.getAreaMapKey(key) == "kanto" and PokedexData.getAreaMarker(key) then
++      habitatPages[1] = {overview=true}
++      break
++    end
++  end
++  local page
++  for _, location in ipairs(report.locations) do
++    local lines = {}
++    for line in FrlgFont.wrap(location.name, 90, {small=true}):gmatch("[^\n]+") do
++      lines[#lines+1] = line
++    end
++    if not page or page.height + #lines*10 > 72 then
++      page = {rows={},height=0}
++      habitatPages[#habitatPages+1] = page
++    end
++    page.rows[#page.rows+1] = {lines=lines,y=page.height}
++    page.height = page.height + #lines*10 + 3
++  end
++  return habitatPages
++end
++
+ local function handle_data_input(input)
+   if input:wasPressed("a") then
+     if Pokedex.dataPage == 1 then
+       Pokedex.dataPage = 2
++      habitatPage = 1
+       se("SE_SELECT")
+     else
+       -- On page 2, A is CANCEL (returns to list/grid)
+@@ -590,6 +623,12 @@ local function handle_data_input(input)
+       Pokedex.screen = Pokedex.subScreenPrev
+       se("SE_SELECT")
+     end
++  elseif Pokedex.dataPage == 2 and (input:wasPressed("left") or input:wasPressed("right")) then
++    local pages = areaPages(Pokedex.selectedSpecies)
++    if pages and #pages > 1 then
++      habitatPage = (habitatPage - 1 + (input:wasPressed("left") and -1 or 1)) % #pages + 1
++      se("SE_SELECT")
++    end
+   elseif input:wasPressed("up") then
+     local newIdx, newSp = find_adjacent_seen(Pokedex.currentOrder, Pokedex.listCursor, -1)
+     if newIdx ~= Pokedex.listCursor then
+@@ -618,6 +657,14 @@ end
+ 
+ -- pokefirered/src/pokedex_screen.c:3427
+ local function handle_registration_input(input)
++  local guard=Pokedex._registrationGuard
++  if guard then
++    if guard.left>0 then return end
++    if not guard.armed then
++      if not input:isDown('a') and not input:isDown('b')then guard.armed=true end
++      return
++    end
++  end
+   if input:wasPressed("a") or input:wasPressed("b") then
+     Pokedex.close()
+   end
+@@ -1026,38 +1073,51 @@ local function draw_data_screen()
+ 
+     -- 5. Right: AREA Title & Region Map
+     -- pokefirered/src/pokedex_screen.c:658
+-    local areaW = FrlgFont.measure(RomText.plain("gText_Area"), { small = true })
+-    FrlgFont.draw(RomText.plain("gText_Area"), 136 + math.floor((96 - areaW) / 2), 52, { small = true, colors = upperColors })
+-
+-    -- pokefirered/src/pokedex_screen.c:678
+-    local mapX, mapY = 136, 64
+-    PokedexChrome.drawMap("kanto", mapX, mapY)
+-
+-    -- pokefirered/src/pokedex_screen.c:3129
+-    local drawn = 0
+-    for _, aKey in ipairs(PokedexData.getWildAreasForSpecies(sp)) do
+-      if PokedexData.getAreaMapKey(aKey) == "kanto" then
+-        local m = PokedexData.getAreaMarker(aKey)
+-        if m then
+-          PokedexChrome.drawAreaMarker(m.shape, mapX + (m.x - 32), mapY + m.y)
+-          drawn = drawn + 1
++    local pages = areaPages(sp)
++    local page = pages and pages[habitatPage]
++    local title = RomText.plain("gText_Area")
++    if pages and #pages > 1 then
++      title = ("< %s %d/%d >"):format(title, habitatPage, #pages)
++    end
++    local areaW = FrlgFont.measure(title, {small=true})
++    FrlgFont.draw(title, 136 + math.floor((96-areaW)/2), 52, {small=true,colors=upperColors})
++    if page and page.rows then
++      for _, row in ipairs(page.rows) do
++        for i, line in ipairs(row.lines) do
++          FrlgFont.draw(line, 138, 64 + row.y + (i-1)*10, {small=true,colors=upperColors})
++        end
++      end
++    else
++      -- pokefirered/src/pokedex_screen.c:678
++      local mapX, mapY = 136, 64
++      PokedexChrome.drawMap("kanto", mapX, mapY)
++
++      -- pokefirered/src/pokedex_screen.c:3129
++      local drawn = 0
++      for _, aKey in ipairs(PokedexData.getWildAreasForSpecies(sp)) do
++        if PokedexData.getAreaMapKey(aKey) == "kanto" then
++          local m = PokedexData.getAreaMarker(aKey)
++          if m then
++            PokedexChrome.drawAreaMarker(m.shape, mapX + (m.x - 32), mapY + m.y)
++            drawn = drawn + 1
++          end
+         end
+       end
+-    end
+ 
+-    -- pokefirered/src/pokedex_screen.c:3130
+-    if drawn == 0 then
+-      -- Area Unknown Wide Ellipse
+-      local ellipseImg = PokedexChrome.getImage("blit_wide_ellipse")
+-      if ellipseImg then
+-        love.graphics.setColor(1, 1, 1, 1)
+-        love.graphics.draw(ellipseImg, mapX + 4, mapY + 28)
++      -- pokefirered/src/pokedex_screen.c:3130
++      if drawn == 0 then
++        -- Area Unknown Wide Ellipse
++        local ellipseImg = PokedexChrome.getImage("blit_wide_ellipse")
++        if ellipseImg then
++          love.graphics.setColor(1, 1, 1, 1)
++          love.graphics.draw(ellipseImg, mapX + 4, mapY + 28)
++        end
++        local unkW = FrlgFont.measure(RomText.plain("gText_AreaUnknown"), { small = true })
++        FrlgFont.draw(RomText.plain("gText_AreaUnknown"), mapX + math.floor((96 - unkW) / 2), mapY + 29, {
++          small = true,
++          colors = upperColors,
++        })
+       end
+-      local unkW = FrlgFont.measure(RomText.plain("gText_AreaUnknown"), { small = true })
+-      FrlgFont.draw(RomText.plain("gText_AreaUnknown"), mapX + math.floor((96 - unkW) / 2), mapY + 29, {
+-        small = true,
+-        colors = upperColors,
+-      })
+     end
+ 
+     -- 6. Bottom Bar Controls on Page 2
+diff --git a/src/ui/game3/quest_log.lua b/src/ui/game3/quest_log.lua
+index 55f26ac467455f597deff987a543c57e821a7c7e..c20c25297119efe97cbe7c1a52a3ebd35d1eadff 100644
+--- a/src/ui/game3/quest_log.lua
++++ b/src/ui/game3/quest_log.lua
+@@ -52,7 +52,7 @@ local function tiles(scene,frame,over)
+     end
+   end
+ end
+-function UI.draw(playback,session)
++function UI.draw(playback,session,game)
+   love.graphics.clear(0,0,0,1)
+   local scene=playback:current();local frame=playback:frame()
+   if not scene or not frame then return end
+@@ -69,9 +69,13 @@ function UI.draw(playback,session)
+   local actors=frame.actors
+   table.sort(actors,actorOrder)
+   local Ow=owSprites()
++  local npcDrawer = game and game.fieldObjectDrawers and require("src.core.game3.field_view").npcDrawer
+   local cx=math.floor(frame.x+8-120);local cy=math.floor(frame.y+8-80)
+   for _,a in ipairs(actors) do
+-    if a.graphicsId then Ow.draw(a.graphicsId,a.x,a.y,cx,cy,a.facing,a.walkPhase,a.stepFlip,{frame=a.frame,bow=a.bow,fieldMove=a.fieldMove}) end
++    local draw = npcDrawer and a.id~=255 and npcDrawer(game,scene.map,a.id,a.graphicsId)
++    if (not draw or draw(a,cx,cy,session)==false) and a.graphicsId then
++      Ow.draw(a.graphicsId,a.x,a.y,cx,cy,a.facing,a.walkPhase,a.stepFlip,{frame=a.frame,bow=a.bow,fieldMove=a.fieldMove})
++    end
+   end
+   tiles(scene,frame,true)
+   love.graphics.setShader()
+diff --git a/src/ui/game3/start_menu.lua b/src/ui/game3/start_menu.lua
+index a758781458debe1532b5438a0e77a373e7234a10..8d8f1ceef17b4b3eb6cd9dc3ec806692f9955bcf 100644
+--- a/src/ui/game3/start_menu.lua
++++ b/src/ui/game3/start_menu.lua
+@@ -231,13 +231,17 @@ function StartMenu.clampScroll(delta, prevCursor)
+   end
+ end
+ 
+-function StartMenu.saveOffered(session, game)
++function StartMenu.entryOffered(session, game, id)
+   for _, entry in ipairs(build_entries(session, game)) do
+-    if entry.id == "save" then return true end
++    if entry.id == id then return true end
+   end
+   return false
+ end
+ 
++function StartMenu.saveOffered(session, game)
++  return StartMenu.entryOffered(session, game, "save")
++end
++
+ function StartMenu.show(opts)
+   opts = opts or {}
+   StartMenu.open = true
+diff --git a/src/ui/game3/stat_growth.lua b/src/ui/game3/stat_growth.lua
+index de8eced962bf66997dd64987ba79e35ce4512286..d1d954452ecb1d42042a9bb26641e160ac8eed7e 100644
+--- a/src/ui/game3/stat_growth.lua
++++ b/src/ui/game3/stat_growth.lua
+@@ -63,18 +63,20 @@ function StatGrowth.close(opts)
+   if wasOpen and cb and not (opts and opts.silent) then cb() end
+ end
+ 
++function StatGrowth.advance()
++  if not StatGrowth._open then return false end
++  play_select_se()
++  if StatGrowth._page == 1 then
++    StatGrowth._page = 2
++  else
++    StatGrowth.close()
++  end
++  return true
++end
++
+ function StatGrowth.handleInput(input)
+-  if not StatGrowth._open or not input then return false end
+-  if input:wasPressed("a") or input:wasPressed("b") or input:wasPressed("start") then
+-    if StatGrowth._page == 1 then
+-      play_select_se()
+-      StatGrowth._page = 2
+-      return true
+-    else
+-      play_select_se()
+-      StatGrowth.close()
+-      return true
+-    end
++  if StatGrowth._open and input and (input:wasPressed("a") or input:wasPressed("b") or input:wasPressed("start")) then
++    return StatGrowth.advance()
+   end
+   return false
+ end
+diff --git a/src/ui/game3/summary_menu.lua b/src/ui/game3/summary_menu.lua
+index cd75f0035fa68d3731a37f41e48d1c07225df232..e5a54cc2df1612cbd5b041263c0b7147e76ab644 100644
+--- a/src/ui/game3/summary_menu.lua
++++ b/src/ui/game3/summary_menu.lua
+@@ -18,6 +18,7 @@ local RomText = require("src.core.game3.rom_text")
+ local ItemsData = require("src.core.game3.items_data")
+ local Screens = require("src.ui.game3.screens")
+ local LevelDisplay = require("src.ui.LevelDisplay")
++local ModRuntime = require("src.mods.Runtime")
+ 
+ local SummaryMenu = { isMenu = true }
+ 
+@@ -91,6 +92,16 @@ local function party_count()
+   return #(SummaryMenu._party or {})
+ end
+ 
++-- A field mod can supply the contents and controls of the Moves tab for
++-- this individual. The summary still owns the portrait, tabs and transitions.
++local function refresh_move_page()
++  SummaryMenu._movePage = nil
++  local session, mon = SummaryMenu._playerState, current_mon()
++  if SummaryMenu._fieldMoves and session and mon and not Pokemon.isEgg(mon) and ModRuntime.wantsHook("ui.summary.moves") then
++    SummaryMenu._movePage = ModRuntime.call("ui.summary.moves", function() end, session, mon, SummaryMenu._fieldMoves)
++  end
++end
++
+ -- pokefirered/src/pokemon_summary_screen.c:5180
+ local function play_mon_cry()
+   local mon = current_mon()
+@@ -207,6 +218,10 @@ function SummaryMenu.openMenu(party, startIndex, opts)
+   local session = opts.playerState or opts.session
+     or (package.loaded["src.core.game3.runtime"] and package.loaded["src.core.game3.runtime"].getSession and package.loaded["src.core.game3.runtime"].getSession())
+   SummaryMenu._playerState = session
++  SummaryMenu._fieldMoves = opts.fieldMoves
++  if not opts.fieldMoves and opts.fieldParty and session and (opts.fieldBattle or session.party == party) then
++    SummaryMenu._fieldMoves = "edit"
++  end
+   SummaryMenu._context = opts.context or "party"
+   SummaryMenu._onClose = opts.onClose
+   SummaryMenu._mode = opts.mode -- "select_move" | "party" | nil
+@@ -233,6 +248,7 @@ function SummaryMenu.openMenu(party, startIndex, opts)
+   end
+ 
+   SummaryChrome.install(opts.cache)
++  refresh_move_page()
+   SummaryMenu.resetPicBounce()
+   Stack.push("summary", SummaryMenu, { hideBelow = true, fullscreen = true })
+   -- pokefirered/src/pokemon_summary_screen.c:1111
+@@ -242,6 +258,7 @@ end
+ function SummaryMenu.close()
+   if SummaryMenu._nativeDelegate then return SummaryMenu._nativeDelegate.close() end
+   SummaryMenu.open = false
++  SummaryMenu._fieldMoves, SummaryMenu._movePage = nil, nil
+   SummaryMenu._slide.active = false
+   SummaryMenu._swapSlot = nil
+   SummaryMenu._mode = nil
+@@ -260,7 +277,7 @@ function SummaryMenu.close()
+   end
+ end
+ 
+-local function change_mon(delta)
++function SummaryMenu.changeMon(delta)
+   local n = party_count()
+   if n <= 1 then return end
+   local nextCursor = ((SummaryMenu._cursor - 1 + delta) % n) + 1
+@@ -273,6 +290,7 @@ local function change_mon(delta)
+   elseif SummaryMenu._page == PAGE_EGG then
+     SummaryMenu._page = PAGE_INFO
+   end
++  refresh_move_page()
+   SummaryMenu.resetPicBounce()
+   -- pokefirered/src/pokemon_summary_screen.c:5153
+   play_mon_cry()
+@@ -536,9 +554,9 @@ function SummaryMenu.handleInput(input)
+   -- Egg page navigation
+   if SummaryMenu._page == PAGE_EGG then
+     if input:wasPressed("up") then
+-      change_mon(-1)
++      SummaryMenu.changeMon(-1)
+     elseif input:wasPressed("down") then
+-      change_mon(1)
++      SummaryMenu.changeMon(1)
+     elseif input:wasPressed("b") or input:wasPressed("a") or input:wasPressed("start") then
+       SummaryMenu.close()
+     end
+@@ -591,6 +609,8 @@ function SummaryMenu.handleInput(input)
+   end
+ 
+   -- pokefirered/src/pokemon_summary_screen.c:1126
++  if SummaryMenu._page == PAGE_MOVES and SummaryMenu._movePage
++      and SummaryMenu._movePage.handleInput(input) then return end
+   if page_flip_input(input, 1) then
+     if SummaryMenu._page < PAGE_MOVES then
+       pcall(function() require("src.core.game3.audio").playSe(5) end)
+@@ -602,9 +622,9 @@ function SummaryMenu.handleInput(input)
+       start_slide("page", SummaryMenu._page - 1, -1)
+     end
+   elseif input:wasPressed("up") then
+-    change_mon(-1)
++    SummaryMenu.changeMon(-1)
+   elseif input:wasPressed("down") then
+-    change_mon(1)
++    SummaryMenu.changeMon(1)
+   elseif input:wasPressed("a") then
+     -- pokefirered/src/pokemon_summary_screen.c:1178
+     if SummaryMenu._page == PAGE_INFO then
+@@ -929,10 +949,11 @@ local function draw_page_skills(mon)
+   end
+   ability = ability or "—"
+   local ax, ay = cxy("abilityName", 74, 129)
++  local passive = Pokemon.customPassive(mon)
+   local abilityText = tostring(ability)
+   if not abilityNameTranslated then abilityText = Strings(abilityText) end
+-  draw_text(abilityText, ax, ay, 80, "NORMAL")
+-  local desc = SummaryData.abilityDescription(abilityId, tostring(ability))
++  draw_text(passive and passive.name or abilityText, ax, ay, passive and 150 or 80, "NORMAL")
++  local desc = passive and passive.description or SummaryData.abilityDescription(abilityId, tostring(ability))
+   local ad = coords().abilityDesc or { x = 10, y = 143, w = 232 }
+   draw_text(desc, ad.x or 10, ad.y or 143, ad.w or 232, "NORMAL")
+ end
+@@ -1114,6 +1135,7 @@ local function summary_in_battle()
+ end
+ 
+ local function get_controls_str(page, isEgg)
++  if page == PAGE_MOVES and SummaryMenu._movePage then return SummaryMenu._movePage.controls() end
+   if SummaryMenu._mode == "select_move" then
+     -- src/pokemon_summary_screen.c:2954
+     if summary_in_battle() then
+@@ -1190,7 +1212,7 @@ local function draw_page_text(mon, page)
+   elseif page == PAGE_SKILLS then
+     draw_page_skills(mon)
+   elseif page == PAGE_MOVES then
+-    draw_page_moves(mon, false)
++    if SummaryMenu._movePage then SummaryMenu._movePage.draw() else draw_page_moves(mon, false) end
+   elseif page == PAGE_MOVES_INFO then
+     draw_page_moves(mon, true)
+   end
+diff --git a/src/ui/game3/tm_case.lua b/src/ui/game3/tm_case.lua
+index 9b0cea987698ebc10d716cd1e14f752359107de9..6849c29e8972419e6c51e9beb2d5d001a0ec11c7 100644
+--- a/src/ui/game3/tm_case.lua
++++ b/src/ui/game3/tm_case.lua
+@@ -8,6 +8,7 @@
+ -- - Disc Sprite: centered at (41, 46) -> top-left at (25, 30)
+ -- - WIN_USE_GIVE_EXIT: (22, 13, 7, 6) -> (176, 104, 56, 48)
+ 
++local Runtime = require("src.mods.Runtime")
+ local Stack = require("src.ui.game3.stack")
+ local Window = require("src.ui.game3.window")
+ local FrlgFont = require("src.ui.game3.frlg_font")
+@@ -279,6 +280,60 @@ local function drawTmLabel(itemId, x, y)
+ end
+ TmCase.labelIr = labelIr
+ 
++local function drawMoveInfo(sel)
++  local moveId = sel and Pokemon.moveFromTmItem(sel.id)
++  if Runtime.wantsHook("ui.tm_field_stats") then
++    local rows = Runtime.call("ui.tm_field_stats", function() end, moveId)
++    if rows then
++      if moveId then
++        local move = Pokemon.battleMove(moveId)
++        if move then SummaryChrome.drawTypeBadge(move.type, 8, 104) end
++      end
++      for i, row in ipairs(rows) do
++        local y = 104 + 12 * i
++        local opts = {small = true, colors = FrlgFont.COLOR.NORMAL}
++        FrlgFont.draw(row[1], 8, y, opts)
++        FrlgFont.draw(row[2], 80 - FrlgFont.measure(row[2], opts), y, opts)
++      end
++      return
++    end
++  end
++  -- 4. Left Pane: Move Details (WIN_MOVE_INFO_LABELS & WIN_MOVE_INFO: y=104..152)
++  -- src/tm_case.c:1531 DrawMoveInfoLabels
++  local infoImg = assert(SummaryChrome.menuInfoImage(), "menu_info")
++  love.graphics.setColor(1, 1, 1, 1)
++  for i, r in ipairs(INFO_LABEL_RECTS) do
++    INFO_LABEL_QUADS[i] = INFO_LABEL_QUADS[i] or love.graphics.newQuad(r[1], r[2], 40, 12, 128, 128)
++    love.graphics.draw(infoImg, INFO_LABEL_QUADS[i], 8, 104 + (i - 1) * 12)
++  end
++
++  if sel then
++    local moveRow = Pokemon.battleMove(moveId) or {}
++    local moveType = tonumber(moveRow.type) or 0
++    local power = tonumber(moveRow.power) or 0
++    local accuracy = tonumber(moveRow.accuracy) or 0
++    local pp = tonumber(moveRow.pp) or 0
++
++    -- Type Badge (32x12 at x=44, y=104)
++    SummaryChrome.drawTypeBadge(moveType, 44, 104)
++
++    -- Values (x=52..68, right-aligned)
++    local powStr = power >= 2 and string.format("%3d", power) or "---"
++    local accStr = accuracy > 0 and string.format("%3d", accuracy) or "---"
++    local ppStr = pp > 0 and string.format("%3d", pp) or "---"
++
++    FrlgFont.draw(powStr, 56, 116, { colors = FrlgFont.COLOR.NORMAL })
++    FrlgFont.draw(accStr, 56, 128, { colors = FrlgFont.COLOR.NORMAL })
++    FrlgFont.draw(ppStr, 56, 140, { colors = FrlgFont.COLOR.NORMAL })
++  else
++    -- Cancel / Empty selected
++    FrlgFont.draw("---", 56, 104, { colors = FrlgFont.COLOR.NORMAL })
++    FrlgFont.draw("---", 56, 116, { colors = FrlgFont.COLOR.NORMAL })
++    FrlgFont.draw("---", 56, 128, { colors = FrlgFont.COLOR.NORMAL })
++    FrlgFont.draw("---", 56, 140, { colors = FrlgFont.COLOR.NORMAL })
++  end
++end
++
+ function TmCase.draw()
+   if not TmCase.open then return end
+   local rows = clamp_cursor()
+@@ -333,41 +388,7 @@ function TmCase.draw()
+   FrlgFont.draw(title, tx, 9, { colors = FrlgFont.COLOR.LIGHT })
+ 
+ 
+-  -- 4. Left Pane: Move Details (WIN_MOVE_INFO_LABELS & WIN_MOVE_INFO: y=104..152)
+-  -- src/tm_case.c:1531 DrawMoveInfoLabels
+-  local infoImg = assert(SummaryChrome.menuInfoImage(), "menu_info")
+-  love.graphics.setColor(1, 1, 1, 1)
+-  for i, r in ipairs(INFO_LABEL_RECTS) do
+-    INFO_LABEL_QUADS[i] = INFO_LABEL_QUADS[i] or love.graphics.newQuad(r[1], r[2], 40, 12, 128, 128)
+-    love.graphics.draw(infoImg, INFO_LABEL_QUADS[i], 8, 104 + (i - 1) * 12)
+-  end
+-
+-  if sel then
+-    local moveId = Pokemon.moveFromTmItem(sel.id)
+-    local moveRow = Pokemon.battleMove(moveId) or {}
+-    local moveType = tonumber(moveRow.type) or 0
+-    local power = tonumber(moveRow.power) or 0
+-    local accuracy = tonumber(moveRow.accuracy) or 0
+-    local pp = tonumber(moveRow.pp) or 0
+-
+-    -- Type Badge (32x12 at x=44, y=104)
+-    SummaryChrome.drawTypeBadge(moveType, 44, 104)
+-
+-    -- Values (x=52..68, right-aligned)
+-    local powStr = power >= 2 and string.format("%3d", power) or "---"
+-    local accStr = accuracy > 0 and string.format("%3d", accuracy) or "---"
+-    local ppStr = pp > 0 and string.format("%3d", pp) or "---"
+-
+-    FrlgFont.draw(powStr, 56, 116, { colors = FrlgFont.COLOR.NORMAL })
+-    FrlgFont.draw(accStr, 56, 128, { colors = FrlgFont.COLOR.NORMAL })
+-    FrlgFont.draw(ppStr, 56, 140, { colors = FrlgFont.COLOR.NORMAL })
+-  else
+-    -- Cancel / Empty selected
+-    FrlgFont.draw("---", 56, 104, { colors = FrlgFont.COLOR.NORMAL })
+-    FrlgFont.draw("---", 56, 116, { colors = FrlgFont.COLOR.NORMAL })
+-    FrlgFont.draw("---", 56, 128, { colors = FrlgFont.COLOR.NORMAL })
+-    FrlgFont.draw("---", 56, 140, { colors = FrlgFont.COLOR.NORMAL })
+-  end
++  drawMoveInfo(sel)
+ 
+   -- 5. Right Pane: List Menu (WIN_LIST: 10, 1, 19, 10 -> x=80, y=8, 5 visible rows)
+   -- src/tm_case.c:773 CreateListScrollArrows
+diff --git a/src/world/game3/Follower.lua b/src/world/game3/Follower.lua
+index 4a411d57ab627914a0cfce004985c1cc3e107706..867930a4cf168d368b062197f1600f825f436561 100644
+--- a/src/world/game3/Follower.lua
++++ b/src/world/game3/Follower.lua
+@@ -20,6 +20,27 @@ function Follower.reset()
+   npc, lastMap, trailX, trailY = nil, nil, nil, nil
+ end
+ 
++-- Connections change map-local coordinates without changing world position.
++-- Carry every part of an in-flight step, including its pending trail goal.
++function Follower.rebase(dx, dy, mapId)
++  if not npc then return end
++  for _,field in ipairs({"cellX", "targetX", "goalX"}) do
++    if npc[field] ~= nil then npc[field] = npc[field] + dx end
++  end
++  for _,field in ipairs({"cellY", "targetY", "goalY"}) do
++    if npc[field] ~= nil then npc[field] = npc[field] + dy end
++  end
++  for _,field in ipairs({"px", "fromX"}) do
++    if npc[field] ~= nil then npc[field] = npc[field] + dx * 16 end
++  end
++  for _,field in ipairs({"py", "fromY"}) do
++    if npc[field] ~= nil then npc[field] = npc[field] + dy * 16 end
++  end
++  if trailX ~= nil then trailX = trailX + dx end
++  if trailY ~= nil then trailY = trailY + dy end
++  lastMap = mapId
++end
++
+ function Follower.current() return npc end
+ function Follower.talk() return false end
+ function Follower.starterInParty() return nil end
+@@ -39,14 +60,23 @@ function Follower.update(game)
+     return
+   end
+   local teleported = trailX and (math.abs(player.cellX - trailX) + math.abs(player.cellY - trailY) > 6)
+-  if not npc or lastMap ~= session.map or teleported then
+-    npc = { cellX = player.cellX, cellY = player.cellY, px = player.px, py = player.py,
++  local spawning = not npc or lastMap ~= session.map or teleported
++  -- Optional scene choreography. Nil retains the ordinary breadcrumb trail.
++  local placement = ModRuntime.call("world.follower.place", function() end, game, world, npc, spawning)
++  if placement == false then Follower.reset(); return end
++  if type(placement) ~= "table" or type(placement.x) ~= "number" or type(placement.y) ~= "number" then placement = nil end
++  if spawning then
++    local x,y = placement and placement.x or player.cellX, placement and placement.y or player.cellY
++    npc = { cellX = x, cellY = y, px = placement and x * 16 or player.px, py = placement and y * 16 or player.py,
+       facing = player.facing, passable = true, pikachuFollower = true, moving = false }
+     lastMap, trailX, trailY = session.map, player.cellX, player.cellY
+   end
+   local tx = player.moving and player.targetX or player.cellX
+   local ty = player.moving and player.targetY or player.cellY
+-  if tx ~= trailX or ty ~= trailY then
++  if placement then
++    npc.goalX, npc.goalY = placement.x, placement.y
++    trailX, trailY = tx, ty
++  elseif tx ~= trailX or ty ~= trailY then
+     npc.goalX, npc.goalY = trailX, trailY
+     trailX, trailY = tx, ty
+   end
+diff --git a/tests/engine/game3_follower_connections.lua b/tests/engine/game3_follower_connections.lua
+new file mode 100644
+index 0000000000000000000000000000000000000000..9196b5f31aadf7d2317898431e5170adb4c78596
+--- /dev/null
++++ b/tests/engine/game3_follower_connections.lua
+@@ -0,0 +1,26 @@
++package.path='./?.lua;./?/init.lua;'..package.path
++local T=require('tests.modkit')
++local player={cellX=7,cellY=9,px=112,py=144,facing='right',stepFrames=8}
++local session={map='source'}
++package.loaded['src.core.game3.player']=player
++package.loaded['src.core.game3.field']={running=true,getSession=function()return session end}
++local F=require('src.world.game3.Follower');F.setShouldSpawn(function()return true end)
++for _,delta in ipairs({{12,-40},{-12,40},{-24,5},{24,-5}})do
++ F.reset();session.map='source';player.cellX,player.cellY,player.px,player.py=7,9,112,144;player.moving=false
++ F.update({});local n=F.current();local sprite={};n.sprite=sprite
++ n.cellX,n.cellY,n.px,n.py=6,9,103,144;n.fromX,n.fromY=96,144
++ n.targetX,n.targetY,n.goalX,n.goalY=7,9,8,9;n.progress,n.stepFrames,n.moving=3,8,true
++ local dx,dy=unpack(delta);F.rebase(dx,dy,'dest')
++ T.eq(F.current(),n,'same actor across seam');T.eq(n.sprite,sprite,'same renderer')
++ T.eq(n.px,103+dx*16,'fractional pixel position translated');T.eq(n.py,144+dy*16,'pixel y translated')
++ T.eq(n.fromX,96+dx*16,'step origin translated');T.eq(n.targetX,7+dx,'target translated');T.eq(n.goalX,8+dx,'pending goal translated')
++ T.eq(n.progress,3,'animation progress preserved');T.check(n.moving,'step preserved')
++ session.map='dest';player.cellX,player.cellY,player.px,player.py=7+dx,9+dy,(7+dx)*16,(9+dy)*16
++ F.update({});T.eq(F.current(),n,'updated map does not respawn');T.eq(n.progress,4,'step continues at normal cadence')
++ T.eq(n.px,104+dx*16,'no overlap/snap after crossing');T.eq(n.goalX,8+dx,'rebased trail does not overwrite queued goal')
++ F.rebase(-dx,-dy,'source');T.eq(n.px,104,'round trip world position')
++ session.map='warp';player.cellX,player.cellY,player.px,player.py=2,3,32,48;F.update({})
++ T.check(F.current()~=n,'real warp still resets trail');T.eq(F.current().px,32,'warp uses destination')
++end
++F.reset();F.rebase(10,-20,'empty');T.eq(F.current(),nil,'no phantom follower on connection')
++T.finish('game3_follower_connections')

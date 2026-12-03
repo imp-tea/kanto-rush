@@ -1,0 +1,273 @@
+-- Early chapter fixtures and owner overrides for scripted encounters.
+-- Scripted rivals are coordinate events,
+-- so their object identity cannot be inferred through trainer sight data.
+local E={}
+-- Gym leaders and Giovanni stay at their posts. League opponents stage
+-- in the open part of their room, and story rivals retreat alongside Red.
+E.stationaryBossClasses={[83]=true,[84]=true}
+function E.holdsPosition(trainerClass)return E.stationaryBossClasses[tonumber(trainerClass)]==true end
+E.wild={
+ FR_ROUTE_1={[16]=true,[19]=true},
+ FR_ROUTE_2={[10]=true,[13]=true,[16]=true,[19]=true},
+ FR_ROUTE_22={[19]=true,[21]=true,[56]=true},
+ FR_VIRIDIAN_FOREST={[10]=true,[11]=true,[13]=true,[14]=true,[25]=true},
+}
+E.trainers={
+ FR_OAKS_LAB={[326]=8,[327]=8,[328]=8},
+ FR_ROUTE_22={[329]=1,[330]=1,[331]=1},
+ FR_VIRIDIAN_FOREST={[102]=3,[103]=4,[104]=5,[531]=9,[532]=10},
+ FR_PEWTER_CITY_GYM={[142]=2,[414]=1},
+}
+
+-- Native FireRed IDs; see MISTY_ENCOUNTER_SCOPE.json for source parties/slots.
+E.wild.FR_ROUTE_3={[16]=true,[21]=true,[29]=true,[32]=true,[39]=true,[56]=true}
+E.trainers.FR_ROUTE_3={[89]=9,[90]=6,[105]=8,[106]=5,[107]=3,[116]=7,[117]=4,[118]=2}
+E.wild.FR_MT_MOON_1F={[35]=true,[41]=true,[46]=true,[74]=true}
+E.trainers.FR_MT_MOON_1F={[91]=6,[108]=5,[109]=2,[120]=4,[121]=1,[169]=3,[181]=7}
+E.wild.FR_MT_MOON_B1F={[46]=true}
+E.wild.FR_MT_MOON_B2F={[35]=true,[41]=true,[46]=true,[74]=true}
+E.trainers.FR_MT_MOON_B2F={[170]=3,[351]=5,[352]=7,[353]=6,[354]=4}
+E.wild.FR_ROUTE_4={[19]=true,[21]=true,[23]=true,[56]=true}
+E.trainers.FR_CERULEAN_CITY={[332]=8,[333]=8,[334]=8,[355]=2}
+E.wild.FR_ROUTE_24={[10]=true,[11]=true,[13]=true,[14]=true,[16]=true,[43]=true,[63]=true}
+E.trainers.FR_ROUTE_24={[92]=4,[110]=6,[122]=3,[123]=5,[143]=7,[144]=2,[356]=1}
+E.wild.FR_ROUTE_25={[10]=true,[11]=true,[13]=true,[14]=true,[16]=true,[43]=true,[63]=true}
+E.trainers.FR_ROUTE_25={[93]=2,[94]=4,[95]=8,[125]=9,[153]=5,[182]=1,[183]=6,[184]=3,[471]=7}
+E.trainers.FR_CERULEAN_CITY_GYM={[150]=2,[234]=1,[415]=3}
+
+-- Surge chapter land encounters. Species and levels are rolled by FireRed.
+E.wild.FR_ROUTE_5={[16]=true,[43]=true,[52]=true}
+E.wild.FR_ROUTE_6={[16]=true,[43]=true,[52]=true}
+E.wild.FR_ROUTE_11={[21]=true,[23]=true,[96]=true}
+E.wild.FR_DIGLETTS_CAVE_B1F={[50]=true,[51]=true}
+
+-- S.S. Anne rival variants 426–428 share Blue (local object 1).
+E.trainers.FR_ROUTE_11={[97]=1,[98]=3,[99]=8,[100]=4,[221]=7,[222]=10,[258]=2,[259]=5,[260]=9,[261]=6}
+E.trainers.FR_ROUTE_6={[111]=1,[112]=4,[145]=2,[146]=6,[151]=3,[152]=5}
+E.trainers.FR_SSANNE_1F_ROOM2={[96]=2,[126]=1}
+E.trainers.FR_SSANNE_1F_ROOM5={[422]=1}
+E.trainers.FR_SSANNE_1F_ROOM7={[421]=1}
+E.trainers.FR_SSANNE_2F_CORRIDOR={[426]=1,[427]=1,[428]=1}
+E.trainers.FR_SSANNE_2F_ROOM2={[223]=1,[482]=2}
+E.trainers.FR_SSANNE_2F_ROOM4={[127]=2,[483]=1}
+E.trainers.FR_SSANNE_B1F_ROOM1={[140]=2,[224]=1}
+E.trainers.FR_SSANNE_B1F_ROOM2={[138]=1}
+E.trainers.FR_SSANNE_B1F_ROOM3={[139]=1}
+E.trainers.FR_SSANNE_B1F_ROOM4={[136]=2,[137]=1}
+E.trainers.FR_SSANNE_DECK={[134]=4,[135]=1}
+E.trainers.FR_VERMILION_CITY_GYM={[141]=3,[220]=2,[416]=1,[423]=5}
+
+-- A shared native trainer record, with a distinct overworld owner for each roster slot.
+E.pairs={
+  FR_ROUTE_8={[484]={12,13}},  -- Clefairy, Jigglypuff
+  FR_ROUTE_16={[489]={9,8}},   -- Jed's Rapidash, Lea's Ninetales
+}
+-- Road through Rock Tunnel to the Rainbow Badge.
+E.trainers.FR_ROUTE_9={[114]=5,[115]=6,[148]=4,[149]=9,[154]=1,[155]=8,[185]=3,[186]=7,[465]=2}
+E.wild.FR_ROUTE_9={[19]=true,[21]=true,[23]=true}
+E.trainers.FR_ROUTE_10={[156]=6,[157]=1,[162]=5,[163]=3,[187]=2,[188]=4}
+E.wild.FR_ROUTE_10={[21]=true,[23]=true,[100]=true}
+E.trainers.FR_ROCK_TUNNEL_1F={[168]=7,[192]=6,[193]=5,[194]=4,[474]=1,[475]=2,[476]=3}
+E.wild.FR_ROCK_TUNNEL_1F={[41]=true,[56]=true,[66]=true,[74]=true,[95]=true}
+E.trainers.FR_ROCK_TUNNEL_B1F={[158]=3,[159]=7,[164]=1,[165]=6,[166]=8,[189]=2,[190]=4,[191]=5}
+E.wild.FR_ROCK_TUNNEL_B1F={[41]=true,[56]=true,[66]=true,[74]=true,[95]=true}
+E.trainers.FR_ROUTE_8={[128]=4,[129]=6,[130]=7,[131]=1,[171]=9,[172]=3,[173]=5,[262]=8,[264]=2,[535]=14,[536]=15}
+E.wild.FR_ROUTE_8={[16]=true,[23]=true,[52]=true,[58]=true}
+E.wild.FR_ROUTE_7={[16]=true,[43]=true,[52]=true,[58]=true}
+-- Grass on the Fly-house detour: Rattata, Raticate, Spearow and Doduo.
+E.wild.FR_ROUTE_16={[19]=true,[20]=true,[21]=true,[84]=true}
+E.trainers.FR_CELADON_CITY_GYM={[132]=1,[133]=6,[160]=3,[265]=2,[266]=4,[267]=5,[402]=8,[417]=7}
+
+-- Silph Scope quest. Object IDs refer to the native scripts on each floor.
+E.trainers.FR_CELADON_CITY_GAME_CORNER={[357]=11}
+E.trainers.FR_ROCKET_HIDEOUT_B1F={[358]=2,[359]=1,[360]=4,[361]=3,[362]=5}
+E.trainers.FR_ROCKET_HIDEOUT_B2F={[363]=1}
+E.trainers.FR_ROCKET_HIDEOUT_B3F={[364]=2,[365]=1}
+E.trainers.FR_ROCKET_HIDEOUT_B4F={[348]=1,[366]=6,[367]=5,[368]=3}
+E.trainers.FR_POKEMON_TOWER_2F={[429]=1,[430]=1,[431]=1}
+E.trainers.FR_POKEMON_TOWER_3F={[441]=1,[442]=2,[443]=3}
+E.trainers.FR_POKEMON_TOWER_4F={[444]=3,[445]=1,[446]=2}
+E.trainers.FR_POKEMON_TOWER_5F={[447]=2,[448]=1,[449]=3,[450]=4}
+E.trainers.FR_POKEMON_TOWER_6F={[451]=1,[452]=3,[453]=2}
+E.trainers.FR_POKEMON_TOWER_7F={[369]=2,[370]=3,[371]=4}
+for floor=3,7 do E.wild['FR_POKEMON_TOWER_'..floor..'F']={[92]=true,[93]=true,[104]=true} end
+
+-- Shares are percentage points of the existing native pool for that method.
+local function habitat(species,low,high,weight)
+  return {species=species,minLevel=low,maxLevel=high,weight=weight}
+end
+E.habitats={
+  FR_ROUTE_4           ={land={habitat(4,8,10,4)}},
+  FR_ROUTE_6           ={land={habitat(7,12,14,4)}},
+  FR_ROUTE_11          ={land={habitat(27,12,15,4)}},
+  FR_ROUTE_24          ={land={habitat(69,10,12,4)}},
+  FR_ROUTE_25          ={land={habitat(1,10,12,4)}},
+  FR_ROUTE_7           ={land={habitat(133,18,20,4)}}, -- Eevee
+  FR_ROUTE_8           ={land={habitat(37,16,18,4)}},  -- Vulpix
+  FR_POKEMON_MANSION_3F={land={habitat(38,32,36,2)}},  -- Ninetales
+  FR_ROUTE_13          ={land={habitat(70,24,27,2)}},  -- Weepinbell
+  FR_SAFARI_ZONE_EAST  ={land={habitat(127,23,28,4),habitat(71,28,32,2)}}, -- Pinsir, Victreebel
+  FR_ROUTE_23          ={land={habitat(28,38,42,2)}},  -- Sandslash
+  FR_MT_EMBER_EXTERIOR ={land={habitat(126,34,38,4)}}, -- Magmar
+  FR_FUCHSIA_CITY      ={rod1={habitat(79,15,20,4)}},  -- Slowpoke, Good Rod
+  FR_SEAFOAM_ISLANDS_B4F={water={habitat(80,37,40,2)}}, -- Slowbro
+  FR_VERMILION_CITY    ={rod1={habitat(120,15,20,4)}}, -- Staryu, Good Rod
+  FR_CINNABAR_ISLAND   ={rod2={habitat(121,30,35,2)}}, -- Starmie, Super Rod
+  FR_ROUTE_5           ={land={habitat(122,12,15,3)}}, -- Mr. Mime
+  FR_ROUTE_12          ={land={habitat(83,23,26,4)}},  -- Farfetch'd
+  FR_THREE_ISLAND_BERRY_FOREST={land={habitat(108,32,36,4)}}, -- Lickitung
+  FR_SEAFOAM_ISLANDS_B3F={land={habitat(124,30,34,3)}}, -- Jynx
+  FR_VICTORY_ROAD_1F   ={land={habitat(107,40,44,2)}}, -- Hitmonchan
+  FR_VICTORY_ROAD_2F   ={land={habitat(106,40,44,2)}}, -- Hitmonlee
+}
+-- Include authored habitat additions in the early chapter reference tables.
+for map,methods in pairs(E.habitats) do
+  if E.wild[map] then
+    for _,entries in pairs(methods) do
+      for _,entry in ipairs(entries) do E.wild[map][entry.species]=true end
+    end
+  end
+end
+
+local function addKantoHabitats(pool)
+  local methods=E.habitats[pool.map]
+  local entries=methods and methods[pool.method=="grass" and "land" or pool.method]
+  if not entries then return end
+  local slots,weights,present={},{},{}
+  local total,donor=0,1
+  for i,row in ipairs(pool.slots) do
+    slots[i],weights[i]=row,pool.weights[i] or 1
+    total=total+weights[i]
+    present[row.species or row[1]]=true
+    if weights[i]>weights[donor] then donor=i end
+  end
+  if total~=100 then return end
+  for _,entry in ipairs(entries) do
+    if not present[entry.species] and weights[donor]>entry.weight then
+      weights[donor]=weights[donor]-entry.weight
+      slots[#slots+1],weights[#weights+1]=entry,entry.weight
+      present[entry.species]=true
+    end
+  end
+  pool.slots,pool.weights=slots,weights
+end
+-- The two versions use identical level rolls in these slots. Indices for
+-- fishing are relative to the rod's five-slot window, as passed by the engine.
+local function pairing(original, guest, ...)
+  return {original=original, guest=guest, slots={...}}
+end
+local remoraid=pairing(211,223,2) -- Qwilfish, Super Rod
+local mantine=pairing(72,226,3)   -- Tentacool, Surf
+local sneasel=pairing(225,215,7)  -- Delibird, cave floor
+local sevii={
+  FR_FOUR_ISLAND={water=pairing(194,183,1,3,4,5)}, -- Wooper / Marill
+  FR_FOUR_ISLAND_ICEFALL_CAVE_ENTRANCE={water=pairing(194,183,4,5)},
+  FR_SIX_ISLAND_RUIN_VALLEY={land=pairing(194,183,4),water=pairing(194,183,1,2,3,4,5)},
+  FR_FOUR_ISLAND_ICEFALL_CAVE_1F={land=sneasel},
+  FR_FOUR_ISLAND_ICEFALL_CAVE_B1F={land=sneasel},
+  FR_FIVE_ISLAND_RESORT_GORGEOUS={rod2=remoraid},
+  FR_FIVE_ISLAND_WATER_LABYRINTH={rod2=remoraid},
+  FR_FIVE_ISLAND_MEADOW={rod2=remoraid},
+  FR_FIVE_ISLAND_MEMORIAL_PILLAR={rod2=remoraid},
+  FR_SIX_ISLAND_OUTCAST_ISLAND={rod2=remoraid},
+  FR_SIX_ISLAND_GREEN_PATH={rod2=remoraid},
+  FR_SIX_ISLAND_WATER_PATH={rod2=remoraid},
+  FR_SEVEN_ISLAND_TRAINER_TOWER={rod2=remoraid,water=mantine},
+  FR_SEVEN_ISLAND_TANOBY_RUINS={rod2=remoraid,water=mantine},
+}
+local outerCave=pairing(198,200,10,12) -- Murkrow / Misdreavus
+local innerCave=pairing(198,200,6,7,10,12)
+for room=1,14 do
+  sevii["FR_FIVE_ISLAND_LOST_CAVE_ROOM"..room]={land=room<=10 and outerCave or innerCave}
+end
+
+function E.addHabitats(pool)
+  addKantoHabitats(pool)
+  local methods=sevii[pool.map]
+  local pair=methods and methods[pool.method=="grass" and "land" or pool.method]
+  if not pair then return end
+  for _,row in ipairs(pool.slots) do
+    if (row.species or row[1])==pair.guest then return end
+  end
+
+  -- A custom fishing pool can have different slots at the same location.
+  for _,i in ipairs(pair.slots) do
+    local row=pool.slots[i]
+    if not row or (row.species or row[1])~=pair.original then return end
+  end
+
+  -- Double the denominator so even a native 1% slot can be divided exactly
+  -- by the integer RNG. Never edit the cached FireRed rows or weight arrays.
+  local slots,weights={},{}
+  for i,row in ipairs(pool.slots) do
+    slots[i],weights[i]=row,pool.weights[i]*2
+  end
+  for _,i in ipairs(pair.slots) do
+    local guest={}
+    for key,value in pairs(slots[i]) do guest[key]=value end
+    if guest.species then guest.species=pair.guest else guest[1]=pair.guest end
+    weights[i]=pool.weights[i]
+    slots[#slots+1],weights[#weights+1]=guest,weights[i]
+  end
+  pool.slots,pool.weights=slots,weights
+end
+-- Coordinate and map scripts can start a fight without a current talking NPC.
+E.trainers.FR_ROUTE_22[435],E.trainers.FR_ROUTE_22[436],E.trainers.FR_ROUTE_22[437]=1,1,1
+E.trainers.FR_SILPH_CO_7F={[432]=1,[433]=1,[434]=1}
+E.trainers.FR_SILPH_CO_11F={[349]=3}
+E.trainers.FR_POKEMON_LEAGUE_CHAMPIONS_ROOM={[438]=1,[439]=1,[440]=1,[739]=1,[740]=1,[741]=1}
+E.trainers.FR_THREE_ISLAND={[527]=5,[528]=7,[529]=4,[742]=3}
+E.trainers.FR_FOUR_ISLAND_ICEFALL_CAVE_BACK={[539]=2}
+E.trainers.FR_FIVE_ISLAND_LOST_CAVE_ROOM10={[606]=1}
+
+-- Only hide an overworld object that represents the actual wild opponent.
+-- The Power Plant terminal and Lostelle remain visible during their battles.
+function E.hasMewDexEntries(session)
+  return require("src.core.game3.dex").countCaught(session.dex,"national") >= 100
+end
+local stationary={
+  FR_CERULEAN_CAVE_B1F={[150]={3}}, FR_MT_EMBER_SUMMIT={[146]={1}},
+  FR_SEAFOAM_ISLANDS_B4F={[144]={3}}, FR_POWER_PLANT={[145]={6},[101]={7,8}},
+  FR_ROUTE_12={[143]={5}}, FR_ROUTE_16={[143]={10}},
+  FR_POKEMON_MANSION_B1F={[151]={}}, -- local ID assigned when Mew appears
+  FR_NAVEL_ROCK_BASE={[249]={1}}, FR_NAVEL_ROCK_SUMMIT={[250]={1}},
+  FR_BIRTH_ISLAND_EXTERIOR={[386]={2}},
+}
+E.stationary=stationary
+function E.wildObject(map,dex,objects,x,y)
+  local ids=stationary[map] and stationary[map][dex]
+  local best,distance
+  for _,id in ipairs(ids or {}) do
+    local npc=objects.find(id)
+    if npc and npc.visible and not npc.hidden then
+      local d=(npc.cellX-x)^2+(npc.cellY-y)^2
+      if d<=36 and (not distance or d<distance) then best,distance=npc,d end
+    end
+  end
+  return best
+end
+function E.objectId(map,trainer,talking,objects,sight)
+  local fixed=E.trainers[map] and E.trainers[map][trainer]
+  if fixed or trainer==0 then return fixed or talking end
+  if talking and talking>0 and sight.getTrainerId(objects.find(talking))==trainer then return talking end
+  -- A quiz machine or floor script can start an NPC's battle with no speaker.
+  for _,id in ipairs(objects.listActive()) do
+    local npc=objects.find(id)
+    if npc and npc.visible~=false and not npc.hidden and sight.getTrainerId(npc)==trainer then return id end
+  end
+  return talking
+end
+function E.pairOwners(map,tid,objects,sight)
+  local fixed=E.pairs[map] and E.pairs[map][tid]
+  if fixed then return fixed end
+  local owners={}
+  for _,id in ipairs(objects.listActive()) do
+    if sight.getTrainerId(objects.find(id))==tid then owners[#owners+1]=id end
+  end
+  if #owners==2 then table.sort(owners);return owners end
+end
+function E.wildAllowed(map,dex)
+  return type(map)=="string" and dex and
+    (dex>=1 and dex<=151 or E.rescueSpecies and E.rescueSpecies[tostring(dex)]~=nil)
+end
+return E

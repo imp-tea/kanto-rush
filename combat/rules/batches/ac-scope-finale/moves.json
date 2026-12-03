@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "batch": "AC",
+  "moves": {
+    "MOVE_SNATCH": {
+      "cost": 18,
+      "description": "For 4 seconds, steal the next eligible heal or self-buff a foe releases within 64 px. The foe still pays for its move.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "status": "snatch",
+        "status_duration": 4,
+        "cooldown": 8,
+        "preview_only": null
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_DESTINY_BOND": {
+      "cost": 25,
+      "description": "For 3 seconds, a direct knockout takes the attacker down with you. Poison, terrain and recoil cannot trigger the bond.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "status": "destiny_bond",
+        "status_duration": 3,
+        "cooldown": 12,
+        "range": 0,
+        "radius": 0,
+        "min_range": null,
+        "preview_only": null
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_FLY": {
+      "cost": 26,
+      "description": "Take flight for 1.2 seconds, steer while aloft, then strike foes within 28 px of landing. Takeoff and descent are vulnerable.",
+      "behavior": {
+        "kind": "area"
+      },
+      "tuning": {
+        "phase_kind": "sky",
+        "charge_seconds": 1.2,
+        "emerge_attack": true,
+        "range": 28,
+        "radius": 0,
+        "cooldown": 5.5,
+        "recovery": 0.4,
+        "knockback": 12,
+        "knockback_seconds": 0.14,
+        "radial_push": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    }
+  }
+}

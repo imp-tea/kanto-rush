@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "batch": "M",
+  "moves": {
+    "MOVE_WRAP": {
+      "cost": 15,
+      "description": "Wrap a nearby foe for two seconds; moving away or dodging releases it.",
+      "behavior": {
+        "kind": "melee",
+        "status": "root"
+      },
+      "tuning": {
+        "revision": "wrap",
+        "cooldown": 2.5,
+        "status_duration": 2,
+        "knockback": 0,
+        "impact_follow": true
+      },
+      "presentation": {},
+      "assistance": {
+        "approach_step": 4,
+        "approach_seconds": 0.1,
+        "tracking_commit": 0.1,
+        "tracking_turn": 120,
+        "contact_half_angle": 40,
+        "melee_active_seconds": 0.1
+      },
+      "deferred": []
+    },
+    "MOVE_SING": {
+      "cost": 22,
+      "description": "Send a slow musical note that puts its target to sleep for a short time.",
+      "behavior": {
+        "kind": "projectile",
+        "status": "sleep"
+      },
+      "tuning": {
+        "cooldown": 5,
+        "speed": 80,
+        "radius": 4,
+        "status_duration": 2.75
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_DISABLE": {
+      "cost": 23,
+      "description": "Seal the last move your foe released for five seconds.",
+      "behavior": {
+        "kind": "melee",
+        "status": "disabled"
+      },
+      "tuning": {
+        "cooldown": 7,
+        "status_duration": 5,
+        "status_multiplier": null,
+        "damage_multiplier": null
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_SPLASH": {
+      "cost": 5,
+      "description": "Hop a short distance in your movement direction; the hop does not evade hits.",
+      "behavior": {
+        "kind": "self",
+        "status": null
+      },
+      "tuning": {
+        "revision": "splash",
+        "cooldown": 1.5,
+        "blink": null,
+        "body_stationary": true,
+        "body_speed": 2
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_ASTONISH": {
+      "cost": 14,
+      "description": "Startle a nearby foe, interrupting even armored startups with an extra stagger.",
+      "behavior": {
+        "kind": "melee",
+        "status": null
+      },
+      "tuning": {
+        "cooldown": 2.5,
+        "interrupt_stun": 0.45,
+        "status_duration": null,
+        "status_chance": null,
+        "status_multiplier": null,
+        "knockback": 3,
+        "breaks_startup_armor": true
+      },
+      "presentation": {},
+      "assistance": {
+        "approach_step": 4,
+        "approach_seconds": 0.1,
+        "tracking_commit": 0.1,
+        "tracking_turn": 120,
+        "contact_half_angle": 40,
+        "melee_active_seconds": 0.1
+      },
+      "deferred": []
+    },
+    "MOVE_ENCORE": {
+      "cost": 19,
+      "description": "For five seconds, repeating the last move costs less; changing moves costs extra.",
+      "behavior": {
+        "kind": "melee",
+        "status": "encore"
+      },
+      "tuning": {
+        "cooldown": 5,
+        "status_duration": 5,
+        "preview_only": null
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_METAL_SOUND": {
+      "cost": 20,
+      "description": "Pierce a foe with harsh sound, sharply lowering Special Defense for five seconds.",
+      "behavior": {
+        "kind": "melee",
+        "status": "special_exposed"
+      },
+      "tuning": {
+        "cooldown": 4,
+        "status_duration": 5,
+        "status_multiplier": null,
+        "status_stages": 2
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_CHARGE": {
+      "cost": 18,
+      "description": "Charge up for eight seconds to boost your next damaging Electric cast by half.",
+      "behavior": {
+        "kind": "self",
+        "status": "charged"
+      },
+      "tuning": {
+        "cooldown": 6,
+        "status_duration": 8,
+        "status_multiplier": null
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    }
+  }
+}

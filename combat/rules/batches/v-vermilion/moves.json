@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "batch": "V",
+  "moves": {
+    "MOVE_PAY_DAY": {
+      "cost": 14,
+      "description": "Fling a coin. Collect drops before they fade to earn money on victory.",
+      "behavior": {
+        "kind": "projectile"
+      },
+      "tuning": {
+        "range": 72,
+        "radius": 3,
+        "speed": 130,
+        "cooldown": 1.4,
+        "knockback": 4,
+        "revision": "pay_day",
+        "projectile_art": "coin"
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_FAINT_ATTACK": {
+      "cost": 19,
+      "description": "Sidestep into a strike that ignores accuracy and evasion.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "range": 22,
+        "radius": 6,
+        "cooldown": 1.6,
+        "knockback": 4,
+        "sure_hit": true,
+        "revision": "faint_attack"
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_FAKE_OUT": {
+      "cost": 15,
+      "description": "Stagger a foe by striking within a quarter-second after finishing a dodge.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "range": 22,
+        "radius": 6,
+        "cooldown": 3,
+        "knockback": 0,
+        "status": null,
+        "status_chance": null,
+        "status_duration": null,
+        "status_multiplier": null,
+        "revision": "fake_out"
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_KNOCK_OFF": {
+      "cost": 18,
+      "description": "Strike and suppress the foe’s held item for seven seconds.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "range": 22,
+        "radius": 6,
+        "cooldown": 2.5,
+        "knockback": 4,
+        "revision": "knock_off"
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_FURY_CUTTER": {
+      "cost": 13,
+      "description": "Chain clean cuts within four seconds to double their power, up to 80.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "range": 22,
+        "radius": 6,
+        "cooldown": 1.2,
+        "knockback": 4,
+        "hit_count": 1,
+        "hit_interval": null,
+        "revision": "fury_cutter"
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_SWORDS_DANCE": {
+      "cost": 25,
+      "description": "Dance to raise Attack by two stages for eight seconds.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "cooldown": 11,
+        "revision": "swords_dance",
+        "status": null,
+        "status_multiplier": null,
+        "status_duration": 8,
+        "status_stages": 2
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_MEDITATE": {
+      "cost": 18,
+      "description": "Focus to raise Attack by one stage for eight seconds.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "cooldown": 6,
+        "revision": "meditate",
+        "status": null,
+        "status_multiplier": null,
+        "status_duration": 8,
+        "status_stages": 1
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_FLASH": {
+      "cost": 18,
+      "description": "Flash the battlefield to stun every visible foe for one second.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "range": 0,
+        "radius": 0,
+        "cooldown": 10,
+        "status": null,
+        "status_multiplier": null,
+        "damage_multiplier": null,
+        "status_duration": 1,
+        "knockback": 0,
+        "revision": "flash"
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    }
+  }
+}

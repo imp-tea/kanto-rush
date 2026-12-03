@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "batch": "W",
+  "moves": {
+    "MOVE_FALSE_SWIPE": {
+      "cost": 12,
+      "description": "Strike a foe while leaving at least one HP.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "revision": "false_swipe",
+        "cooldown": 0.9,
+        "knockback": 2,
+        "nonlethal": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_FISSURE": {
+      "cost": 39,
+      "description": "Lay a lasting ground crack that erupts when a foe steps on it.",
+      "behavior": {
+        "kind": "ground"
+      },
+      "tuning": {
+        "revision": "fissure",
+        "cooldown": 7,
+        "range": 96,
+        "radius": 6,
+        "charge_seconds": null,
+        "knockback": 12,
+        "fixed_range": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_PSYCH_UP": {
+      "cost": 20,
+      "description": "Copy stronger temporary stat boosts from a nearby locked foe.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "revision": "psych_up",
+        "cooldown": 6,
+        "range": 80,
+        "preview_only": null
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_NIGHTMARE": {
+      "cost": 20,
+      "description": "Trap a sleeping foe in a four-second nightmare that drains HP.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "revision": "nightmare",
+        "cooldown": 4,
+        "status": "nightmare",
+        "status_duration": 4,
+        "status_multiplier": null,
+        "requires_sleep": true,
+        "knockback": 0
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_BARRIER": {
+      "cost": 26,
+      "description": "Raise two layers that soften the next two physical hits.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "revision": "barrier",
+        "cooldown": 9,
+        "status": "barrier",
+        "status_duration": 7,
+        "status_multiplier": null
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_SUBSTITUTE": {
+      "cost": 23,
+      "description": "Spend one fifth of max HP to leave a decoy that draws attacks.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "revision": "substitute",
+        "cooldown": 10,
+        "range": 0,
+        "radius": 0,
+        "preview_only": null
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_RECYCLE": {
+      "cost": 18,
+      "description": "Recover half the HP restored by your last Potion, up to 15% of max HP.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "revision": "recycle",
+        "cooldown": 8,
+        "preview_only": null
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_BATON_PASS": {
+      "cost": 22,
+      "description": "Switch to your selected teammate and pass your strongest temporary stat boost.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "revision": "baton_pass",
+        "cooldown": 7,
+        "preview_only": null
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    }
+  }
+}

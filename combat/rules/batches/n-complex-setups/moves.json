@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "batch": "N",
+  "moves": {
+    "MOVE_METRONOME": {
+      "cost": 23,
+      "description": "Reveal a surprise attack, then launch it after a brief, aimable windup.",
+      "behavior": {
+        "kind": "self",
+        "status": null
+      },
+      "tuning": {
+        "revision": "metronome",
+        "preview_only": null,
+        "cooldown": 5,
+        "body_stationary": true,
+        "range": 80,
+        "fixed_range": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_MIMIC": {
+      "cost": 20,
+      "description": "Borrow the foe's last direct shot or beam for eight seconds at 80% damage.",
+      "behavior": {
+        "kind": "self",
+        "status": null
+      },
+      "tuning": {
+        "revision": "mimic",
+        "preview_only": null,
+        "range": 96,
+        "fixed_range": true,
+        "cooldown": 7,
+        "body_stationary": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_FUTURE_SIGHT": {
+      "cost": 29,
+      "description": "Mark a spot for a powerful psychic explosion 1.2 seconds later.",
+      "behavior": {
+        "kind": "ground",
+        "status": null
+      },
+      "tuning": {
+        "revision": "future",
+        "preview_only": null,
+        "forecast_seconds": null,
+        "range": 100,
+        "radius": 20,
+        "damage": 30,
+        "fixed_range": true,
+        "cooldown": 5,
+        "recovery": 0.3,
+        "knockback": 10,
+        "body_stationary": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_TELEPORT": {
+      "cost": 24,
+      "description": "Blink in your movement direction, or release the stick to appear behind a foe.",
+      "behavior": {
+        "kind": "self",
+        "status": null
+      },
+      "tuning": {
+        "revision": "teleport",
+        "recovery": 0.14,
+        "blink": null,
+        "cooldown": 4,
+        "body_stationary": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_CURSE": {
+      "cost": 27,
+      "description": "Trade speed for Attack and Defense, or spend HP to haunt a foe as a Ghost.",
+      "behavior": {
+        "kind": "self",
+        "status": null
+      },
+      "tuning": {
+        "revision": "curse",
+        "status_duration": null,
+        "damage_multiplier": null,
+        "range": 42,
+        "radius": 0,
+        "fixed_range": true,
+        "cooldown": 7,
+        "body_stationary": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_STOCKPILE": {
+      "cost": 12,
+      "description": "Store up to three charges for Spit Up or Swallow.",
+      "behavior": {
+        "kind": "self",
+        "status": null
+      },
+      "tuning": {
+        "revision": "stock_store",
+        "stockpile": null,
+        "cooldown": 2,
+        "body_stationary": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_SPIT_UP": {
+      "cost": 22,
+      "description": "Spend all stored charges on a single shot that grows stronger with each charge.",
+      "behavior": {
+        "kind": "projectile",
+        "status": null
+      },
+      "tuning": {
+        "revision": "stock_spit",
+        "stockpile": null,
+        "cooldown": 2.2,
+        "knockback": 8,
+        "projectile_art": "stock_orb",
+        "body_stationary": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_SWALLOW": {
+      "cost": 18,
+      "description": "Spend stored charges to heal 12%, 24% or 40% of maximum HP.",
+      "behavior": {
+        "kind": "self",
+        "status": null
+      },
+      "tuning": {
+        "revision": "stock_heal",
+        "stockpile": null,
+        "heal_fraction": null,
+        "cooldown": 5,
+        "body_stationary": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "kanto_field",
+  "name": "Kanto Field Battles",
+  "version": "0.33.0",
+  "api": 2,
+  "entry": "main.lua",
+  "games": [
+    "firered"
+  ],
+  "category": "MECHANIC",
+  "profile": "overhaul",
+  "permissions": [
+    "engine_internals"
+  ],
+  "affects_link": true,
+  "description": "Overworld real-time battles across Kanto and the Sevii Islands, including wild encounters, trainers, the Safari Zone and Trainer Tower.",
+  "required_assets": [
+    {
+      "importer": "pmd_red",
+      "pack": "sprites",
+      "version": ">=1.0.0"
+    }
+  ]
+}

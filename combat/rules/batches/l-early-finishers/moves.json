@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "batch": "L",
+  "moves": {
+    "MOVE_MIRROR_MOVE": {
+      "cost": 25,
+      "description": "Replay a direct shot or beam seen in the last five seconds at 70% damage.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "revision": "mirror",
+        "body_stationary": true,
+        "cooldown": 5,
+        "recovery": 0.3,
+        "preview_only": null,
+        "allow_body_fallback": null,
+        "allow_fx_fallback": null
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": [
+        "Copies standalone damaging shots and simple beams; excludes held, stored-charge, terrain, body-contact and other special deliveries."
+      ]
+    },
+    "MOVE_BLAST_BURN": {
+      "cost": 41,
+      "description": "Erupt in three expanding fire rings; the final ring pushes foes away.",
+      "behavior": {
+        "kind": "area"
+      },
+      "tuning": {
+        "revision": "blast_rings",
+        "body_stationary": true,
+        "range": 44,
+        "radius": 7.5,
+        "fixed_range": true,
+        "cooldown": 5.5,
+        "recovery": 1.2,
+        "ring_waves": null,
+        "knockback": 0,
+        "knockback_seconds": 0.14,
+        "radial_push": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_FRENZY_PLANT": {
+      "cost": 43,
+      "description": "Send four root eruptions forward, damaging and rooting the first foe struck for one second.",
+      "behavior": {
+        "kind": "area"
+      },
+      "tuning": {
+        "revision": "frenzy",
+        "body_stationary": true,
+        "range": 96,
+        "radius": 12,
+        "fixed_range": true,
+        "cooldown": 6,
+        "recovery": 0.85,
+        "status_duration": 1,
+        "damage": 32
+      },
+      "presentation": {
+        "projectile": null,
+        "area_effect": 187,
+        "projectile_animation_speed": null
+      },
+      "assistance": {},
+      "deferred": [
+        "Native plant art accompanies procedural root eruptions with ground warnings."
+      ]
+    },
+    "MOVE_HYDRO_CANNON": {
+      "cost": 40,
+      "description": "Charge briefly, then fire a powerful water cannon that sends foes flying.",
+      "behavior": {
+        "kind": "beam"
+      },
+      "tuning": {
+        "revision": "cannon",
+        "body_stationary": true,
+        "range": 150,
+        "radius": 5,
+        "fixed_range": true,
+        "cooldown": 5.5,
+        "recovery": 0.8,
+        "charge_seconds": 0.6,
+        "knockback": 28,
+        "knockback_seconds": 0.18
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": [
+        "Fixed windup and instant release; unlike Hydro Pump, charge cannot be stored."
+      ]
+    }
+  }
+}

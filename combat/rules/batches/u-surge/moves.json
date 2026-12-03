@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "batch": "U",
+  "moves": {
+    "MOVE_SHOCK_WAVE": {
+      "cost": 21,
+      "description": "Fire a pulse that homes briefly, then accelerates straight ahead.",
+      "behavior": {
+        "kind": "projectile"
+      },
+      "tuning": {
+        "knockback": 6,
+        "range": 145,
+        "radius": 3.5,
+        "speed": 125,
+        "cooldown": 2.2,
+        "recovery": 0.25,
+        "turn_degrees": 65,
+        "sure_hit": true,
+        "hit_stun": 0.32,
+        "knockback_seconds": 0.09,
+        "revision": "shock_wave"
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_SONICBOOM": {
+      "cost": 18,
+      "description": "Fire a narrow pressure wave for capped, fixed damage.",
+      "behavior": {
+        "kind": "projectile"
+      },
+      "tuning": {
+        "knockback": 8,
+        "cooldown": 2.4,
+        "recovery": 0.25,
+        "damage": 20,
+        "knockback_seconds": 0.1,
+        "revision": "sonic_boom"
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_SPARK": {
+      "cost": 18,
+      "description": "Lunge in a shower of sparks that may numb the foe.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "knockback": 6,
+        "cooldown": 1.35,
+        "recovery": 0.22,
+        "status": "numb",
+        "status_multiplier": 0.7,
+        "status_chance": 0.25,
+        "status_duration": 4,
+        "hit_stun": 0.32,
+        "lunge_distance": 16,
+        "lunge_seconds": 0.14,
+        "knockback_seconds": 0.1
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_ROAR": {
+      "cost": 19,
+      "description": "Drive a foe backward and stun it when it stops.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "knockback": 64,
+        "knockback_seconds": 0.27,
+        "cooldown": 2.6,
+        "recovery": 0.22,
+        "status": null,
+        "status_duration": null,
+        "no_damage": true,
+        "end_stun": 1
+      },
+      "presentation": {
+        "impact_follow": true
+      },
+      "assistance": {
+        "approach_step": 0
+      },
+      "deferred": []
+    },
+    "MOVE_CONSTRICT": {
+      "cost": 10,
+      "description": "Squeeze the foe and slow its movement for a follow-up.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "knockback": 0,
+        "cooldown": 1.1,
+        "recovery": 0.22,
+        "status": "slow",
+        "status_duration": 3.5,
+        "status_chance": 1,
+        "status_multiplier": 0.5
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_MUD_SLAP": {
+      "cost": 12,
+      "description": "Fling mud that can spoil the foe’s next projectile.",
+      "behavior": {
+        "kind": "projectile"
+      },
+      "tuning": {
+        "knockback": 0,
+        "cooldown": 1.2,
+        "recovery": 0.25,
+        "status": "mud_blind",
+        "status_duration": 6,
+        "status_multiplier": 0.6
+      },
+      "presentation": {
+        "body_policy": null
+      },
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_SAND_TOMB": {
+      "cost": 24,
+      "description": "Pull foes into swirling sand that chips away at HP in its center.",
+      "behavior": {
+        "kind": "ground"
+      },
+      "tuning": {
+        "knockback": 0,
+        "range": 64,
+        "radius": 32,
+        "cooldown": 4.5,
+        "recovery": 0.22,
+        "status": null,
+        "status_chance": null,
+        "status_multiplier": null,
+        "status_duration": 5,
+        "revision": "sand_tomb",
+        "fixed_range": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_TRI_ATTACK": {
+      "cost": 26,
+      "description": "Fire three bolts that can burn, freeze, or numb on contact.",
+      "behavior": {
+        "kind": "projectile"
+      },
+      "tuning": {
+        "knockback": 0,
+        "cooldown": 2.8,
+        "recovery": 0.25,
+        "range": 120,
+        "radius": 3.5,
+        "hit_count": 3,
+        "hit_interval": 0.14,
+        "revision": "tri_attack"
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    }
+  }
+}

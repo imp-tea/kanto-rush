@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "batch": "Y",
+  "moves": {
+    "MOVE_BONE_CLUB": {
+      "cost": 17,
+      "description": "Swing a heavy bone that knocks foes back and can stun them.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "range": 29,
+        "radius": 6,
+        "cooldown": 1.5,
+        "recovery": 0.25,
+        "knockback": 14,
+        "knockback_seconds": 0.12,
+        "status_chance": 0.3,
+        "status_duration": 0.45
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_FORESIGHT": {
+      "cost": 14,
+      "description": "Mark one foe for 10 seconds so your attacks ignore its type resistances and immunities.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "preview_only": null,
+        "range": 72,
+        "radius": 10,
+        "cooldown": 4,
+        "recovery": 0.22,
+        "status": "identified",
+        "status_duration": 10,
+        "no_damage": true,
+        "sure_hit": true
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_ODOR_SLEUTH": {
+      "cost": 13,
+      "description": "For 5 seconds your attacks ignore type resistances and immunities.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "preview_only": null,
+        "range": 0,
+        "radius": 0,
+        "cooldown": 4,
+        "recovery": 0.2,
+        "status": "odor_sleuth",
+        "status_duration": 5
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_ROCK_SLIDE": {
+      "cost": 25,
+      "description": "Drop rocks onto a wide patch ahead, knocking back foes caught beneath them.",
+      "behavior": {
+        "kind": "strike"
+      },
+      "tuning": {
+        "range": 76,
+        "min_range": 0,
+        "radius": 19,
+        "damage": 22,
+        "cooldown": 3,
+        "recovery": 0.3,
+        "track_target_on_release": true,
+        "fixed_range": true,
+        "hit_stun": 0.32,
+        "knockback": 10,
+        "knockback_seconds": 0.12
+      },
+      "presentation": {
+        "precast": 22,
+        "impact": 55
+      },
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_FLAME_WHEEL": {
+      "cost": 20,
+      "description": "Rush forward wreathed in flame, with a chance to burn on contact.",
+      "behavior": {
+        "kind": "melee"
+      },
+      "tuning": {
+        "range": 26,
+        "radius": 7,
+        "cooldown": 1.75,
+        "recovery": 0.27,
+        "lunge_distance": 22,
+        "lunge_seconds": 0.15,
+        "knockback": 8,
+        "knockback_seconds": 0.11,
+        "status": "burn",
+        "status_chance": 0.25,
+        "status_duration": 5
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_BARRAGE": {
+      "cost": 21,
+      "description": "Lob four seeds in a quick, spreading volley. Misses sprout into allied cover.",
+      "behavior": {
+        "kind": "projectile"
+      },
+      "tuning": {
+        "range": 108,
+        "radius": 3,
+        "speed": 125,
+        "hit_count": 4,
+        "hit_interval": 0.18,
+        "spread_degrees": 8,
+        "cooldown": 2.4,
+        "recovery": 0.25
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_UPROAR": {
+      "cost": 22,
+      "description": "Blast nearby foes with sound and keep yourself awake for five seconds.",
+      "behavior": {
+        "kind": "area"
+      },
+      "tuning": {
+        "range": 42,
+        "radius": 0,
+        "damage": 16,
+        "status": null,
+        "status_duration": 5,
+        "cooldown": 2.6,
+        "recovery": 0.24,
+        "knockback": 6,
+        "knockback_seconds": 0.09,
+        "revision": "uproar"
+      },
+      "presentation": {
+        "area_effect": 255,
+        "impact": null
+      },
+      "assistance": {},
+      "deferred": []
+    },
+    "MOVE_INGRAIN": {
+      "cost": 24,
+      "description": "Root yourself for 1.5 seconds and regrow a quarter of your HP over six. Immediately grow allied cover at your feet.",
+      "behavior": {
+        "kind": "self"
+      },
+      "tuning": {
+        "cooldown": 10,
+        "recovery": 0.28,
+        "status": "regenerate",
+        "status_duration": 6,
+        "regen_fraction": 0.25,
+        "additional_status": {
+          "status": "root",
+          "status_duration": 1.5
+        }
+      },
+      "presentation": {},
+      "assistance": {},
+      "deferred": []
+    }
+  }
+}
