@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")"
 
-shopt -s nullglob nocaseglob
+shopt -s nullglob nocaseglob dotglob
 roms=(ROMs/*.gba)
 if [ "${#roms[@]}" -eq 0 ]; then
     echo "Copy your unzipped FireRed and Red Rescue Team .gba files into $PWD/ROMs, then run Setup again." >&2
@@ -27,7 +27,7 @@ has_python() {
 }
 for python in python3 /Library/Frameworks/Python.framework/Versions/Current/bin/python3; do
     if has_python "$python"; then
-        exec "$python" installer/bootstrap.py "$@"
+        exec "$python" -m installer.bootstrap "$@"
     fi
 done
 
@@ -44,4 +44,4 @@ else
     sudo /usr/sbin/installer -pkg "$pkg" -target /
     python=/Library/Frameworks/Python.framework/Versions/3.14/bin/python3
 fi
-"$python" installer/bootstrap.py "$@"
+"$python" -m installer.bootstrap "$@"

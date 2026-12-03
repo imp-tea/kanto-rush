@@ -1,0 +1,1 @@
+"""Kanto Rush setup helpers."""

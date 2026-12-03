@@ -2,31 +2,33 @@
 
 import argparse
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
-
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+from pathlib import Path
 
 import play
 from installer.love import install_love
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def prepare_python():
     env = ROOT / ".venv"
     python = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     probe = "import sys, pip; sys.exit(sys.version_info < (3, 10) or sys.prefix == sys.base_prefix)"
-    if not python.is_file() or subprocess.run([python, "-c", probe]).returncode:
+    if (
+        not python.is_file()
+        or subprocess.run([python, "-c", probe], check=False).returncode
+    ):
         print("Preparing Python in .venv…", flush=True)
         subprocess.run([sys.executable, "-m", "venv", env], check=True)
     requirements = ROOT / "requirements.txt"
     pillow = requirements.read_text(encoding="utf-8").strip().removeprefix("Pillow==")
     probe = "import PIL, sys; from PIL import Image; sys.exit(PIL.__version__ != sys.argv[1])"
     if subprocess.run(
-        [python, "-c", probe, pillow], stderr=subprocess.DEVNULL
+        [python, "-c", probe, pillow], check=False, stderr=subprocess.DEVNULL
     ).returncode:
         subprocess.run(
             [
@@ -48,7 +50,7 @@ def write_launcher(identity):
     if os.name == "nt":
         name = "Play-Windows.cmd"
         script = (
-            f'@echo off\r\nsetlocal\r\npushd "%~dp0" || exit /b 1\r\n'
+            '@echo off\r\nsetlocal\r\npushd "%~dp0" || exit /b 1\r\n'
             f'".venv\\Scripts\\python.exe" play.py --identity {identity} play\r\n'
             'set "result=%errorlevel%"\r\npopd\r\nif not "%result%"=="0" pause\r\nexit /b %result%\r\n'
         )

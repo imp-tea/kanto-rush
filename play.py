@@ -1,17 +1,17 @@
 """Build and play the Kanto Rush story demo using two local GBA files."""
 
 import argparse
-from contextlib import contextmanager
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import uuid
+from contextlib import contextmanager
+from pathlib import Path
 
 from combat.rom import FIRERED_SHA1, RESCUE_SHA1
 from installer.love import love_executable

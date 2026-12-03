@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")"
 
-shopt -s nullglob nocaseglob
+shopt -s nullglob nocaseglob dotglob
 roms=(ROMs/*.gba)
 if (( ${#roms[@]} == 0 )); then
     echo "Copy your unzipped FireRed and Red Rescue Team .gba files into $PWD/ROMs, then run Setup again." >&2
@@ -47,4 +47,4 @@ if (( ${#packages[@]} )); then
     esac
 fi
 has_python || { echo "Python 3.10+ with the venv and ensurepip modules is required. Check your distribution's Python packages and rerun Setup." >&2; exit 1; }
-exec python3 installer/bootstrap.py "$@"
+exec python3 -m installer.bootstrap "$@"

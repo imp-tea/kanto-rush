@@ -4,7 +4,7 @@ Kanto Rush is a real-time field combat mod for FireRed. This checkout builds and
 
 ## Set up and play
 
-1. Open the cloned `kanto-rush` folder. Copy your unzipped **Pokémon FireRed** and **Pokémon Mystery Dungeon: Red Rescue Team** files into [ROMs/](ROMs/README.md). Keep the `.gba` extension. Setup recognizes each game by checksum, so either filename can be anything.
+1. Open the cloned `kanto-rush` folder. Copy your unzipped **Pokémon FireRed** and **Pokémon Mystery Dungeon: Red Rescue Team** files into [ROMs/](ROMs/README.md). Keep the `.gba` extension. Setup recognizes each game by checksum, so you can keep their original filenames.
 2. Run the Setup script for your system. Allow any system dependency installation prompts and leave the terminal open until it shows the Play launcher.
 3. Start the game using the Play launcher that appears beside Setup. Later launches work offline.
 
@@ -14,7 +14,7 @@ Kanto Rush is a real-time field combat mod for FireRed. This checkout builds and
 | macOS | Double-click [Setup-macOS.command](Setup-macOS.command) | Double-click `Play-macOS.command` |
 | Linux | In the checkout, run [./Setup-Linux.sh](Setup-Linux.sh) | Run `./Play-Linux.sh` |
 
-First setup needs an internet connection and a graphical desktop. It checks for Git, Python 3.10+ and LÖVE 11.5. Windows uses WinGet for missing Git or Python. macOS uses Apple’s Command Line Tools for Git, and Homebrew or the signed Python.org installer for Python. Linux uses APT, DNF or pacman for missing system dependencies. On other distributions, install the listed packages with your package manager and rerun Setup. Run Setup as your own user. It requests administrator access only when a system package needs it.
+First setup needs an internet connection and a graphical desktop. It checks for Git, Python 3.10+ and LÖVE 11.5. Windows uses WinGet (Microsoft App Installer) for missing Git or Python. macOS uses Apple’s Command Line Tools for Git, and Homebrew or the signed Python.org installer for Python. Linux uses APT, DNF or pacman for missing system dependencies. On other distributions, install the listed packages with your package manager and rerun Setup. Run Setup as your own user. It requests administrator access only when a system package needs it.
 
 Setup installs Pillow in the checkout’s `.venv`. If LÖVE 11.5 is missing on macOS, Windows or x86-64 Linux, setup downloads the official release into `build/` and checks its SHA-256. Other Linux CPUs need a distribution build of LÖVE 11.5. The installer fetches the pinned engine, extracts both ROMs locally, builds the mod and plays through the first rival battle in a temporary profile. When verification passes it installs the game in your `kanto-rush` LÖVE profile and prints its location.
 

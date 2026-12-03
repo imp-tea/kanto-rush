@@ -3,12 +3,11 @@ $ErrorActionPreference = 'Stop'
 $setupArgs = $args
 
 function Find-Python {
-    $candidates = @('py', 'python', "$env:LOCALAPPDATA\Programs\Python\Python314\python.exe",
+    $candidates = @('py', 'python', 'python3', "$env:LOCALAPPDATA\Programs\Python\Python314\python.exe",
                     "$env:ProgramFiles\Python314\python.exe")
     foreach ($candidate in $candidates) {
         $cmd = Get-Command $candidate -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
         if (!$cmd) { continue }
-        if ($candidate -eq 'python' -and $cmd.Source -like '*\Microsoft\WindowsApps\python.exe') { continue }
         $options = @()
         if ($candidate -eq 'py') { $options = @('-3') }
         & $cmd.Source @options -c "import sys, venv, ensurepip; sys.exit(sys.version_info < (3, 10))"
@@ -31,7 +30,7 @@ function Install-Dependency($id) {
 }
 
 try {
-    if (!(Get-ChildItem -LiteralPath 'ROMs' -File | Where-Object Extension -eq '.gba' | Select-Object -First 1)) {
+    if (!(Get-ChildItem -LiteralPath 'ROMs' -File -Force | Where-Object Extension -eq '.gba' | Select-Object -First 1)) {
         throw "Copy your unzipped FireRed and Red Rescue Team .gba files into $(Get-Location)\ROMs, then run Setup again."
     }
     if (!(Get-Command git -CommandType Application -ErrorAction SilentlyContinue)) {
@@ -48,7 +47,7 @@ try {
     }
     $exe = $python.Exe
     $options = $python.Options
-    & $exe @options 'installer/bootstrap.py' @setupArgs
+    & $exe @options -m installer.bootstrap @setupArgs
     exit $LASTEXITCODE
 } catch {
     [Console]::Error.WriteLine($_.Exception.Message)

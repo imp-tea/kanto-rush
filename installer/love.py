@@ -2,7 +2,6 @@
 
 import hashlib
 import os
-from pathlib import Path
 import platform
 import re
 import shutil
@@ -11,6 +10,7 @@ import sys
 import tempfile
 import urllib.request
 import zipfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = "https://github.com/love2d/love/releases/download/11.5/"
@@ -55,6 +55,7 @@ def compatible(path):
     try:
         result = subprocess.run(
             [str(probe), "--version"],
+            check=False,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             timeout=10,
