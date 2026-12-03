@@ -86,7 +86,7 @@ def engine_checkout(source, work, engine):
         p
         for p in files
         if (
-            p.startswith(("src/", "data/", "assets/", "mods/", "native/"))
+            p.startswith(("src/", "data/", "assets/", "native/"))
             or p in {"main.lua", "conf.lua", "LICENSE.MD"}
         )
         and p not in reserved

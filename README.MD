@@ -4,7 +4,7 @@ Kanto Rush is a real-time field combat mod for FireRed. This checkout builds and
 
 ## Set up and play
 
-Install Git, Python 3.10 or newer, and LÖVE 11.5. Run these commands in the repository root with the two ROM revisions listed below. Setup fetches a pinned engine revision from GitHub, imports both ROMs and generates the story mod. Later launches run locally. The [engine source](https://github.com/bryanthaboi/gen1recomp) and [LÖVE downloads](https://love2d.org/) are available from their projects.
+Install Git, Python 3.10 or newer, and LÖVE 11.5. Run these commands in the repository root with the two ROM revisions listed below. Setup fetches a pinned engine revision from GitHub, imports both ROMs and generates the story mod. The playable installation loads the Kanto Rush mod and its follower. Later launches run locally. The [engine source](https://github.com/bryanthaboi/gen1recomp) and [LÖVE downloads](https://love2d.org/) are available from their projects.
 
 **macOS and Linux**
 
