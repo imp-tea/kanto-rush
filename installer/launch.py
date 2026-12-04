@@ -1,0 +1,135 @@
+"""Check for a published update before playing an installed profile."""
+
+import argparse
+import json
+import os
+import re
+import ssl
+import subprocess
+import sys
+from http.client import HTTPException
+from pathlib import Path
+from urllib.parse import quote
+from urllib.request import urlopen
+
+from play import ROOT, locked
+
+
+def git(*args, timeout=10):
+    return subprocess.run(
+        ["git", *args], cwd=ROOT, text=True, capture_output=True, check=True,
+        stdin=subprocess.DEVNULL, timeout=timeout,
+        env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+    ).stdout.strip()
+
+
+def checkout():
+    if Path(git("rev-parse", "--show-toplevel")).resolve() != ROOT:
+        return None
+    branch = git("symbolic-ref", "--quiet", "--short", "HEAD")
+    if git("status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none"):
+        return None
+    if any(row[0].islower() or row.startswith("S ") for row in git("ls-files", "-v").splitlines()):
+        return None
+    gitdir = Path(git("rev-parse", "--absolute-git-dir"))
+    if any((gitdir / name).exists() for name in (
+        "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_START",
+        "rebase-merge", "rebase-apply", "sequencer",
+    )):
+        return None
+    remote = git("config", "--get", f"branch.{branch}.remote")
+    ref = f"refs/heads/{branch}"
+    if git("config", "--get", f"branch.{branch}.merge") != ref:
+        return None
+    url = git("remote", "get-url", remote)
+    match = re.fullmatch(
+        r"(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)"
+        r"([\w.-]+/[\w.-]+?)(?:\.git)?/?", url, re.ASCII | re.IGNORECASE,
+    )
+    if not match:
+        return None
+    return branch, remote, match[1], git("rev-parse", "HEAD")
+
+
+def github(repo, endpoint):
+    context = ssl.create_default_context()
+    if sys.platform == "darwin" and not ssl.get_default_verify_paths().cafile:
+        context.load_verify_locations("/etc/ssl/cert.pem")
+    with urlopen(f"https://api.github.com/repos/{repo}/{endpoint}", timeout=3, context=context) as response:
+        return json.load(response)
+
+
+def confirm(question):
+    try:
+        return input(f"{question} [y/N] ").strip().lower() in ("y", "yes")
+    except EOFError:
+        return False
+
+
+def setup(identity):
+    if os.name == "nt":
+        command = ["cmd.exe", "/d", "/c", "Setup-Windows.cmd"]
+    else:
+        script = "Setup-macOS.command" if sys.platform == "darwin" else "Setup-Linux.sh"
+        command = [ROOT / script]
+    subprocess.run([*command, "--identity", identity], cwd=ROOT, check=True)
+
+
+def check_update(identity):
+    state = checkout()
+    if not state:
+        return
+    branch, remote, repo, head = state
+    pending = ROOT / "build" / f"pending-update-{identity}"
+    if pending.is_file() and pending.read_text().strip() == head:
+        if confirm("The previous update still needs Setup. Retry it now?") and checkout() == state:
+            setup(identity)
+            pending.unlink()
+        return
+
+    # A local-only commit should never be sent to GitHub for comparison.
+    git("merge-base", "--is-ancestor", head, "@{upstream}")
+    tip = github(repo, "branches/" + quote(branch, safe=""))["commit"]["sha"]
+    if tip == head or not re.fullmatch("[0-9a-f]{40}", tip):
+        return
+    comparison = github(repo, f"compare/{head}...{tip}?per_page=1")
+    if comparison["status"] != "ahead":
+        return
+    if not confirm(f"Update {repo} on {branch} ({head[:8]} to {tip[:8]}) and run Setup?"):
+        return
+    if checkout() != state:
+        print("The checkout changed. Skipping the update.")
+        return
+    git("fetch", "--no-tags", "--no-recurse-submodules", remote, f"refs/heads/{branch}", timeout=120)
+    with locked(ROOT / "build"):
+        if git("rev-parse", "FETCH_HEAD") != tip or checkout() != state:
+            print("The branch changed during the update check. Try again on the next launch.")
+            return
+        git("merge-base", "--is-ancestor", head, tip)
+        # Record the approved revision first so an interrupted installation is retryable.
+        pending.write_text(tip + "\n")
+        git("merge", "--ff-only", "--no-overwrite-ignore", tip)
+    setup(identity)
+    pending.unlink()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("identity")
+    identity = parser.parse_args().identity
+    if not re.fullmatch(r"kanto-rush(?:-[a-z0-9-]+)?", identity):
+        parser.error("Invalid Kanto Rush profile name.")
+    if sys.stdin.isatty():
+        try:
+            with locked(ROOT / "build" / "play-update"):
+                check_update(identity)
+        except subprocess.CalledProcessError as error:
+            if error.cmd[0] != "git" or error.cmd[1] in ("fetch", "merge"):
+                print(f"Update stopped. Starting the installed game. {error.stderr or error}")
+        except (OSError, ValueError, KeyError, HTTPException, subprocess.TimeoutExpired) as error:
+            print(f"Update check unavailable. Starting the installed game. {error}")
+    return subprocess.call([sys.executable, ROOT / "play.py", "--identity", identity, "play"], cwd=ROOT)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

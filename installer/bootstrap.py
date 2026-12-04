@@ -51,14 +51,14 @@ def write_launcher(identity):
         name = "Play-Windows.cmd"
         script = (
             '@echo off\r\nsetlocal\r\npushd "%~dp0" || exit /b 1\r\n'
-            f'".venv\\Scripts\\python.exe" play.py --identity {identity} play\r\n'
+            f'".venv\\Scripts\\python.exe" -m installer.launch {identity}\r\n'
             'set "result=%errorlevel%"\r\npopd\r\nif not "%result%"=="0" pause\r\nexit /b %result%\r\n'
         )
     else:
         name = "Play-macOS.command" if sys.platform == "darwin" else "Play-Linux.sh"
         script = (
             '#!/bin/sh\ncd "$(dirname "$0")" || exit 1\n'
-            f"exec .venv/bin/python play.py --identity {identity} play\n"
+            f"exec .venv/bin/python -m installer.launch {identity}\n"
         )
     with tempfile.NamedTemporaryFile(dir=ROOT, delete=False) as out:
         tmp = Path(out.name)

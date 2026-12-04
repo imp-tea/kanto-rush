@@ -8,7 +8,7 @@ Kanto Rush is a real-time field combat mod for FireRed. This checkout builds and
 
 1. Open the cloned `kanto-rush` folder. Copy your unzipped **Pokémon FireRed** and **Pokémon Mystery Dungeon: Red Rescue Team** files into [ROMs/](ROMs/README.md). Keep the `.gba` extension. Setup recognizes each game by checksum, so you can keep their original filenames.
 2. Run the Setup script for your system. Allow any system dependency installation prompts and leave the terminal open until it shows the Play launcher.
-3. Start the game using the Play launcher that appears beside Setup. Later launches work offline.
+3. Start the game using the Play launcher that appears beside Setup. Play also works offline.
 
 | System | Run once | To play |
 |---|---|---|
@@ -24,7 +24,9 @@ Setup installs Pillow in the checkout’s `.venv`. If LÖVE 11.5 is missing on m
 
 At the title screen, confirm **New Game**, then follow Oak’s introduction and choose a starter. The first rival battle in the lab uses field combat. Keyboard **1–4** or controller **LB / RB / LT / RT** use the four equipped moves. **Space / A** dodges. Walking into grass on Route 1 can trigger wild encounters.
 
-Rerun the same Setup script after updating the checkout. It checks the installed files and rebuilds if the source or installed content has changed. Your story saves stay in place. Pass `--force` to rebuild and replay the check, or `--identity kanto-rush-test` to install into a separate save profile. The generated Play launcher opens the profile selected on the last successful setup.
+When you open Play in a terminal, it checks the current branch’s public GitHub upstream. If your clean checkout is behind, Play offers to fast-forward to the published commit, run Setup for the same profile, and start the game. Press Enter to keep playing the installed version. Local edits, untracked source files, unpublished commits, detached HEADs and branches without a same-name GitHub upstream skip the update. Ignored files such as ROMs and saves can stay in place. Offline and noninteractive launches use the installed game.
+
+Existing players can enable the update prompt by pulling this change and running Setup once. To install manual code changes, rerun the same Setup script. It checks the installed files and rebuilds if the source or installed content has changed. Your story saves stay in place. Pass `--force` to rebuild and replay the check, or `--identity kanto-rush-test` to install into a separate save profile. The generated Play launcher opens the profile selected on the last successful setup.
 
 For manual setup, install Git, Python 3.10+, Pillow from `requirements.txt` and LÖVE 11.5. Run `python play.py setup` using that Python. To keep your ROMs elsewhere, append `--firered "path/to/FireRed.gba" --rescue-team "path/to/Red Rescue Team.gba"`. Use `python play.py play` to launch. The manual commands accept `--love "path/to/love"` and `--identity kanto-rush-test` **before** the action. For offline setup with dependencies already installed, pass `--engine-source "path/to/gen1recomp"` to the Setup script or after `play.py setup`. This must be a Git repository containing the pinned commit.
 
