@@ -50,6 +50,14 @@ return function(game)
   local session=assert(game.session)
   assert(oak and session.map=="FR_PLAYERS_HOUSE_2F","New Game did not reach the player's bedroom: "..tostring(session.map))
   print("PASS New Game through Oak's introduction into the bedroom")
+  local speedOption=require("src.core.GameSpeed").optionKey(game:speedCategory())
+  for _,trigger in ipairs({"triggerleft","triggerright"}) do
+    local speed=game.options[speedOption]
+    game:gamepadaxis(nil,trigger,1)
+    frames(1)
+    game:gamepadaxis(nil,trigger,0)
+    assert(game.options[speedOption]==speed,"Default trigger changed field speed: "..trigger)
+  end
   local Player=require("src.core.game3.player")
   local Map=require("src.core.game3.map")
   local Collision=require("src.core.game3.collision")

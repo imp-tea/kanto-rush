@@ -16,7 +16,7 @@ A threat gets **one read per cast**. If the foe reads Ember poorly, each new pel
 | Ordinary trainer or Trainer Tower | 0.18 s | 0.45 s | 2.1 s | 9 s | 60% |
 | Gym leader, rival, Giovanni, Elite Four, Champion or authored boss | 0.16 s | 0.50 s | 2.6 s | 12 s | 72% |
 
-Perception delay and planning interval are separate. Each brain starts with a reaction delay drawn from 0.12–0.20 s. Encounter tuning and the tactical tier scale it. A fresh plan can be interrupted by an actual change such as a stun, a target switch or a failed action. The commitment column is added to planned travel time, up to a 2.8-second total. It gives the fighter time to follow through. [Tier settings and planner](../../runtime/mod/tactical_ai.lua) · [Snapshots and input](../../runtime/mod/wild_ai.lua) · [Encounter assignments](../../runtime/mod/leaders.lua)
+Perception delay and planning interval are separate. Each brain starts with a reaction delay drawn from 0.12–0.20 s. Encounter tuning and the tactical tier scale it, then every opponent waits an additional 0.025 seconds before acting on the snapshot. A fresh plan can be interrupted by an actual change such as a stun, a target switch or a failed action. The commitment column is added to planned travel time, up to a 2.8-second total. It gives the fighter time to follow through. [Tier settings and planner](../../runtime/mod/tactical_ai.lua) · [Snapshots and input](../../runtime/mod/wild_ai.lua) · [Encounter assignments](../../runtime/mod/leaders.lua)
 
 ## How a fighter chooses an action
 

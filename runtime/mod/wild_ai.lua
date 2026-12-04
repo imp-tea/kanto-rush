@@ -579,7 +579,7 @@ return function(sim,ground,moveCost,behaviors,dodgeCost,tactical)
   if w.winner or a.hp<=0 or a.withdrawn then return {}end
   a.manualAim=true
   b.pressure=b.pressure*2^(-math.max(0,now-b.pressureAt)/6);b.pressureAt=now
-  local delay=a.statuses.confuse and confusionDelay or 0
+  local delay=.025+(a.statuses.confuse and confusionDelay or 0)
   local config=tactical and tactical.config(s)
   local requested=config and config.ai and config.aiMode=='tactical'
   local supported,missing

@@ -55,3 +55,23 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..213d353fbd98a0f804b5ce2b656ebd1a
      return
    end
  
+diff --git a/src/core/GamepadMap.lua b/src/core/GamepadMap.lua
+--- a/src/core/GamepadMap.lua
++++ b/src/core/GamepadMap.lua
+@@ -20,4 +20,4 @@
+ GamepadMap.DEFAULT_PAD_ACTIONS = {
+-  rightshoulder = "speedUp", triggerright = "speedUp",
+-  leftshoulder = "speedDown", triggerleft = "speedDown",
++  rightshoulder = "speedUp",
++  leftshoulder = "speedDown",
+   -- FRLG: shoulders also drive l/r via Input dual-emit (see Input:gamepadpressed).
+diff --git a/src/ui/BindingsMenu.lua b/src/ui/BindingsMenu.lua
+--- a/src/ui/BindingsMenu.lua
++++ b/src/ui/BindingsMenu.lua
+@@ -38,4 +38,4 @@
+   { id = "r", label = "R", key = "e", pad = "rightshoulder" },
+-  { id = "speedDown", label = "SPEED -", key = "0", pad = "triggerleft", action = true },
+-  { id = "speedUp", label = "SPEED +", key = "1", pad = "triggerright", action = true },
++  { id = "speedDown", label = "SPEED -", key = "0", action = true },
++  { id = "speedUp", label = "SPEED +", key = "1", action = true },
+ }

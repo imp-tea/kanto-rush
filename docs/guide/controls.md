@@ -17,6 +17,8 @@ In Oak’s lab, walk toward the exit after choosing your starter. When the rival
 | Take off with an eligible party member / try to land | Click left stick | Use Fly from the party menu / Confirm to land |
 | Save or reload in the field | In-game save menu / Continue from title | F1 saves, F2 reloads |
 
+LT and RT leave game speed alone on foot by default. You can assign speed controls to the triggers in the bindings menu.
+
 Practice requires a healthy, visible lead follower and room to deploy. Try your four moves against the ground or cover, then press X again. Practice uses a copy of the lead. Red handles doors, dialogue and item use. With the Cascade Badge, a follower using Cut can actually clear a nearby Cut tree. [Practice](../../runtime/mod/field_practice.lua) · [Flight guide](travel.md)
 
 ## In a field battle
