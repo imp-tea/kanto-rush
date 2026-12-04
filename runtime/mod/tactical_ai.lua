@@ -70,7 +70,7 @@ return function(K,Model,dodgeCost,Behavior,Trial,Prediction)
    local override=s.dojoStyles and s.dojoStyles[a.battler.mon]
    if override==nil then override=config.aiStyle end
    local style,profile,identity=T.behavior.resolve(s.world,a,override)
-   local skill,settings=T.resolveSkill(config.aiSkill,config.aiTuning)
+   local skill,settings=T.resolveSkill(a.labSkill or config.aiSkill,config.aiTuning)
    b.tactics={style=style,styleOverride=override,identity=identity,skill=skill,profile=profile,settings=settings,
     nextThink=s.world.time+.10,candidates={},accepted=0,failed=0,replans=0,stationary=0,
     temperament=random(b,.92,1.08),target=b.target}

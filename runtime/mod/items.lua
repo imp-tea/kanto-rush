@@ -17,6 +17,10 @@ local function hasBit(byte,mask)return math.floor((byte or 0)/mask)%2==1 end
 local potionOrder={[ID.ITEM_POTION]=1,[ID.ITEM_SUPER_POTION]=2,[ID.ITEM_HYPER_POTION]=3,
   [ID.ITEM_MAX_POTION]=4,[ID.ITEM_FULL_RESTORE]=5}
 
+local labItems={ID.ITEM_POTION,ID.ITEM_SUPER_POTION,ID.ITEM_ANTIDOTE,ID.ITEM_PARALYZE_HEAL,
+  ID.ITEM_AWAKENING,ID.ITEM_BURN_HEAL,ID.ITEM_ICE_HEAL,ID.ITEM_FULL_HEAL,ID.ITEM_X_ATTACK,
+  ID.ITEM_X_DEFEND,ID.ITEM_X_SPECIAL,ID.ITEM_X_SPEED,ID.ITEM_X_ACCURACY,ID.ITEM_GUARD_SPEC,ID.ITEM_DIRE_HIT}
+
 local function sortPosition(id,info)
   if potionOrder[id] then return 1,potionOrder[id] end
   if Catching.isBall(id) then return 2,Catching.BALL_BONUS[id] or 10 end
@@ -40,6 +44,12 @@ local function eligible(id,s,info)
   return not (s.trainerId and escapeItems[id])
 end
 function ItemsBar.select(s,delta)
+  if s.lab then
+    local index=1
+    for i,id in ipairs(labItems) do if id==s.item then index=(i-1+delta)%#labItems+1;break end end
+    s.item=labItems[index]
+    return
+  end
   local list,seen={},{}
   for _,pocket in ipairs(pockets) do
     for _,row in ipairs(Bag.listPocket(s.game.session.bag,pocket)) do
@@ -69,6 +79,7 @@ function ItemsBar.remember(s,id)
   session.modData.kantoLastBattleItem=id
 end
 function ItemsBar.label(s)
+  if s.lab then return Items.displayName(s.item).." (unlimited)" end
   local count=s.item and Bag.get(s.game.session.bag,s.item)
   if not count or count==0 then
     ItemsBar.select(s,0)
@@ -98,7 +109,7 @@ end
 local function complete(s,id,notice,message,mon)
   local session=s.game.session
   ItemsBar.afterUse(s,id,mon)
-  if not ItemUse.isFlute(id) and id~=ID.ITEM_POKE_FLUTE then
+  if not s.lab and not ItemUse.isFlute(id) and id~=ID.ITEM_POKE_FLUTE then
     assert(Bag.remove(session.bag,id,1),'Battle item missing during use')
   end
   ItemsBar.remember(s,id)
@@ -218,7 +229,7 @@ end
 function ItemsBar.use(s,throwBall,notice)
   if s.world.time<(s.itemReady or 0) then return end
   local id=s.item
-  if not id or not eligible(id,s) or Bag.get(s.game.session.bag,id)<1 then
+  if not id or not eligible(id,s) or not s.lab and Bag.get(s.game.session.bag,id)<1 then
     ItemsBar.select(s,0);notice(s,"No usable item selected.");return
   end
   if Catching.isBall(id) then throwBall(s,id);return end

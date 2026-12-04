@@ -3,6 +3,7 @@ local Damage = require("src.core.game3.battle.damage")
 local Types = require("src.core.game3.battle.types").ID
 local P = {}
 local definitions = {}
+P.definitions = definitions
 local function passive(id, name, description)
   definitions[id] = {id=id, name=name, description=description}
   return id

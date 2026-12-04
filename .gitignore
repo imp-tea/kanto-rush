@@ -9,3 +9,6 @@ __pycache__/
 /Play-macOS.command
 /Play-Windows.cmd
 /Play-Linux.sh
+/Play-macOS-kanto-rush-*.command
+/Play-Windows-kanto-rush-*.cmd
+/Play-Linux-kanto-rush-*.sh

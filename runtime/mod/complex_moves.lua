@@ -27,7 +27,7 @@ return function(K,Finishers,Loadout,nativeMove)
   local keys={};for key in pairs(w.library.moves)do keys[#keys+1]=key end;table.sort(keys)
   for _,key in ipairs(keys)do
    local r=w.library.moves[key]
-   if N.copyable(r)then
+   if not r.labOnly and N.copyable(r)then
     local power=Moves.get(nativeMove(r)).power or 0
     local name=r.id:match(':([^:]+)$')
     if power>=40 and power<=80 and not unique[name]then unique[name]=key end

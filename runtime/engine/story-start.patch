@@ -2,26 +2,21 @@ diff --git a/main.lua b/main.lua
 index c5bad24a7ec5db33cbbb30437ff062a45540f6de..1dee3378d4777014345eeb1abf17551ebdb6c3ac 100644
 --- a/main.lua
 +++ b/main.lua
-@@ -645,6 +645,7 @@ local function rebuildLauncherInProcess(opts)
- end
- 
+@@ -646,4 +646,5 @@ end
+
  local function returnToLauncher(opts)
 +  if os.getenv("KANTO_RUSH_MODE") then love.event.quit(); return end
    if not Game or quitToLauncher then return end
    opts = opts or {}
-   if not require("src.core.HostShell").canRestart() then
-@@ -678,6 +679,7 @@ function bootGame(version, cartId, opts)
-   local recovered, recoveryError, recoveryNotice = require("src.box.Transaction").recover(
+@@ -679,4 +680,5 @@ function bootGame(version, cartId, opts)
      require("src.core.SaveData").persistenceFs())
    if recoveryNotice then require("src.core.Logger").warn("%s", recoveryNotice) end
 +  if not recovered and os.getenv("KANTO_RUSH_MODE") then error(recoveryError) end
    if not recovered then
      Importer = makeLauncher({ initialTab = "box" })
-     Importer._boxState = nil
-@@ -954,6 +956,15 @@ function love.load(args)
-     return
+@@ -955,4 +957,13 @@ function love.load(args)
    end
- 
+
 +  if os.getenv("KANTO_RUSH_MODE") == "import" then
 +    require("kanto_setup").run()
 +    return
@@ -33,50 +28,113 @@ index c5bad24a7ec5db33cbbb30437ff062a45540f6de..1dee3378d4777014345eeb1abf17551e
 +  end
    local RomImporter = require("src.import.RomImporter")
    local resolvedLaunch = LaunchOptions.resolveRequest(arg, args)
-   local forceImport = os.getenv("POKEPORT_FORCE_IMPORT") == "1"
-@@ -1087,7 +1098,7 @@ function love.update(dt)
-   if editorMode then return EditorApp.update(dt) end
+@@ -1088,5 +1099,5 @@ function love.update(dt)
    if TouchEditor then return TouchEditor.update(dt) end
    if Studio then return Studio.update(dt) end
 -  local launchURI = LaunchOptions.pollURI()
 +  local launchURI = not os.getenv("KANTO_RUSH_MODE") and LaunchOptions.pollURI()
    if launchURI then love.handlers.intent_uri(launchURI) end
    if deferredLaunchRequest and not launcherBusy() then
-     local request = deferredLaunchRequest
+diff --git a/src/core/Game3.lua b/src/core/Game3.lua
+index 4cb9dc7d9e6cb4dfa61e4fc97ae5be76890c62bd..0869f56f1c653f763deef75aa8bd120003fa6360 100644
+--- a/src/core/Game3.lua
++++ b/src/core/Game3.lua
+@@ -532,4 +532,8 @@ end
+ function Game3:_handleBootAction(action)
+   if not action then return end
++  if action.action == "combat_lab" then
++    self.kantoCombatLab.open()
++    return
++  end
+   if action.action == "continue" then
+     local ok, save = pcall(SaveData.load)
+@@ -1099,4 +1103,8 @@ function Game3:resize() end
+ function Game3:mousepressed(x, y, button, istouch)
+   if istouch then return end
++  if button == 1 and self.phase == "boot" and self.boot.phase == Boot.PHASE.CREDIT then
++    self.boot.creditClicked = true
++    return
++  end
+   if os.getenv("POKEPORT_TOUCH") == "1" then
+     return self:touchpressed("mouse", x, y)
+@@ -1164,4 +1172,8 @@ end
+
+ function Game3:touchpressed(id, x, y, dx, dy, pressure)
++  if self.phase == "boot" and self.boot.phase == Boot.PHASE.CREDIT then
++    self.boot.creditClicked = true
++    return
++  end
+   if self.touchControls and self.touchControls:touchpressed(id, x, y) then return end
+   if not ModRuntime.wantsHook("input.pointer") then return end
 diff --git a/src/core/GamepadMap.lua b/src/core/GamepadMap.lua
+index 7dce2757d677bb9216895e6bdff2df6a97997ac1..8de58644d4d2334babea97e818fb201a58f2a71a 100644
 --- a/src/core/GamepadMap.lua
 +++ b/src/core/GamepadMap.lua
-@@ -20,4 +20,4 @@
+@@ -19,6 +19,6 @@ GamepadMap.TRIGGER_OFF = 0.2
+
  GamepadMap.DEFAULT_PAD_ACTIONS = {
 -  rightshoulder = "speedUp", triggerright = "speedUp",
 -  leftshoulder = "speedDown", triggerleft = "speedDown",
 +  rightshoulder = "speedUp",
 +  leftshoulder = "speedDown",
    -- FRLG: shoulders also drive l/r via Input dual-emit (see Input:gamepadpressed).
+ }
 diff --git a/src/ui/BindingsMenu.lua b/src/ui/BindingsMenu.lua
+index 4cc91c99664a3a3ac908cf881ad0f5a271e87998..bc0af70f0fe110efb42129a3c28464032ff0ab15 100644
 --- a/src/ui/BindingsMenu.lua
 +++ b/src/ui/BindingsMenu.lua
-@@ -38,4 +38,4 @@
+@@ -37,6 +37,6 @@ BindingsMenu.GEN3_BUTTONS = {
+   { id = "l", label = "L", key = "q", pad = "leftshoulder" },
    { id = "r", label = "R", key = "e", pad = "rightshoulder" },
 -  { id = "speedDown", label = "SPEED -", key = "0", pad = "triggerleft", action = true },
 -  { id = "speedUp", label = "SPEED +", key = "1", pad = "triggerright", action = true },
 +  { id = "speedDown", label = "SPEED -", key = "0", action = true },
 +  { id = "speedUp", label = "SPEED +", key = "1", action = true },
  }
+
 diff --git a/src/ui/game3/boot.lua b/src/ui/game3/boot.lua
+index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..316793933693430308c42738dedd76129f47e7bf 100644
 --- a/src/ui/game3/boot.lua
 +++ b/src/ui/game3/boot.lua
-@@ -26,2 +26,3 @@
+@@ -25,4 +25,5 @@ Boot.PHASE = {
+   INTRO = "intro",
    COPYRIGHT = "copyright",
 +  CREDIT = "kanto_credit",
    TITLE = "title",
-@@ -129,2 +130,3 @@
+   TITLE_RESTART = "title_restart",
+@@ -128,4 +129,5 @@ function Boot.new(game)
+   local state = {
      phase = Boot.PHASE.INTRO,
 +    creditPending = os.getenv("KANTO_RUSH_MODE") == "story" and not (game and game.boot),
      -- Retain the mod's session preference when returning to the title screen.
-@@ -370,4 +372,19 @@
+     skipControlsGuide = game and game.boot and game.boot.skipControlsGuide or false,
+@@ -193,14 +195,12 @@ end
+ Boot.hasMysteryGift = hasMysteryGift
+
+-local MENU_SCROLL_TILES = 4
+-
+ local function menuItems(state)
+-  if state.hasContinue then
+-    if hasMysteryGift(state) then
+-      return { "CONTINUE", "NEW GAME", "MYSTERY GIFT", "EXIT" }
+-    end
+-    return { "CONTINUE", "NEW GAME", "EXIT" }
+-  end
+-  return { "NEW GAME", "EXIT" }
++  local items = {}
++  if state.hasContinue then items[#items+1] = "CONTINUE" end
++  items[#items+1] = "NEW GAME"
++  if state.hasContinue and hasMysteryGift(state) then items[#items+1] = "MYSTERY GIFT" end
++  if os.getenv("KANTO_RUSH_MODE") == "story" then items[#items+1] = "COMBAT LAB" end
++  items[#items+1] = "EXIT"
++  return items
+ end
+
+@@ -369,6 +369,21 @@ function Boot.update(state, input, dt)
+       state.introMovie:destroy()
        state.introMovie = nil
-+      state.timer = 0
+-      state.phase = Boot.PHASE.TITLE
+       state.timer = 0
 +      if state.creditPending then
 +        state.creditPending = nil
 +        state.phase = Boot.PHASE.CREDIT
@@ -92,33 +150,107 @@ diff --git a/src/ui/game3/boot.lua b/src/ui/game3/boot.lua
 +    if state.creditClicked or a() then
 +      state.creditClicked = nil
 +      state.timer = 0
-       state.phase = Boot.PHASE.TITLE
--      state.timer = 0
++      state.phase = Boot.PHASE.TITLE
        enterTitle(state)
-@@ -610,3 +627,8 @@
+     end
+@@ -432,7 +447,7 @@ function Boot.update(state, input, dt)
+         state.fadeT, state.fadeTarget = 0, 0
+         return beginNewGame(state)
+-      elseif pending == "exit" then
++      elseif pending == "exit" or pending == "combat_lab" then
+         state.fadeT, state.fadeTarget = 0, 0
+-        return { action = "exit" }
++        return { action = pending }
+       elseif pending == "mystery_gift" then
+         state.fadeT, state.fadeTarget = 0, 0
+@@ -458,4 +473,5 @@ function Boot.update(state, input, dt)
+         -- pokefirered/src/main_menu.c:483 MAIN_MENU_MYSTERYGIFT
+         or (choice == "MYSTERY GIFT") and "mystery_gift"
++        or (choice == "COMBAT LAB") and "combat_lab"
+         or "exit"
+       beginMenuFade(state, "black", 0, 16, fadeAction)
+@@ -465,8 +481,6 @@ function Boot.update(state, input, dt)
+     elseif up() and state.menuIndex > 1 then
+       state.menuIndex = state.menuIndex - 1
+-      if state.menuIndex == 1 then state.menuScroll = 0 end
+     elseif down() and state.menuIndex < #items then
+       state.menuIndex = state.menuIndex + 1
+-      if state.menuIndex == 4 then state.menuScroll = MENU_SCROLL_TILES end
+     end
+     return nil
+@@ -504,6 +518,4 @@ local MENU_FILL = { 1, 1, 1, 1 } -- pokefirered/graphics/main_menu/textbox.pal:1
+ local ACCENT_MALE = { 4 / 31, 16 / 31, 31 / 31, 1 }
+ local ACCENT_FEMALE = { 31 / 31, 3 / 31, 21 / 31, 1 }
+-local WIN0V_CONTINUE = { { 0x02, 0x5E }, { 0x62, 0x7E }, { 0x82, 0x9E }, { 0xA2, 0xBE } }
+-local WIN0V_NOCONTINUE = { { 0x02, 0x1E }, { 0x22, 0x3E } }
+
+ local function darkenOutside(W, H, x0, y0, x1, y1)
+@@ -527,15 +539,12 @@ local function drawMainMenu(state, W, H)
+   local x, y = 24, 8
+
++  local items = menuItems(state)
++  local function rowY(index)
++    return 8 + (index - 1) * 32 + (state.hasContinue and index > 1 and 64 or 0)
++  end
++  local scroll = math.max(0, rowY(state.menuIndex) + 24 - H)
+   if state.hasContinue then
+-    local gift = hasMysteryGift(state)
+-    local scroll = (gift and state.menuIndex ~= 1) and (state.menuScroll or 0) or 0
+-    local dy = scroll * 8
+-    y = y - dy
+-    Window.userFrame(Window.template(3, 1 - scroll, 24, 10), frameType) -- pokefirered/src/main_menu.c:84
+-    Window.userFrame(Window.template(3, 13 - scroll, 24, 2), frameType) -- pokefirered/src/main_menu.c:93
+-    Window.userFrame(Window.template(3, 17 - scroll, 24, 2), frameType) -- pokefirered/src/main_menu.c:102
+-    if gift then
+-      Window.userFrame(Window.template(3, 21 - scroll, 24, 2), frameType)
+-    end
++    y = y - scroll
++    Window.userFrame(Window.template(3, y / 8, 24, 10), frameType)
+     Window.printPx(RomText.plain("gText_Continue"), x + 2, y + 2, { colors = head })
+     Window.printPx(RomText.plain("gText_Player"), x + 2, y + 18, { colors = stat }) -- pokefirered/src/main_menu.c:623
+@@ -549,23 +558,17 @@ local function drawMainMenu(state, W, H)
+     Window.printPx(RomText.plain("gText_Badges"), x + 2, y + 66, { colors = stat }) -- pokefirered/src/main_menu.c:672
+     Window.printPx(tostring(info.badges or 0), x + 62, y + 66, { colors = stat })
+-    Window.printPx(RomText.plain("gText_NewGame"), 24 + 2, 104 + 2 - dy, { colors = head })
+-    -- pokefirered/src/main_menu.c:377 gText_MysteryGift
+-    Window.printPx(RomText.plain(gift and "gText_MysteryGift" or "gText_MenuExit"),
+-      24 + 2, 136 + 2 - dy, { colors = head })
+-    if gift then
+-      Window.printPx(RomText.plain("gText_MenuExit"), 24 + 2, 168 + 2 - dy, { colors = head })
+-    end
+-    local rows = WIN0V_CONTINUE[state.menuIndex] or WIN0V_CONTINUE[1] -- pokefirered/src/main_menu.c:565
+-    darkenOutside(W, H, 18, math.max(0, rows[1] - dy), 222, rows[2] - dy)
+-    if gift and scroll == 0 then
+-      ListMenu.drawArrow("down", W / 2, H - 8, math.floor((state.blink or 0) * 60))
++  end
++  local labels = { ["NEW GAME"]="gText_NewGame", ["MYSTERY GIFT"]="gText_MysteryGift", EXIT="gText_MenuExit" }
++  for i = state.hasContinue and 2 or 1, #items do
++    local top = rowY(i) - scroll
++    if top < H and top + 24 > 0 then
++      Window.userFrame(Window.template(3, top / 8, 24, 2), frameType)
++      Window.printPx(labels[items[i]] and RomText.plain(labels[items[i]]) or "Combat Lab", x + 2, top + 2, {colors=head})
+     end
+-  else
+-    Window.userFrame(Window.template(3, 1, 24, 2), frameType)
+-    Window.userFrame(Window.template(3, 5, 24, 2), frameType)
+-    Window.printPx(RomText.plain("gText_NewGame"), 24 + 2, 8 + 2, { colors = head })
+-    Window.printPx(RomText.plain("gText_MenuExit"), 24 + 2, 40 + 2, { colors = head })
+-    local rows = WIN0V_NOCONTINUE[state.menuIndex] or WIN0V_NOCONTINUE[1]
+-    darkenOutside(W, H, 18, rows[1], 222, rows[2])
++  end
++  local selected = rowY(state.menuIndex) - scroll
++  darkenOutside(W, H, 18, selected - 6, 222, selected + (items[state.menuIndex] == "CONTINUE" and 86 or 22))
++  if rowY(#items) - scroll >= H then
++    ListMenu.drawArrow("down", W / 2, H - 8, math.floor((state.blink or 0) * 60))
+   end
+
+@@ -610,4 +613,9 @@ function Boot.draw(state)
    love.graphics.clear(0, 0, 0, 1)
--
-+
+
 +  if state.phase == Boot.PHASE.CREDIT then
 +    require("kanto_credit").draw(W, H, state.timer)
 +    return
 +  end
 +
    if state.phase == Boot.PHASE.INTRO and state.introMovie then
-diff --git a/src/core/Game3.lua b/src/core/Game3.lua
---- a/src/core/Game3.lua
-+++ b/src/core/Game3.lua
-@@ -1100,2 +1100,6 @@
-   if istouch then return end
-+  if button == 1 and self.phase == "boot" and self.boot.phase == Boot.PHASE.CREDIT then
-+    self.boot.creditClicked = true
-+    return
-+  end
-   if os.getenv("POKEPORT_TOUCH") == "1" then
-@@ -1165,2 +1169,6 @@
- function Game3:touchpressed(id, x, y, dx, dy, pressure)
-+  if self.phase == "boot" and self.boot.phase == Boot.PHASE.CREDIT then
-+    self.boot.creditClicked = true
-+    return
-+  end
-   if self.touchControls and self.touchControls:touchpressed(id, x, y) then return end
+     state.introMovie:draw()

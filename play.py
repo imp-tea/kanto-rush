@@ -323,7 +323,7 @@ def setup(args, profile, executable):
             print(
                 "Building the combat kernel, audio, maps and field graphics", flush=True
             )
-            assemble(stage, mod)
+            assemble(stage, mod, pmd)
             print(
                 "Verifying New Game, starter selection and field combat in a temporary profile…",
                 flush=True,

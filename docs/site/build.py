@@ -22,7 +22,7 @@ GUIDE = SITE.parent / "guide"
 OUT = ROOT / "build" / "guide-site"
 CACHE = ROOT / "build" / "guide-tools"
 NAV = {
-    "Getting started": {"README": "Guide home", "battle": "First field battles", "controls": "Controls and settings"},
+    "Getting started": {"README": "Guide home", "battle": "First field battles", "combat-lab": "Combat Lab", "controls": "Controls and settings"},
     "Battles and your team": {"moves": "Field moves", "passives": "Passive abilities", "terrain": "Battlefield terrain",
                              "items": "Items and equipment", "opponents": "Opponent AI"},
     "Exploring Kanto": {"bosses": "Gym leaders and bosses", "maps": "Edited maps", "encounters": "Wild encounters",

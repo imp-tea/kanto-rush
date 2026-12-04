@@ -47,15 +47,16 @@ def prepare_python():
 
 
 def write_launcher(identity):
+    suffix = "" if identity == "kanto-rush" else f"-{identity}"
     if os.name == "nt":
-        name = "Play-Windows.cmd"
+        name = f"Play-Windows{suffix}.cmd"
         script = (
             '@echo off\r\nsetlocal\r\npushd "%~dp0" || exit /b 1\r\n'
             f'".venv\\Scripts\\python.exe" -m installer.launch {identity}\r\n'
             'set "result=%errorlevel%"\r\npopd\r\nif not "%result%"=="0" pause\r\nexit /b %result%\r\n'
         )
     else:
-        name = "Play-macOS.command" if sys.platform == "darwin" else "Play-Linux.sh"
+        name = f"Play-macOS{suffix}.command" if sys.platform == "darwin" else f"Play-Linux{suffix}.sh"
         script = (
             '#!/bin/sh\ncd "$(dirname "$0")" || exit 1\n'
             f"exec .venv/bin/python -m installer.launch {identity}\n"

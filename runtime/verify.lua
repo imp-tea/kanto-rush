@@ -43,6 +43,126 @@ return function(game)
   assert(game.boot.phase=="title", "Clicking the credit should open the FireRed title")
   frames(20)
   waitFor("main menu",function() return game.boot.phase=="menu" end,function() ui("a") end,500)
+  do
+    local Boot=require("src.ui.game3.boot")
+    local Stack=require("src.ui.game3.stack")
+    local function ready()
+      return game.boot and game.boot.phase=="menu" and not game.boot.fadeThen
+        and not (game.boot.menuFade and game.boot.menuFade:fadeActive())
+    end
+    waitFor("title menu fade",ready,function() frames(2) end,100)
+    for _,saved in ipairs({false,true}) do
+      local choices=Boot.menuItems({hasContinue=saved})
+      assert(choices[#choices-1]=="COMBAT LAB" and choices[#choices]=="EXIT")
+    end
+    love.math.setRandomSeed(1407)
+    ui("dpdown")
+    ui("a")
+    waitFor("Combat Lab editor",function() return game.kantoCombatLab.editing end,function() frames(2) end,100)
+    assert(game.session.combatLab and game.session.map=="FR_COMBAT_LAB_1")
+    local function taps(key,n) for i=1,n do ui(key) end end
+    assert(game:saveGame()==false,"Saving in the Lab editor must be disabled")
+    -- Choose a Lab-only player and assign a type passive and a compatible TM.
+    taps("dpdown",3);ui("a");ui("a") -- player, species #004
+    taps("rightshoulder",4);taps("dpright",4);ui("a") -- #152 Chikorita
+    ui("dpdown");ui("dpright")
+    ui("dpdown");ui("a");taps("leftshoulder",6);ui("a") -- first passive
+    ui("dpdown");ui("a");ui("dpdown");ui("a") -- first held item
+    ui("dpdown");ui("a");taps("leftshoulder",6);ui("dpdown");ui("a") -- Attract (TM45)
+    ui("b");taps("dpdown",2);ui("a") -- second enemy
+    ui("a")
+    for i=1,43 do game.kantoCombatLab.input("up") end -- first species in the grid
+    taps("dpright",12);ui("a") -- #013 Weedle, Bug/Poison
+    taps("dpdown",2);ui("a");ui("rightshoulder");ui("a") -- last of six passives
+    ui("dpdown");ui("dpright") -- Boss AI
+    taps("dpdown",8);ui("a");ui("rightshoulder");ui("a");ui("b") -- last move in slot 8
+    ui("dpdown");ui("a");ui("b") -- third enemy
+    taps("dpup",4) -- Arena
+    for i=1,4 do
+      ui("dpright")
+      assert(game.session.map=="FR_COMBAT_LAB_"..(i%4+1))
+    end
+    ui("dpup");ui("a");ui("a") -- position, grab player
+    game:gamepadaxis(nil,"lefty",1);frames(30);game:gamepadaxis(nil,"lefty",0)
+    ui("a");ui("b");ui("dpup");ui("a")
+    local s=assert(Stack.top().mod)
+    local player=s.world.actors[1]
+    assert(s.lab and #s.world.actors==4 and s.world.actors[3].labSkill=="gym")
+    assert(player.species==152 and s.mon.level==26 and s.mon.item>0)
+    assert(player.passiveName=="Clinging Growth" and player.moves[1]=="152:MOVE_ATTRACT",
+      "Chikorita should be able to select its Grass passive and TM45")
+    local startX,startY=player.x,player.y
+    assert(startY>200 and player.moves[1] and s.world.library.moves[player.moves[1]].adaptation.species==152)
+    local boss=s.world.actors[3]
+    assert(boss.species==13 and boss.passiveName=="Venomous" and boss.moves[8]=="013:MOVE_STRING_SHOT")
+    local equipped=0
+    for _,move in pairs(boss.moves) do
+      assert(move=="013:MOVE_POISON_STING" or move=="013:MOVE_STRING_SHOT")
+      equipped=equipped+1
+    end
+    assert(equipped==2 and s.opponents[2].level==25 and game:saveGame()==false)
+    print("PASS species-restricted player TM and passive, dual-type boss passive and two legal moves in eight slots")
+    ui("leftshoulder");frames(30)
+    ui("start");local paused=s.world.time;frames(6);assert(s.world.time==paused);ui("start")
+    ui("dpdown");paused=s.world.time;frames(5);assert(s.world.time==paused)
+    ui("back");assert(game.kantoCombatLab.editing)
+    ui("a");local retry=Stack.top().mod
+    assert(retry.world~=s.world and retry.world.actors[1].hp==retry.world.actors[1].maxHP)
+    assert(retry.lab.fighters[1].x==startX and retry.lab.fighters[1].y==startY)
+    local sim=assert(love.filesystem.load("mods/kanto_field/kernel.lua"))().sim
+    local function verifyFinalFaint(battle,actor)
+      -- Stretch the cry past the visual hold even on a muted verification machine.
+      local cryPlaying=battle.audio.cryPlaying
+      local holdCry=true
+      function battle.audio:cryPlaying() return holdCry or cryPlaying(self) end
+      actor.hp=0
+      sim.finishRound(battle.world)
+      waitFor("faint animation",function() return battle.endAge>=.9 end,function() frames(1) end,500)
+      assert(not game.kantoCombatLab.editing and actor.age>=.8 and battle.audio:state(actor).fainted)
+      holdCry=false
+      waitFor("editor after faint and cry",function() return game.kantoCombatLab.editing end,function() frames(2) end,900)
+    end
+    verifyFinalFaint(retry,retry.world.actors[1])
+    ui("a")
+    local group=Stack.top().mod
+    for i=2,3 do
+      group.world.actors[i].hp=0
+      sim.finishRound(group.world)
+      frames(2)
+      assert(not game.kantoCombatLab.editing and not group.world.winner)
+    end
+    verifyFinalFaint(group,group.world.actors[4])
+    -- Remove every enemy and exercise a move in an empty arena.
+    for i=1,3 do
+      taps("dpdown",4);ui("a");ui("dpup");ui("dpup");ui("a")
+    end
+    ui("a");frames(10)
+    local solo=Stack.top().mod
+    assert(solo.world.practice and solo.world.actors[2].withdrawn)
+    ui("leftshoulder");frames(40)
+    local ids=require("src.core.game3.constants.firered.items").byName
+    player=solo.world.actors[1]
+    for i=1,2 do
+      player.hp=math.floor(player.maxHP/2)
+      local hp=player.hp
+      ui("x");assert(player.hp>hp and solo.item==ids.ITEM_POTION,"Unlimited potion failed")
+      waitFor("item cooldown",function()return solo.world.time>=solo.itemReady end,function()frames(5)end,180)
+    end
+    local count=0
+    repeat
+      assert(not Items.displayName(solo.item):lower():find("berry"))
+      assert(not require("src.core.game3.battle.catching").isBall(solo.item))
+      ui("dpdown");count=count+1
+    until solo.item==ids.ITEM_POTION or count>20
+    assert(count==15,"Unexpected Lab supply list")
+    ui("start");ui("start") -- resume after cycling the item selector
+    verifyFinalFaint(solo,player)
+    print("PASS player, final group opponent and solo faints finish their animation and cry before editing")
+    ui("dpup");ui("a")
+    assert(game.phase=="boot" and not game.session)
+    print("PASS Combat Lab title entry, four arenas, species grid, group AI, pause and reset")
+    waitFor("main menu after Lab",function()return game.boot.phase=="menu"end,function()ui("a")end,300)
+  end
   waitFor("New Game",function() return game.boot.newGame end,function() ui("a") end,500)
   local oak=false
   waitFor("Oak's introduction",function() return game.phase=="field" end,function()
@@ -174,6 +294,30 @@ return function(game)
   assert(game.session==session and game.phase=="field" and #(Runtime.errors or {})==0)
   assert(not package.loaded["src.import.RomImporter"] and not package.loaded["src.import.LauncherView"])
   print("PASS resumed exploration in "..session.map)
+  -- Enter again with Continue available and compare the original slot byte-for-byte.
+  assert(game:saveGame())
+  local saveFile=require("src.core.SaveData").saveFilename()
+  local saved=assert(love.filesystem.read(saveFile))
+  game:returnToTitle({skipIntro=true})
+  local function titleMenu()
+    waitFor("saved title menu",function()
+      local boot=game.boot
+      return boot and boot.phase=="menu" and not boot.menuFade:fadeActive()
+    end,function() if game.boot.phase=="menu" then frames(2) else ui("a") end end,500)
+    assert(game.boot.hasContinue)
+  end
+  titleMenu()
+  local options=require("src.ui.game3.boot").menuItems(game.boot)
+  for i=2,#options-1 do ui("dpdown") end
+  ui("a")
+  waitFor("saved-slot Lab entry",function()return game.kantoCombatLab.editing end,function()frames(2)end,100)
+  assert(game:saveGame()==false)
+  ui("dpup");ui("a");titleMenu()
+  assert(love.filesystem.read(saveFile)==saved)
+  ui("a")
+  waitFor("Continue after the Lab",function()return game.session and game.session.party[1] end,function()frames(2)end,200)
+  assert(game.session.map==session.map and game.session.party[1].personality==session.party[1].personality)
+  print("PASS existing story slot survived Combat Lab and Continue loaded the same starter")
   assert(love.filesystem.write("story-verified.txt","New Game, starter, first rival field battle and return\n"))
   love.event.quit(0)
 end

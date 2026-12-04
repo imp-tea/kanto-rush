@@ -1063,6 +1063,13 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     g.pop()
   end
   local view={}
+  function view.faintDuration(actor)
+    local clip=kernel.poses.select(actor,lib,clips)
+    return clip and clip.directions[actor.facing+1].duration_ticks*lib.timebase.seconds_per_tick or 0
+  end
+  function view.labBody(body, add)
+    for _,clip in ipairs(body.clips) do clips[clip.id]=add and clip or nil end
+  end
   function view.fieldBody(id,facing,age,x,y,alpha,shiny)
     return drawClip(clips[id],facing,age,x,y,true,alpha,nil,shiny)
   end
@@ -1169,9 +1176,10 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       end
       if battleFlow then battleFlow.drawHUD(s,drawClip)end
       if s.dojo then
-        local tw=Font.measure("F3 setup / F4 reset",{small=true})
+        local hint=s.lab and "Select / R: edit" or "F3 setup / F4 reset"
+        local tw=Font.measure(hint,{small=true})
         s.hud:mark(width-tw-4,37,tw,13)
-        text("F3 setup / F4 reset",width-tw-4,37)
+        text(hint,width-tw-4,37)
       end
       if s.aiDebug then
         local b=s.brain;local foe=s.world.actors[s.targetId or 2]

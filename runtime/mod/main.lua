@@ -290,8 +290,8 @@ Stack.onClear(function()
     s.cancel()
   end
 end)
-mod.hooks:wrap("save.write",function(nextHook)
-  if active then return false end
+mod.hooks:wrap("save.write",function(nextHook,game)
+  if active or game and game.session and game.session.combatLab then return false end
   return nextHook()
 end)
 -- Scale each recipient's final award after native splits and held-item/trade
@@ -345,9 +345,8 @@ local function bind(s,actor,mon)
   local dex=Pokemon.national(mon.species)
   Sim.setSpecies(s.world,actor,dex)
   actor.unownForm=dex==201 and unownKey(mon.personality) or nil
-  actor.moves=actor.id~=1 and (Leaders.moves(library,s.trainerId,dex,mon.fieldTrainerSlot or s.enemySlot) or Loadout.enemy(mon,s.trainerId,s.trainerTower))
+  actor.moves=s.dojoRosterMoves and s.dojoRosterMoves[mon] or actor.id~=1 and (Leaders.moves(library,s.trainerId,dex,mon.fieldTrainerSlot or s.enemySlot) or Loadout.enemy(mon,s.trainerId,s.trainerTower))
     or Loadout.equipped(s.game.session,mon)
-  if s.dojoRosterMoves and s.dojoRosterMoves[mon] then actor.moves=s.dojoRosterMoves[mon] end
   actor.stamina=100
   Misty.Log.event("combat.bind",{actor=actor.id,species=dex,level=mon.level})
   resetCooldowns(actor)
@@ -661,6 +660,7 @@ local function throwBall(s,ballId,contactChance,confirmed)
 end
 
 local function update(s,dt)
+  if s.lab and active~=s then return end
   if s.returnPan then Misty.Exit.stepReturn(s,dt);return end
   if s.evolving or s.rewardUI or s.choosingReplacement or s.itemPartyOpen or s.catchingUI then return end
   if s.cut or s.transfer or s.ball or s.world.winner then Misty.Exit.cancelRun(s)end
@@ -684,12 +684,19 @@ local function update(s,dt)
   end
   if s.lossSpeech then return end
   Impact.updateNumbers(s,dt)
-  if s.dojo and s.world.winner then
+  if s.dojo and (s.world.winner or s.lab and s.world.actors[1].hp<=0) then
     s.audio:sync()
     s.endAge=s.endAge+dt
-    for _,actor in ipairs(s.world.actors)do if actor.hp<=0 then actor.age=actor.age+dt end end
-    if s.endAge>=.8 and not s.audio:cryPlaying()and not Misty.Flow.blastVisualsPlaying(s)then
-      if not (s.aiTeam and s.aiTeam.advance())then s.game.kantoDojo.menu() end
+    local hold=.8
+    for _,actor in ipairs(s.world.actors) do
+      if actor.hp<=0 and not actor.withdrawn then
+        actor.age=s.endAge
+        hold=math.max(hold,view.faintDuration(actor))
+      end
+    end
+    if s.endAge>=hold and not s.audio:cryPlaying() and not Misty.Flow.blastVisualsPlaying(s) then
+      if s.lab then s.game.kantoCombatLab.reset()
+      elseif not (s.aiTeam and s.aiTeam.advance()) then s.game.kantoDojo.menu() end
     end
     return
   end
@@ -966,6 +973,7 @@ local function openEncounter(nextHook,game,enc)
   if #team==0 then return decline("empty party") end
   local rows
   if tid then rows=Leaders.party(tid,enc.foe.party)
+  elseif enc.lab then rows=enc.lab.enemies
   elseif ghost=='hidden' then
     -- A fixed body supplies a footprint. The unidentified roll never enters
     -- the field actor, its loadout, status effects or presentation.
@@ -990,7 +998,7 @@ local function openEncounter(nextHook,game,enc)
   RockTerrain.bind(w,Sim)
   local opponents={}
   for slot,row in ipairs(rows) do
-    local foe=Battle.makeFieldFoe(row,not tid and not enc.dojo and game.session)
+    local foe=enc.lab and row or Battle.makeFieldFoe(row,not tid and not enc.dojo and game.session)
     if not tid and not enc.dojo and not ghost and not row.item and not row.heldItem
         and foe.species==25 and (foe.item or 0)==0 and Rng.Random()%100<5 then
       foe.item,foe.heldItem=Misty.Held.ids.LIGHT_BALL,Misty.Held.ids.LIGHT_BALL
@@ -1009,7 +1017,7 @@ local function openEncounter(nextHook,game,enc)
     foe.isShiny=row.isShiny
     opponents[#opponents+1]=foe
   end
-  local s={staticNpc=staticNpc,trainerTower=enc.trainerTower,trainerPic=enc.foe.trainerPicId,roamer=enc.foe.roamer,towerGhost=ghost,dojo=enc.dojo,world=w,game=game,mon=team[1],team=team,teamSlots=teamSlots,slot=1,opponents=opponents,enemySlot=1,
+  local s={lab=enc.lab,dojoGroup=enc.lab and #rows>1,dojoRosterMoves=enc.lab and enc.lab.moves,staticNpc=staticNpc,trainerTower=enc.trainerTower,trainerPic=enc.foe.trainerPicId,roamer=enc.foe.roamer,towerGhost=ghost,dojo=enc.dojo,world=w,game=game,mon=team[1],team=team,teamSlots=teamSlots,slot=1,opponents=opponents,enemySlot=1,
     foe=opponents[1],partyRoster=enc.party,complete=enc.complete,cancel=enc.cancel,ground=stage,
     trainerId=tid,trainerClass=trainerClass,trainerName=enc.foe.trainerName,aiSkill=Leaders.aiSkill(tid,trainerClass,enc.trainerTower),leaderTuning=Leaders.tuning(tid,trainerClass),prize=tid and not enc.trainerTower and math.min(Prize.calc(tid,{double=enc.fieldPair}),Prize.MAX_MONEY-game.session.money),
     firstBattle=enc.firstBattle,earlyRival=enc.earlyRival,
@@ -1047,6 +1055,16 @@ local function openEncounter(nextHook,game,enc)
     if not ground.placeReplacement(stage,w,b,a,Sim) then return decline("no clear foe footprint") end
   elseif not ground.placeWild(stage,w,b,Sim,hook,s.safari and s.safari.pilot and Misty.Safari.pilot.landing(s,Sim)) then return decline("no reachable wild spawn") end
   if Misty.Groups.attach(s,bind)==false then return decline("no partner spawn") end
+  if enc.lab then
+    for i,f in ipairs(enc.lab.fighters) do
+      w.actors[i].x,w.actors[i].y=f.x,f.y
+      w.actors[i].labSkill=f.skill
+    end
+    if #enc.lab.fighters==1 then
+      w.practice=true
+      b.withdrawn,b.hp,b.moves,b.x,b.y=true,0,{},-w.w,-w.h
+    end
+  end
   if enc.foe.wildPool then
     local seen={}
     if ghost~='hidden' then
@@ -1064,7 +1082,7 @@ local function openEncounter(nextHook,game,enc)
   s.participants,s.keepLoadouts={[1]=true},{}
   Misty.Rewards.attach(s)
   s.selectedSlot=nextMember(s,1,1)
-  s.item=game.session.modData.kantoLastBattleItem
+  s.item=not s.lab and game.session.modData.kantoLastBattleItem
   Items.select(s,0)
   Misty.attachMoves(s)
   Misty.attachAIItems(s,enc)
@@ -1143,6 +1161,34 @@ local function openEncounter(nextHook,game,enc)
   end
   return true
 end
+mod.events:on("game.ready",function(ev)
+  local game=ev.game
+  local function makeRoster()
+    return module("combat_lab_roster.lua")(library,module,view,kernel,Misty.Passives,Misty.Held.ids,nativeMove)
+  end
+  local function battle(config,roster)
+    local lab={fighters=config.fighters,moves={},enemies={}}
+    local player
+    for i,f in ipairs(config.fighters) do
+      local mon,moves=roster.individual(f,i)
+      lab.moves[mon]=moves
+      if i==1 then player=mon else lab.enemies[#lab.enemies+1]=mon end
+    end
+    if #lab.enemies==0 then
+      -- Several moves expect a stable target even when fired into empty space.
+      local empty=roster.individual(config.fighters[1],2)
+      lab.enemies[1],lab.moves[empty]=empty,{}
+    end
+    game.session.party={player}
+    local ai={ai=true,aiMode="tactical",aiStyle="auto",aiSkill="trainer"}
+    openEncounter(function() error("Combat Lab staging failed") end,game,
+      {lab=lab,dojo=ai,party={player},foe=lab.enemies[1],cancel=function() end})
+    active.intro,active.introPrompt=0,nil
+    active.focusX,active.focusY=config.fighters[1].x,config.fighters[1].y
+  end
+  game.kantoCombatLab=module("combat_lab.lua")(game,makeRoster,module("combat_lab_maps.lua"),
+    kernel,library,ground,view,mod.assets,battle,function() if active then close(active) end end)
+end)
 if library.dojo then
   mod.events:on("game.ready",function(ev)
     local game=ev.game
@@ -1441,6 +1487,8 @@ local function press(s,button)
     if not moveSlot[button] then return end
   end
   if button~='back' then Misty.Exit.cancelRun(s)end
+  if s.lab and button=="back" then s.game.kantoCombatLab.reset();return end
+  if s.lab and (s.world.winner or s.world.actors[1].hp<=0) then return end
   if s.dojo and button=="back" then s.game.kantoDojo.menu(); return end
   if s.transfer then return end
   if Cinematic.message(s) then
@@ -1516,6 +1564,7 @@ local function releaseSafariItem(s,button)
   if s.safari and s.safari.pilot then Misty.Safari.pilot.release(s,button,throwBall) end
 end
 mod.hooks:wrap("input.gamepad",function(nextHook,game,event)
+  if game.kantoCombatLab and game.kantoCombatLab.editing then return game.kantoCombatLab.event(event,false) end
   if not active and Misty.Wildlife.pad(game,event) then return true end
   local page=editingMoves()
   if page then
@@ -1617,6 +1666,7 @@ mod.hooks:wrap("input.pointer",function(nextHook,game,event)
   return nextHook()
 end)
 mod.hooks:wrap("input.key",function(nextHook,game,event)
+  if game.kantoCombatLab and game.kantoCombatLab.editing then return game.kantoCombatLab.event(event,true) end
   if not active and Misty.Wildlife.key(game,event) then return true end
   local page=editingMoves()
   if page and event.phase=='pressed' then

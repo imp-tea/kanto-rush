@@ -8,6 +8,7 @@ Kanto Rush turns FireRed’s battles into real-time fights on the map where you 
 
 | I want to… | Open |
 |---|---|
+| Configure a practice fight or try a move on a different species | [Combat Lab](combat-lab.md) |
 | Aim, dodge, switch, assign a move, or change a setting | [Controls and settings](controls.md) |
 | Understand a miss, catch a wild Pokémon, or see when a teammate earns EXP | [Your first field battles](battle.md) |
 | Look up what a move does, its stamina cost and cooldown | [Field move index · 325 moves](moves.md) |

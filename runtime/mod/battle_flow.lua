@@ -33,7 +33,7 @@ return function(K)
  T.rangeMessage="Too far from trainer!"
  function T.outOfTrainerRange(s,a)
   local red=s.ground and s.ground.trainer
-  return a.id==1 and red and (a.x-red.x)^2+(a.y-red.y)^2>(25*16)^2
+  return not s.lab and a.id==1 and red and (a.x-red.x)^2+(a.y-red.y)^2>(25*16)^2
  end
  function T.canVoluntary(s,a,action)
   if action~='switch'and action~='escape'then return true end

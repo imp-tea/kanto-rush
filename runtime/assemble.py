@@ -12,6 +12,7 @@ sys.path.insert(0, str(HERE.parent / "combat"))
 from arena_sizes import measure_idle, size_catalog
 from audio_profiles import generate
 from compare import read_table
+from lab_assets import build_lab_assets
 
 
 def flight_shadow(mod):
@@ -35,7 +36,7 @@ def flight_shadow(mod):
     sheet.save(mod / "assets/pidgey-shadow-flight.png")
 
 
-def assemble(profile, mod):
+def assemble(profile, mod, rescue_rom):
     shutil.copytree(HERE / "mod", mod, dirs_exist_ok=True)
     recipes, sizes = {}, []
     for part in read_table(mod / "library.lua")["parts"]:
@@ -49,7 +50,9 @@ def assemble(profile, mod):
                 if move not in recipes or key < recipes[move]["id"]:
                     recipes[move] = {k: row[k] for k in ("id", "move_type", "adaptation")}
     assert len(sizes) == 151 and recipes
-    scales = size_catalog(sorted(sizes, key=lambda row: row["dex"]))["species"]
+    size_data = size_catalog(sorted(sizes, key=lambda row: row["dex"]))
+    build_lab_assets(mod, rescue_rom.read_bytes(), size_data["median_side_px"])
+    scales = size_data["species"]
     scale_lua = (
         "return {\n"
         + "".join(

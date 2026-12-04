@@ -2,6 +2,7 @@
 -- Sources. Never call playSe: that API replaces the GBA music-player slot.
 local Audio=require('src.core.game3.audio')
 local Player=require('src.core.game3.m4a_player')
+local Pokemon=require('src.core.game3.pokemon')
 local Mix=require('src.core.game3.m4a_mix')
 local Sample=require('src.core.game3.m4a_sample')
 local Warm=require('src.core.game3.warm')
@@ -42,7 +43,7 @@ local function build(name)
  if def.species then
   -- Same sample and cry-mode renderer as the stock battle, but our own
   -- immutable mono buffer lets the voice pool own pan, pause and cleanup.
-  local slot=Player.startCry(Audio._pack,def.species,{pitch=1})
+  local slot=Player.startCry(Audio._pack,Pokemon.speciesFromNational(def.species),{pitch=1})
   local index=slot and slot.info and slot.info.cryIndex
   local cry=index and Audio._pack.index.cries[index]
   local meta=cry and Audio._pack.samples[cry.sampleId]

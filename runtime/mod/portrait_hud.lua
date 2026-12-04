@@ -250,7 +250,7 @@ return function(Status,Style)
 
  end
  function H:draw(width,height,moveWidth)
-  if not self.s.ghostOpacity then self:drawSide(2,width,height,moveWidth) end
+  if not self.s.ghostOpacity and not (self.s.lab and self.s.world.practice) then self:drawSide(2,width,height,moveWidth) end
   self:drawSide(1,width,height,moveWidth)
  end
  return H
