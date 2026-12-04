@@ -133,8 +133,22 @@ def diagrams(articles):
         page = browser.new_page()
         page.set_content('<meta charset="utf-8"><main></main>')
         page.add_script_tag(path=str(bundle))
-        page.evaluate("""mermaid.initialize({startOnLoad:false,theme:'neutral',securityLevel:'strict',
-            flowchart:{htmlLabels:false,useMaxWidth:false},themeVariables:{fontFamily:'Arial, sans-serif'}})""")
+        # SVG images are standalone, so bake the guide's palette and type into them.
+        page.add_style_tag(path=str(SITE / "guide.css"))
+        page.evaluate("""() => {
+            const style = getComputedStyle(document.documentElement);
+            const token = name => style.getPropertyValue(name).trim();
+            mermaid.initialize({
+                startOnLoad: false, theme: "base", securityLevel: "strict",
+                flowchart: {htmlLabels: false, useMaxWidth: false},
+                themeVariables: {
+                    darkMode: true, background: token("--paper"), fontFamily: token("--mono"),
+                    primaryColor: token("--raised"), primaryTextColor: token("--ink"),
+                    primaryBorderColor: token("--purple"), lineColor: token("--cyan"),
+                    edgeLabelBackground: token("--panel"), textColor: token("--ink"),
+                },
+            });
+        }""")
         for key, i, block in graphs:
             name = f"{key}-diagram-{i}"
             svg = page.evaluate("async ([id, source]) => (await mermaid.render(id, source)).svg",
