@@ -2,6 +2,8 @@
 
 Kanto Rush is a real-time field combat mod for FireRed. This checkout builds and runs the normal story demo (0.33.0) from your local FireRed and Red Rescue Team ROMs.
 
+**[Open the player guide](https://imp-tea.github.io/kanto-rush/)** to search moves and passives, look up boss teams, or find a new encounter. The [Markdown edition](docs/guide/README.md) is included in every checkout.
+
 ## Set up and play
 
 1. Open the cloned `kanto-rush` folder. Copy your unzipped **Pokémon FireRed** and **Pokémon Mystery Dungeon: Red Rescue Team** files into [ROMs/](ROMs/README.md). Keep the `.gba` extension. Setup recognizes each game by checksum, so you can keep their original filenames.

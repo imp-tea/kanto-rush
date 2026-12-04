@@ -1,0 +1,48 @@
+name: Player guide
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/guide/**', 'docs/site/**', '.github/workflows/player-guide.yml']
+  pull_request:
+    paths: ['docs/guide/**', 'docs/site/**', '.github/workflows/player-guide.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: docs/site/requirements.txt
+      - run: python -m pip install -r docs/site/requirements.txt
+      - run: python -m playwright install --with-deps --only-shell chromium
+      - run: python docs/site/build.py
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: build/guide-site
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy player guide
+        id: deployment
+        uses: actions/deploy-pages@v4

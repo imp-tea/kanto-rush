@@ -1,0 +1,62 @@
+# Controls and settings
+
+[Player guide](README.md) · [Field moves](moves.md) · [Battlefield and terrain](terrain.md)
+
+In Oak’s lab, walk toward the exit after choosing your starter. When the rival challenges you, the left stick begins moving your **Pokémon**. Red stays on the field as your point of return. Close the gap, face the rival’s Pokémon, and use the move named beside your first shoulder button. Watch the blue stamina bar as well as HP.
+
+## On foot
+
+| Action | Controller (Xbox labels) | Keyboard |
+|---|---|---|
+| Walk Red | Left stick or D-pad | WASD or arrow keys |
+| Talk, inspect or confirm / back out of a menu | A / B | Enter, Z or Space / Backspace |
+| Open the Start menu | Start (Menu) | Esc or keypad Enter |
+| Open party | RB | Esc → Pokémon |
+| Open the lead Pokémon’s Known Moves | LB or Y | M |
+| Take control of your follower to practice, or return to Red | X | X |
+| Take off with an eligible party member / try to land | Click left stick | Use Fly from the party menu / Confirm to land |
+| Save or reload in the field | In-game save menu / Continue from title | F1 saves, F2 reloads |
+
+Practice requires a healthy, visible lead follower and room to deploy. Try your four moves against the ground or cover, then press X again. Practice uses a copy of the lead. Red handles doors, dialogue and item use. With the Cascade Badge, a follower using Cut can actually clear a nearby Cut tree. [Practice](../../runtime/mod/field_practice.lua) · [Flight guide](travel.md)
+
+## In a field battle
+
+| Action | Controller | Keyboard |
+|---|---|---|
+| Move / aim independently | Left stick / right stick | WASD or arrows / IJKL |
+| Toggle target lock / cycle to another target | Click right stick / B | Q / E |
+| Use move slots 1, 2, 3, 4 | LB, RB, LT, RT | 1, 2, 3, 4 |
+| Dodge, or backstep with movement centered | A | Space |
+| Select teammate / send it out | D-pad left or right / Y | [ or ] / Tab |
+| Select Bag item / use it | D-pad up or down / X | Z or C / X |
+| Pause / resume | Start (Menu) | P or Esc |
+| Flee a wild encounter | Hold Back (View) for 1 s | Hold R for 1 s |
+| Advance a battle message | A | Space, Enter or left click |
+
+**Aiming.** You start locked to a target. Manual aim temporarily overrides that direction. The gold bracket at your Pokémon’s feet shows where you are aiming. A locked target can still move away before a committed attack lands. Cycle targets before throwing a ball in a group.
+
+**Reading the HUD.** The four quadrants show which moves are equipped and which are ready. A dim move can be cooling down, disabled or too expensive. The underline shows cooldown or charge. The badge by each nameplate identifies its [passive](passives.md). A yellow trainer arrow helps you find Red. Beyond 25 tiles from him, you must come closer before using a Bag item or voluntarily switching.
+
+**Pausing to choose.** Browsing the item or teammate selector freezes the fight. Another action or deliberate stick movement resumes it. An explicit Start pause stays in effect until you unpause. Switching requires a healthy teammate, a finished action and a ready switch timer. The shared switch cooldown is three seconds.
+
+**Spending stamina.** Fighters have 100 stamina. An ordinary dodge costs 10. Spending stamina on a move starts a one-second recovery delay. A dodge leaves that delay alone. The base recovery rates are 14 per combat second on the field and 8 on the bench. A short sidestep can be a better answer to a wide, slow shot than spending your last dodge. [Stamina](../../runtime/mod/stamina.lua) · [Battle input](../../runtime/mod/main.lua) · [Trainer distance](../../runtime/mod/battle_flow.lua)
+
+## Known Moves
+
+Open the lead’s moves with LB or M, or select **Summary → Known Moves** for another Pokémon. The first four rows are your equipped slots. Highlight any known move and press the bumper, trigger, or number for its destination. The confirm menu also offers **Assign to Slot** and **View Details**. Moving an equipped move frees its previous slot. Back leaves the menu one level at a time.
+
+When a Pokémon learns a move, you can decline immediate assignment and equip it later. Taught moves and input assignments follow the individual into PC storage. Replacing a native PP move is a separate decision. During a forced replacement you can inspect the list before choosing the next fighter. [Move list and detail screen](../../runtime/mod/summary_moves.lua) · [Learning and loadouts](../../runtime/mod/loadout.lua)
+
+## Options and display
+
+| Setting | Where to change it | What changes |
+|---|---|---|
+| Party EXP Share | Start → Option → Battle Options → Party EXP Share | On by default. Eligible party members split the base award. Off uses participant and held Exp. Share rules. Lucky Egg modifies its holder’s award. |
+| Zoom | Option → Extras → Zoom, or − / = | Changes how many tiles fit in view. A wider view helps track Red or a second opponent. |
+| Windowed / borderless | Option → Video → Video Mode, or F11 | Toggles the display mode. Some Mac keyboards require Fn–F11. |
+| Text speed | Option → Speed → Text Speed | The mod initializes the normal default to fast. You can change it afterward. |
+| Tactical readout | F5 in a normal field battle | Toggles the opponent diagnostic. Useful when checking why an opponent held position or chose a move. |
+
+Under **Option**, **Controls** lets you rebind the engine’s navigation buttons. Combat has the dedicated move and aiming inputs above. **Speed** groups text and game-speed settings. **Audio** includes separate music and sound-effect volume. **Video** holds window mode, layout, frame-rate and sync options. **Graphics** holds frame and shader choices, and **Extras** includes zoom.
+
+For a separate test save, pass `--identity kanto-rush-test` to the OS Setup script. The launcher then opens that profile. Rerun normal Setup to point it back at the regular game. [Installation](../../README.MD#set-up-and-play) · [Party sharing](../../runtime/mod/party_share.lua)

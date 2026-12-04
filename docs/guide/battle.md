@@ -1,0 +1,40 @@
+# Your first field battles
+
+[Player guide](README.md) · [Control reference](controls.md) · [Move index](moves.md) · [Opponent AI](opponents.md)
+
+## From Oak’s lab to Route 1
+
+1. Choose **New Game**, follow Oak’s introduction and head north from Pallet Town. Follow him back to the lab, pick a starter, then walk toward the exit. The rival challenges you.
+2. When the combat tutorial finishes, move **your Pokémon** with the left stick or WASD. Red stays behind. Face the other starter, move into range and try one of the attacks on your four shoulder buttons or number keys 1–4.
+3. Watch the opponent begin an attack. Step to the side of its path or dodge with A / Space. Leave **10 stamina** for a dodge. While a move is cooling down you can reposition or use another ready move.
+4. After the battle, open the lead’s **Known Moves** with LB or M. Highlight a move to read it or put it on an input. Press X on an open stretch of the overworld to try your follower’s moves. Press X again to return to Red. [Controls and settings](controls.md)
+
+## Why an attack can miss
+
+**Range and direction.** Lock-on points attacks toward a target. A shot takes time to arrive, a rush needs a clear lane, and a short swipe connects only within reach. You can use the right stick or IJKL to aim ahead of a moving target. Cover, movement, a dodge or an evasion effect can defeat an otherwise well-timed attack.
+
+**Startup, contact and recovery.** Startup runs from pressing the button until the move begins to threaten its target. During recovery the fighter is finishing the action. Cooldown determines when that particular move can be used again. For a move that holds or charges, press and release are separate decisions. Check its individual entry before judging its timing. [Field move index](moves.md) · [Terrain and projectile interactions](terrain.md)
+
+**Damage and status.** Physical moves use Attack against Defense. Special moves use Special Attack against Special Defense. The type matchup still matters. A status move can create an opening, patch the ground or protect the user. Watch the condition icon and the fighter’s movement to see which effect actually landed.
+
+| Condition | What you can observe |
+|---|---|
+| Sleep or freeze | The target is briefly unable to act. A hit can wake a sleeping target or crack the ice. |
+| Burn or poison | HP drops over time. Burn also weakens physical attacks. Toxic is a distinct poison effect. |
+| Numbness | Walking slows and stamina is harder to recover. The paralysis remedies treat this field condition. |
+| Confusion | Movement or aim can sway. A Persim Berry or the appropriate remedy clears it. |
+| Stagger, root or slow | A hit briefly interrupts an action, holds the fighter in place, or reduces its movement. Individual moves specify the effect and duration. |
+
+[Conditions and capture status](../../runtime/mod/conditions.lua) · [Status remedies](items.md#using-the-battle-bag)
+
+## Your first catch and your first group
+
+On Route 1, walk through grass once you have Poké Balls. Weaken a wild opponent, then select a ball with D-pad up/down or Z/C and use it with X while in range of Red. Regular wild fights throw at the **selected living opponent**. A Dive Ball also checks whether that opponent is in water. The Safari Zone gives Red a separate aimed throw. [Battle items](items.md) · [Safari Zone](safari.md)
+
+If two or three wild Pokémon appear, press B or E to change targets. A successful catch can leave opponents still fighting. After the catch screens, check your target again. A catch can join your party or go to an available PC slot when the party is full. To leave an escapable wild battle, hold Back / R for one second. [Wild group encounters](encounters.md) · [Capture sequence](../../runtime/mod/capture.lua)
+
+## Switching, rewards and evolution
+
+Browse teammates with D-pad left/right or the bracket keys and send one out with Y / Tab. During a voluntary switch you need a healthy replacement, a ready switch timer and enough proximity to Red. The bench recovers stamina more slowly. A good reason to switch is a terrain advantage, such as bringing a [Water Skin](passives.md#passive-water-skin) user onto a wet patch. [Stamina and distance](controls.md#in-a-field-battle) · [Water passives](passives.md#water)
+
+By default, eligible party members split experience. A benched Pokémon can gain a level and learn a move. **Party EXP Share** in Options changes the distribution. In a multi-opponent battle the game can award experience, offer a new move and run an evolution before the next opponent enters or the surviving opponents resume. A final knockout resolves its closing dialogue before evolution. Reopen Known Moves afterward to check the evolved Pokémon’s options. [Experience and move learning](../../runtime/mod/experience.lua) · [Reward sequence](../../runtime/mod/reward_flow.lua) · [Solo evolutions](quests.md#evolving-without-a-trade)
