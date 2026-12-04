@@ -43,18 +43,6 @@ index c5bad24a7ec5db33cbbb30437ff062a45540f6de..1dee3378d4777014345eeb1abf17551e
    if launchURI then love.handlers.intent_uri(launchURI) end
    if deferredLaunchRequest and not launcherBusy() then
      local request = deferredLaunchRequest
-diff --git a/src/ui/game3/boot.lua b/src/ui/game3/boot.lua
-index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..213d353fbd98a0f804b5ce2b656ebd1a3d03ce2b 100644
---- a/src/ui/game3/boot.lua
-+++ b/src/ui/game3/boot.lua
-@@ -617,6 +617,7 @@ function Boot.draw(state)
-   if state.phase == Boot.PHASE.TITLE or state.phase == Boot.PHASE.TITLE_CRY
-       or state.phase == Boot.PHASE.TITLE_RESTART then
-     TitleScreen.draw(state)
-+    if os.getenv("KANTO_RUSH_MODE") == "story" then require("kanto_credit").draw(W, H) end
-     return
-   end
- 
 diff --git a/src/core/GamepadMap.lua b/src/core/GamepadMap.lua
 --- a/src/core/GamepadMap.lua
 +++ b/src/core/GamepadMap.lua
@@ -75,3 +63,62 @@ diff --git a/src/ui/BindingsMenu.lua b/src/ui/BindingsMenu.lua
 +  { id = "speedDown", label = "SPEED -", key = "0", action = true },
 +  { id = "speedUp", label = "SPEED +", key = "1", action = true },
  }
+diff --git a/src/ui/game3/boot.lua b/src/ui/game3/boot.lua
+--- a/src/ui/game3/boot.lua
++++ b/src/ui/game3/boot.lua
+@@ -26,2 +26,3 @@
+   COPYRIGHT = "copyright",
++  CREDIT = "kanto_credit",
+   TITLE = "title",
+@@ -129,2 +130,3 @@
+     phase = Boot.PHASE.INTRO,
++    creditPending = os.getenv("KANTO_RUSH_MODE") == "story" and not (game and game.boot),
+     -- Retain the mod's session preference when returning to the title screen.
+@@ -370,4 +372,19 @@
+       state.introMovie = nil
++      state.timer = 0
++      if state.creditPending then
++        state.creditPending = nil
++        state.phase = Boot.PHASE.CREDIT
++      else
++        state.phase = Boot.PHASE.TITLE
++        enterTitle(state)
++      end
++    end
++    return nil
++  end
++
++  if state.phase == Boot.PHASE.CREDIT then
++    if state.creditClicked or a() then
++      state.creditClicked = nil
++      state.timer = 0
+       state.phase = Boot.PHASE.TITLE
+-      state.timer = 0
+       enterTitle(state)
+@@ -610,3 +627,8 @@
+   love.graphics.clear(0, 0, 0, 1)
+-
++
++  if state.phase == Boot.PHASE.CREDIT then
++    require("kanto_credit").draw(W, H, state.timer)
++    return
++  end
++
+   if state.phase == Boot.PHASE.INTRO and state.introMovie then
+diff --git a/src/core/Game3.lua b/src/core/Game3.lua
+--- a/src/core/Game3.lua
++++ b/src/core/Game3.lua
+@@ -1100,2 +1100,6 @@
+   if istouch then return end
++  if button == 1 and self.phase == "boot" and self.boot.phase == Boot.PHASE.CREDIT then
++    self.boot.creditClicked = true
++    return
++  end
+   if os.getenv("POKEPORT_TOUCH") == "1" then
+@@ -1165,2 +1169,6 @@
+ function Game3:touchpressed(id, x, y, dx, dy, pressure)
++  if self.phase == "boot" and self.boot.phase == Boot.PHASE.CREDIT then
++    self.boot.creditClicked = true
++    return
++  end
+   if self.touchControls and self.touchControls:touchpressed(id, x, y) then return end

@@ -1,18 +1,23 @@
+local Font = require("src.ui.game3.frlg_font")
+local style = {small = true, colors = Font.COLOR.WHITE}
 local M = {}
-function M.draw(width, height)
+
+function M.draw(width, height, elapsed)
+  local function centered(text, y)
+    local x = math.floor((width - Font.measure(text, style)) / 2)
+    Font.draw(text, x, y, style)
+  end
+
   local g = love.graphics
   g.push("all")
-  local font = g.getFont()
-  local line = "Based on the Pokemon Gen 1 Recompilation Project by BOIS CLUB GAMES, LLC"
-  local url = "https://github.com/bryanthaboi/gen1recomp"
-  local scale = math.min(1, (width - 4) / font:getWidth(line))
-  local h = font:getHeight() * scale
-  g.setColor(0, 0, 0, .84)
-  g.rectangle("fill", 0, height - 2*h - 2, width, 2*h + 2)
-  g.setColor(1, 1, 1, 1)
-  for i, text in ipairs({line, url}) do
-    g.print(text, (width - font:getWidth(text)*scale)/2, height - (3-i)*h - 1, 0, scale, scale)
-  end
+  local middle = math.floor(height / 2)
+  centered("Based on the Pokemon Gen 1 Recompilation", middle - 25)
+  centered("Project by BOIS CLUB GAMES, LLC", middle - 12)
+  centered("(https://github.com/bryanthaboi/gen1recomp)", middle + 7)
+  centered("Click or press Start to continue", height - 22)
+  g.setColor(0, 0, 0, math.max(0, 1 - elapsed / 0.3))
+  g.rectangle("fill", 0, 0, width, height)
   g.pop()
 end
+
 return M
