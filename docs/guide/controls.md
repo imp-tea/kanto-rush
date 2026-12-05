@@ -4,6 +4,14 @@
 
 In Oak’s lab, walk toward the exit after choosing your starter. When the rival challenges you, the left stick begins moving your **Pokémon**. Red stays on the field as your point of return. Close the gap, face the rival’s Pokémon, and use the move named beside your first shoulder button. Watch the blue stamina bar as well as HP.
 
+## Story save profiles
+
+Choose **New Game** to start another trainer. When you finish Oak’s introduction, the game creates a separate profile and saves in the bedroom. If you quit during the introduction, you can start again from **New Game**.
+
+Choose **Continue**, highlight a profile, and select **Load**. Each row shows the save number, trainer name, badge count and play time. The field save menu, F1 and F2 all use the loaded profile. An existing story save appears in this list after updating. **Mystery Gift** also asks which trainer should receive the gift.
+
+To erase a playthrough, choose **Continue**, select the profile, then choose **Delete**. Check the trainer and save number on the confirmation screen. **Cancel** is selected first. Choosing **Delete** again permanently removes that profile and its backup. A profile marked **Unavailable** can also be deleted here.
+
 ## On foot
 
 | Action | Controller (Xbox labels) | Keyboard |

@@ -201,7 +201,7 @@ def engine_checkout(source, work, engine):
         "--prefix=" + engine.resolve().as_posix() + "/",
         input=("\0".join(files) + "\0").encode(),
     )
-    for name in ("kanto_setup.lua", "kanto_credit.lua"):
+    for name in ("kanto_setup.lua", "kanto_credit.lua", "kanto_profiles.lua"):
         shutil.copyfile(RUNTIME / name, engine / name)
 
 
@@ -356,19 +356,18 @@ def verify(profile, executable):
             shutil.copytree(
                 profile / name, scratch / name, copy_function=shutil.copyfile
             )
-        run_love(
-            executable,
-            profile / "kanto-engine",
-            identity,
-            "story",
-            timeout=300,
-            POKEPORT_DRIVER=str(RUNTIME / "verify.lua"),
-            POKEPORT_BACKGROUND="1",
-        )
-        if not (scratch / "story-verified.txt").is_file():
-            raise ValueError(
-                "The story verification ended before the battle returned to exploration."
+        for marker in ("story-verified.txt", "profiles-verified.txt"):
+            run_love(
+                executable,
+                profile / "kanto-engine",
+                identity,
+                "story",
+                timeout=300,
+                POKEPORT_DRIVER=str(RUNTIME / "verify.lua"),
+                POKEPORT_BACKGROUND="1",
             )
+            if not (scratch / marker).is_file():
+                raise ValueError(f"Verification ended before writing {marker}.")
     finally:
         shutil.rmtree(scratch)
 

@@ -24,7 +24,9 @@ Setup installs Pillow in the checkout’s `.venv`. If LÖVE 11.5 is missing on m
 
 Choose **Combat Lab** from the title menu for free practice with configurable fighters and four arenas. [Combat Lab controls and setup](docs/guide/combat-lab.md)
 
-To play the story, confirm **New Game**, then follow Oak’s introduction and choose a starter. The first rival battle in the lab uses field combat. Keyboard **1–4** or controller **LB / RB / LT / RT** use the four equipped moves. **Space / A** dodges. Walking into grass on Route 1 can trigger wild encounters.
+To play the story, choose **New Game**. Finishing Oak’s introduction creates a new save profile in the bedroom. Choose **Continue** to load or delete a trainer. [Story save profiles](docs/guide/controls.md#story-save-profiles)
+
+Choose a starter in Oak’s lab. The first rival battle in the lab uses field combat. Keyboard **1–4** or controller **LB / RB / LT / RT** use the four equipped moves. **Space / A** dodges. Walking into grass on Route 1 can trigger wild encounters.
 
 When you open Play in a terminal, it checks the current branch’s public GitHub upstream. If your clean checkout is behind, Play offers to fast-forward to the published commit, run Setup for the same profile, and start the game. Press Enter to keep playing the installed version. Local edits, untracked source files, unpublished commits, detached HEADs and branches without a same-name GitHub upstream skip the update. Ignored files such as ROMs and saves can stay in place. Offline and noninteractive launches use the installed game.
 
@@ -34,7 +36,7 @@ For manual setup, install Git, Python 3.10+, Pillow from `requirements.txt` and 
 
 ### Runtime verification and modifications
 
-Run `play.py verify` with the same Python interpreter. It creates a disposable profile with no save, selects New Game, answers Oak, walks from the bedroom to Pallet Town, follows Oak to the lab and chooses Charmander. It plays the rival battle with controller inputs and checks that exploration resumes. Player saves stay in their original profile. The [verification driver](runtime/verify.lua) contains the route and controls.
+Run `play.py verify` with the same Python interpreter. It creates a disposable profile with no save, selects New Game, answers Oak, walks from the bedroom to Pallet Town, follows Oak to the lab and chooses Charmander. It plays the rival battle with controller inputs, checks that exploration resumes, then restarts the game to verify selection, quick saves and deletion across two trainers. Player saves stay in their original profile. The [verification driver](runtime/verify.lua) contains the route and controls.
 
 The [story engine patches](runtime/engine/) apply to upstream commit `d85a61768fd554c9fe7faa05a8fadab3ab783a63`. Setup checks the field engine tree and then the Ability Capsule tree (`500f520d65a63e502fbe41f0b94bf61ab773428a`) before applying the direct story startup changes. The three Ability Capsule edits accept the icon override in the item schema, retain it during item lookup and draw the selected icon in the bag. The upstream license is preserved with the patches. The command-line launcher and in-game title credit the original project.
 

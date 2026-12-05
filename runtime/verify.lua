@@ -23,6 +23,52 @@ return function(game)
     error("Timed out during " .. label .. " (" .. tostring(game.phase) .. ", " ..
           tostring(game.boot and game.boot.phase) .. ")")
   end
+  local Saves=require("src.core.SaveData")
+  local Boot=require("src.ui.game3.boot")
+  local function titleMenu()
+    waitFor("title menu",function()
+      local boot=game.boot
+      return boot and boot.phase=="menu" and not boot.fadeThen and not boot.menuFade:fadeActive()
+    end,function() if game.boot.phase=="menu" then frames(2) else ui("a") end end,500)
+  end
+  local function chooseTitle(label)
+    titleMenu()
+    local items=Boot.menuItems(game.boot)
+    for index,item in ipairs(items) do
+      if item==label then
+        while game.boot.menuIndex<index do ui("dpdown") end
+        while game.boot.menuIndex>index do ui("dpup") end
+        ui("a")
+        return
+      end
+    end
+    error("Missing title action "..label)
+  end
+  local function pickProfile(index, purpose)
+    chooseTitle(purpose or "CONTINUE")
+    waitFor("profile list",function() return game.boot.phase=="profiles" end,function() frames(2) end,100)
+    local picker=game.boot.picker
+    assert(game.boot.profiles[index])
+    local previous=Saves.activeSlot("firered")
+    while picker.index<index do ui("dpdown") end
+    while picker.index>index do ui("dpup") end
+    assert(Saves.activeSlot("firered")==previous, "Browsing changed the active profile")
+    ui("a")
+  end
+  local function loadProfile(index)
+    pickProfile(index)
+    ui("a")
+    waitFor("selected trainer",function() return game.session~=nil end,function() frames(2) end,100)
+  end
+  local function deleteSelected()
+    ui("dpdown");ui("a")
+    assert(game.boot.picker.screen=="confirm" and game.boot.picker.choice==1)
+    ui("dpdown");ui("a")
+  end
+  local function goToTitle()
+    game:returnToTitle({skipIntro=true})
+    titleMenu()
+  end
   local Runtime=require("src.mods.Runtime")
   assert(#(Runtime.errors or {})==0, "Mod failed to load")
   local maps=0
@@ -43,8 +89,58 @@ return function(game)
   assert(game.boot.phase=="title", "Clicking the credit should open the FireRed title")
   frames(20)
   waitFor("main menu",function() return game.boot.phase=="menu" end,function() ui("a") end,500)
+  if love.filesystem.getInfo("story-verified.txt") then
+    titleMenu()
+    assert(#game.boot.profiles==2 and Saves.activeSlot("firered")=="slot2")
+    local oldFile="saves/firered/slot1.lua"
+    local old=assert(love.filesystem.read("legacy-reference.lua"))
+    assert(love.filesystem.read(oldFile)==old)
+    loadProfile(1)
+    assert(game.session.name=="LEAF" and game.session.money==1234 and #game.session.party==0)
+    waitFor("field quick save",function() return game:quickSaveAllowed() end,function() frames(2) end,300)
+    game.session.money=1357
+    game:keypressed("f1");game:keyreleased("f1")
+    old=assert(love.filesystem.read(oldFile))
+    assert(Saves.load().money==1357)
+    game.session.money=123
+    game:keypressed("f2");game:keyreleased("f2")
+    assert(game.session.money==1357, "F2 reloaded another profile")
+    goToTitle()
+    loadProfile(2)
+    assert(game.session.party[1].species==4 and game.session.map=="FR_OAKS_LAB")
+    goToTitle()
+    pickProfile(1,"MYSTERY GIFT")
+    assert(game.boot.phase=="mystery_gift" and game.boot.giftSave.name=="LEAF")
+    waitFor("leave Mystery Gift",function() return game.boot.phase=="menu" end,function() ui("b") end,500)
+    pickProfile(2)
+    ui("dpdown");ui("a");ui("a") -- Cancel is the default.
+    assert(#Saves.listSlots("firered")==2 and game.boot.picker.screen=="actions")
+    ui("dpdown");ui("a")
+    assert(game.boot.picker.screen=="confirm")
+    ui("dpdown");ui("a")
+    assert(#game.boot.profiles==1 and love.filesystem.read(oldFile)==old)
+    ui("a")
+    deleteSelected()
+    assert(game.boot.phase=="menu" and not game.boot.hasContinue and Boot.menuItems(game.boot)[1]=="NEW GAME")
+    assert(#Saves.listSlots("firered")==0 and not Saves.activeSlot("firered"))
+    Saves.refreshSlotResolution("firered")
+    assert(#Saves.listSlots("firered")==0, "Deleted backups must not reappear as profiles")
+    -- A damaged checkpoint can still be removed from Continue.
+    assert(love.filesystem.write("saves/firered/slot4.lua","incomplete"))
+    Saves.refreshSlotResolution("firered")
+    Boot.setHasContinue(game.boot,false)
+    assert(#game.boot.profiles==1 and not Boot.hasMysteryGift(game.boot))
+    pickProfile(1)
+    ui("a") -- The unavailable trainer offers Back and Delete.
+    assert(game.boot.picker.screen=="list")
+    ui("a");deleteSelected()
+    assert(not game.boot.hasContinue and not love.filesystem.getInfo("saves/firered/slot4.lua"))
+    print("PASS cold restart, independent trainers, F1/F2, Mystery Gift routing and confirmed deletion")
+    assert(love.filesystem.write("profiles-verified.txt","Profiles verified after restart"))
+    love.event.quit(0)
+    return
+  end
   do
-    local Boot=require("src.ui.game3.boot")
     local Stack=require("src.ui.game3.stack")
     local function ready()
       return game.boot and game.boot.phase=="menu" and not game.boot.fadeThen
@@ -158,11 +254,21 @@ return function(game)
     ui("start");ui("start") -- resume after cycling the item selector
     verifyFinalFaint(solo,player)
     print("PASS player, final group opponent and solo faints finish their animation and cry before editing")
+    -- Reproduce a previous release's single flat checkpoint in this disposable identity.
+    local Schema=require("src.core.game3.save_schema_firered")
+    local legacy=Schema.newGame({name="LEAF",money=1234})
+    local body=Saves.encode(Schema.toSaveTable(legacy))
+    assert(love.filesystem.write("save_firered.lua",body))
+    assert(love.filesystem.write("legacy-reference.lua",body))
+    Saves.refreshSlotResolution("firered")
     ui("dpup");ui("a")
     assert(game.phase=="boot" and not game.session)
     print("PASS Combat Lab title entry, four arenas, species grid, group AI, pause and reset")
     waitFor("main menu after Lab",function()return game.boot.phase=="menu"end,function()ui("a")end,300)
   end
+  titleMenu()
+  assert(#game.boot.profiles==1 and game.boot.profiles[1].name=="LEAF")
+  chooseTitle("NEW GAME")
   waitFor("New Game",function() return game.boot.newGame end,function() ui("a") end,500)
   local oak=false
   waitFor("Oak's introduction",function() return game.phase=="field" end,function()
@@ -175,7 +281,9 @@ return function(game)
   end,6000)
   local session=assert(game.session)
   assert(oak and session.map=="FR_PLAYERS_HOUSE_2F","New Game did not reach the player's bedroom: "..tostring(session.map))
-  print("PASS New Game through Oak's introduction into the bedroom")
+  assert(Saves.activeSlot("firered")=="slot2" and Saves.load().map==session.map)
+  assert(Saves.readSlotSource("firered","slot1")==love.filesystem.read("legacy-reference.lua"))
+  print("PASS New Game saved the bedroom in a separate profile after legacy migration")
   local speedOption=require("src.core.GameSpeed").optionKey(game:speedCategory())
   for _,trigger in ipairs({"triggerleft","triggerright"}) do
     local speed=game.options[speedOption]
@@ -299,22 +407,12 @@ return function(game)
   local saveFile=require("src.core.SaveData").saveFilename()
   local saved=assert(love.filesystem.read(saveFile))
   game:returnToTitle({skipIntro=true})
-  local function titleMenu()
-    waitFor("saved title menu",function()
-      local boot=game.boot
-      return boot and boot.phase=="menu" and not boot.menuFade:fadeActive()
-    end,function() if game.boot.phase=="menu" then frames(2) else ui("a") end end,500)
-    assert(game.boot.hasContinue)
-  end
-  titleMenu()
-  local options=require("src.ui.game3.boot").menuItems(game.boot)
-  for i=2,#options-1 do ui("dpdown") end
-  ui("a")
+  chooseTitle("COMBAT LAB")
   waitFor("saved-slot Lab entry",function()return game.kantoCombatLab.editing end,function()frames(2)end,100)
   assert(game:saveGame()==false)
   ui("dpup");ui("a");titleMenu()
   assert(love.filesystem.read(saveFile)==saved)
-  ui("a")
+  loadProfile(2)
   waitFor("Continue after the Lab",function()return game.session and game.session.party[1] end,function()frames(2)end,200)
   assert(game.session.map==session.map and game.session.party[1].personality==session.party[1].personality)
   print("PASS existing story slot survived Combat Lab and Continue loaded the same starter")

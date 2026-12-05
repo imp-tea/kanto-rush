@@ -36,10 +36,20 @@ index c5bad24a7ec5db33cbbb30437ff062a45540f6de..1dee3378d4777014345eeb1abf17551e
    if launchURI then love.handlers.intent_uri(launchURI) end
    if deferredLaunchRequest and not launcherBusy() then
 diff --git a/src/core/Game3.lua b/src/core/Game3.lua
-index 4cb9dc7d9e6cb4dfa61e4fc97ae5be76890c62bd..0869f56f1c653f763deef75aa8bd120003fa6360 100644
+index 4cb9dc7d9e6cb4dfa61e4fc97ae5be76890c62bd..2e9a6b372d6644b8b3979a8b4e3cf03d3a3a3ed0 100644
 --- a/src/core/Game3.lua
 +++ b/src/core/Game3.lua
-@@ -532,4 +532,8 @@ end
+@@ -377,4 +377,9 @@ end
+ function Game3:writeOptions()
+   if type(self.options) ~= "table" then return end
++  if os.getenv("KANTO_RUSH_MODE") == "story" then
++    local persisted = SaveData.loadOptions()
++    self.options.saveSlots = persisted.saveSlots
++    self.options.playthroughIds = persisted.playthroughIds
++  end
+   local write = SaveData.saveSessionOptions or SaveData.saveOptions
+   if write then pcall(write, self.options) end
+@@ -532,4 +537,8 @@ end
  function Game3:_handleBootAction(action)
    if not action then return end
 +  if action.action == "combat_lab" then
@@ -48,7 +58,31 @@ index 4cb9dc7d9e6cb4dfa61e4fc97ae5be76890c62bd..0869f56f1c653f763deef75aa8bd1200
 +  end
    if action.action == "continue" then
      local ok, save = pcall(SaveData.load)
-@@ -1099,4 +1103,8 @@ function Game3:resize() end
+@@ -563,8 +572,15 @@ function Game3:_handleBootAction(action)
+         ModRuntime.emit("save.loaded", { save = session, meta = session.meta, modsDiff = modsDiff })
+       end
++    elseif self.boot and self.boot.picker then
++      self.boot.picker.error = "Could not load this save."
+     end
+     return
+   end
+   if action.action == "new_game" then
++    local story = os.getenv("KANTO_RUSH_MODE") == "story"
++    if story and not SaveData.createSlot("firered", true) then
++      self.boot.pendingNewGame = action
++      return
++    end
+     local session = Schema.newGame({
+       name = action.name,
+@@ -581,4 +597,7 @@ function Game3:_handleBootAction(action)
+     end
+     self:_enterField(session, "new_game", { fieldCallback = action.fieldCallback })
++    if story and not self:saveGame() then
++      lazyReq("src.ui.game3.hud").openMessage(self, "First save failed. Use SAVE to retry.")
++    end
+     return
+   end
+@@ -1099,4 +1118,8 @@ function Game3:resize() end
  function Game3:mousepressed(x, y, button, istouch)
    if istouch then return end
 +  if button == 1 and self.phase == "boot" and self.boot.phase == Boot.PHASE.CREDIT then
@@ -57,7 +91,7 @@ index 4cb9dc7d9e6cb4dfa61e4fc97ae5be76890c62bd..0869f56f1c653f763deef75aa8bd1200
 +  end
    if os.getenv("POKEPORT_TOUCH") == "1" then
      return self:touchpressed("mouse", x, y)
-@@ -1164,4 +1172,8 @@ end
+@@ -1164,4 +1187,8 @@ end
 
  function Game3:touchpressed(id, x, y, dx, dy, pressure)
 +  if self.phase == "boot" and self.boot.phase == Boot.PHASE.CREDIT then
@@ -79,6 +113,223 @@ index 7dce2757d677bb9216895e6bdff2df6a97997ac1..8de58644d4d2334babea97e818fb201a
 +  leftshoulder = "speedDown",
    -- FRLG: shoulders also drive l/r via Input dual-emit (see Input:gamepadpressed).
  }
+diff --git a/src/core/SaveData.lua b/src/core/SaveData.lua
+index 26215b34a4f1cc7b21ca8d3c155ed6c073e4421c..94971ee126bc9a29de5032745f2f85a166035336 100644
+--- a/src/core/SaveData.lua
++++ b/src/core/SaveData.lua
+@@ -1296,4 +1296,18 @@ local function slotNames(key, id)
+ end
+
++local slotSuffixes = { ".lua.bak", ".lua.tmp", ".cart", "_trade.lua", "_xtrade.lua", "_xtrade.lua.tmp", ".lua" }
++
++local function nextSlotId(key, fs, number)
++  while true do
++    local id = "slot" .. number
++    local occupied = false
++    for _, suffix in ipairs(slotSuffixes) do
++      if fs.getInfo(slotDir(key) .. "/" .. id .. suffix) then occupied = true; break end
++    end
++    if not occupied then return id end
++    number = number + 1
++  end
++end
++
+ -- the pre-slots flat names a scope uses before any slot exists (save.lua for
+ -- Red, save_blue.lua / save_yellow.lua for the other versions, and
+@@ -1376,30 +1390,25 @@ end
+ local function tryMigrateLegacy(key, fs)
+   local lmain, lbak, ltmp = legacyNames(key)
+-  local mainBody = fs.getInfo(lmain) and fs.read(lmain)
+-  local bakBody = fs.getInfo(lbak) and fs.read(lbak)
+-  if not (mainBody or bakBody) then return nil end
+-  local id = "slot1"
+-  local dmain, dbak = slotNames(key, id)
+-  ensureParentDir(fs, dmain)
+-  if mainBody then fs.write(dmain, mainBody) end
+-  if bakBody then fs.write(dbak, bakBody) end
+-  -- refuse to delete the originals unless the new slot is loadable (from
+-  -- the main copy or, failing that, the backup)
+-  if not decodeSlot(fs, key, id) then return nil end
++  if not (fs.getInfo(lmain) or fs.getInfo(lbak) or fs.getInfo(ltmp)) then return nil end
++  local id = nextSlotId(key, fs, 1)
++  local dmain = slotNames(key, id)
+   local lbase, dbase = lmain:gsub("%.lua$", ""), dmain:gsub("%.lua$", "")
+-  for _, suffix in ipairs({ "_trade.lua", "_xtrade.lua", "_xtrade.lua.tmp" }) do
+-    local from = lbase .. suffix
+-    local body = fs.getInfo(from) and fs.read(from)
+-    if body then
+-      fs.write(dbase .. suffix, body)
+-      if not fs.getInfo(dbase .. suffix) then return nil end
+-    end
++  ensureParentDir(fs, dmain)
++  local copied = {}
++  local function discardCopy()
++    for _, suffix in ipairs(copied) do remove(fs, dbase .. suffix) end
++    return nil
+   end
+-  for _, suffix in ipairs({ "_trade.lua", "_xtrade.lua", "_xtrade.lua.tmp" }) do
+-    if fs.getInfo(lbase .. suffix) then remove(fs, lbase .. suffix) end
++  for _, suffix in ipairs(slotSuffixes) do
++    local src, dst = lbase .. suffix, dbase .. suffix
++    if fs.getInfo(src) then
++      copied[#copied + 1] = suffix
++      local body = fs.read(src)
++      if not body or not fs.write(dst, body) or fs.read(dst) ~= body then
++        return discardCopy()
++      end
++    end
+   end
+-  remove(fs, lmain)
+-  remove(fs, lbak)
+-  remove(fs, ltmp)
++  if not decodeSlot(fs, key, id) then return discardCopy() end
+   local opts = SaveData.loadOptions(fs)
+   putRegistry(opts, key, { list = { id }, active = id })
+@@ -1413,5 +1422,6 @@ local function tryMigrateLegacy(key, fs)
+     ids.legacy = nil
+   end
+-  SaveData.saveOptions(opts, fs)
++  if not SaveData.saveOptions(opts, fs) then return discardCopy() end
++  for _, suffix in ipairs(copied) do remove(fs, lbase .. suffix) end
+   return id
+ end
+@@ -1424,9 +1434,12 @@ local function scanDiskSlots(key, fs)
+   local slots = {}
+   if fs.getDirectoryItems and fs.getInfo and fs.getInfo(dir) then
+-    local items = pcall(fs.getDirectoryItems, dir) and fs.getDirectoryItems(dir) or {}
+-    local numbers = {}
++    local ok, items = pcall(fs.getDirectoryItems, dir)
++    if not ok then return nil end
++    local numbers, seen = {}, {}
+     for _, item in ipairs(items) do
+       local slotId = item:match("^(slot%d+)%.lua$")
+-      if slotId then
++      slotId = slotId or item:match("^(slot%d+)%.lua%.bak$") or item:match("^(slot%d+)%.lua%.tmp$")
++      if slotId and not seen[slotId] then
++        seen[slotId] = true
+         local n = tonumber(slotId:match("%d+"))
+         table.insert(numbers, { id = slotId, num = n or 0 })
+@@ -1461,23 +1474,27 @@ local function ensureSlots(key, fs)
+   local opts = SaveData.loadOptions(fs)
+   local reg = registryOf(opts, key)
+-  if reg and type(reg.list) == "table" and #reg.list > 0 then
+-    activeSlotCache[key] = reg.active or reg.list[1]
+-    return
++  if not reg or type(reg.list) ~= "table" or #reg.list == 0 then
++    tryMigrateLegacy(key, fs)
++    opts = SaveData.loadOptions(fs)
++    reg = registryOf(opts, key)
+   end
+-  local migrated = tryMigrateLegacy(key, fs)
+-  if migrated then
+-    activeSlotCache[key] = migrated
+-    return
++  reg = reg or {}
++  reg.list = type(reg.list) == "table" and reg.list or {}
++  local seen, changed = {}, false
++  for _, id in ipairs(reg.list) do seen[id] = true end
++  for _, id in ipairs(scanDiskSlots(key, fs) or {}) do
++    if not seen[id] then
++      reg.list[#reg.list + 1] = id
++      seen[id], changed = true, true
++    end
++  end
++  if not seen[reg.active] and reg.active ~= reg.list[1] then
++    reg.active, changed = reg.list[1], true
+   end
+-  -- Auto-recovery: if options.lua lost its slot registry, scan disk for orphaned slot files
+-  local recovered = scanDiskSlots(key, fs)
+-  if recovered and #recovered > 0 then
+-    putRegistry(opts, key, { list = recovered, active = recovered[1] })
++  if changed then
++    putRegistry(opts, key, reg)
+     SaveData.saveOptions(opts, fs)
+-    activeSlotCache[key] = recovered[1]
+-    Logger.info("auto-recovered %d save slot(s) for %s from disk", #recovered, key)
+-    return
+   end
+-  activeSlotCache[key] = false
++  activeSlotCache[key] = reg.active or false
+ end
+
+@@ -1631,5 +1648,8 @@ local function listSlotsIn(key)
+     local save = decodeSlot(fs, key, id)
+     local name, meta = SaveData.slotSummary(save)
++    local main, bak, tmp = slotNames(key, id)
++    local occupied = save ~= nil or (main and (fs.getInfo(main) or fs.getInfo(bak) or fs.getInfo(tmp)) ~= nil)
+     out[#out + 1] = { id = id, exists = save ~= nil, name = name, meta = meta,
++                      occupied = occupied, engine = save and save.engine, map = save and save.map,
+                       label = reg.names and reg.names[id] or nil,
+                       cartHash = reg.hashes and reg.hashes[id] or nil,
+@@ -1718,5 +1738,5 @@ local function setActiveSlotIn(key, slotId)
+   reg.active = slotId
+   putRegistry(opts, key, reg)
+-  SaveData.saveOptions(opts, fs)
++  if not SaveData.saveOptions(opts, fs) then return nil end
+   slotsChecked[key] = true
+   activeSlotCache[key] = slotId
+@@ -1730,10 +1750,7 @@ function SaveData.setActiveSlot(version, slotId)
+ end
+
+--- Register a new empty slot for the scope and return its id.  Does NOT
+--- write a save file and does NOT change the active slot: an empty slot
+--- means the title screen offers NEW GAME only.  Ids are "slot%d+",
+--- allocated one past the highest existing number so a reused id can never
+--- collide with a lingering file.
+-local function createSlotIn(key)
++-- Reserve a fresh slot. Story New Game also selects it in the same options
++-- write, so a failed allocation cannot redirect the first checkpoint.
++local function createSlotIn(key, activate)
+   local fs = persistFs(nil)
+   ensureSlots(key, fs)
+@@ -1746,15 +1763,17 @@ local function createSlotIn(key)
+     if n and n > maxN then maxN = n end
+   end
+-  local id = "slot" .. (maxN + 1)
++  local id = nextSlotId(key, fs, maxN + 1)
+   reg.list[#reg.list + 1] = id
++  if activate then reg.active = id end
+   putRegistry(opts, key, reg)
+-  SaveData.saveOptions(opts, fs)
++  if not SaveData.saveOptions(opts, fs) then return nil end
++  if activate then activeSlotCache[key] = id end
+   return id
+ end
+
+-function SaveData.createSlot(version)
++function SaveData.createSlot(version, activate)
+   version = version or GameVersion.get()
+   if not knownVersion(version) then return nil end
+-  return createSlotIn(version)
++  return createSlotIn(version, activate)
+ end
+
+@@ -1861,10 +1880,12 @@ local function deleteSlotIn(key, slotId)
+   if not found then return false, "slot not registered" end
+
+-  local main, bak, tmp = slotNames(key, slotId)
+-  if not main then return false, "invalid slot id" end
+-  remove(fs, main)
+-  remove(fs, bak)
+-  remove(fs, tmp)
+-  remove(fs, slotDir(key) .. "/" .. slotId .. ".cart")
++  if not valid_slot_id(slotId) then return false, "invalid slot id" end
++  for _, suffix in ipairs(slotSuffixes) do
++    local path = slotDir(key) .. "/" .. slotId .. suffix
++    if fs.getInfo(path) then
++      remove(fs, path)
++      if fs.getInfo(path) then return false, "could not remove save file" end
++    end
++  end
+
+   table.remove(reg.list, idx)
+@@ -1888,5 +1909,5 @@ local function deleteSlotIn(key, slotId)
+     if next(opts.playthroughIds) == nil then opts.playthroughIds = nil end
+   end
+-  SaveData.saveOptions(opts, fs)
++  if not SaveData.saveOptions(opts, fs) then return false, "could not update save slots" end
+   slotsChecked[key] = true
+   activeSlotCache[key] = reg.active or false
 diff --git a/src/ui/BindingsMenu.lua b/src/ui/BindingsMenu.lua
 index 4cc91c99664a3a3ac908cf881ad0f5a271e87998..bc0af70f0fe110efb42129a3c28464032ff0ab15 100644
 --- a/src/ui/BindingsMenu.lua
@@ -93,22 +344,45 @@ index 4cc91c99664a3a3ac908cf881ad0f5a271e87998..bc0af70f0fe110efb42129a3c2846403
  }
 
 diff --git a/src/ui/game3/boot.lua b/src/ui/game3/boot.lua
-index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..316793933693430308c42738dedd76129f47e7bf 100644
+index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..d754d3604bfbe9c54758b69f6c2ba5a868eaad49 100644
 --- a/src/ui/game3/boot.lua
 +++ b/src/ui/game3/boot.lua
-@@ -25,4 +25,5 @@ Boot.PHASE = {
+@@ -20,4 +20,5 @@ local ListMenu = require("src.ui.game3.list_menu")
+ local BootModules = require("src.ui.game3.boot_modules")
+
++local Profiles = require("kanto_profiles")
+ local Boot = {}
+
+@@ -25,4 +26,5 @@ Boot.PHASE = {
    INTRO = "intro",
    COPYRIGHT = "copyright",
 +  CREDIT = "kanto_credit",
    TITLE = "title",
    TITLE_RESTART = "title_restart",
-@@ -128,4 +129,5 @@ function Boot.new(game)
+@@ -128,4 +130,5 @@ function Boot.new(game)
    local state = {
      phase = Boot.PHASE.INTRO,
 +    creditPending = os.getenv("KANTO_RUSH_MODE") == "story" and not (game and game.boot),
      -- Retain the mod's session preference when returning to the title screen.
      skipControlsGuide = game and game.boot and game.boot.skipControlsGuide or false,
-@@ -193,14 +195,12 @@ end
+@@ -149,5 +152,9 @@ end
+
+ function Boot.setHasContinue(state, yes)
+-  state.hasContinue = yes and true or false
++  if os.getenv("KANTO_RUSH_MODE") == "story" then
++    Profiles.refresh(state)
++  else
++    state.hasContinue = yes and true or false
++  end
+   state.menuIndex = 1
+ end
+@@ -188,4 +195,5 @@ end
+ -- pokefirered/src/main_menu.c:370 MAIN_MENU_MYSTERYGIFT
+ local function hasMysteryGift(state)
++  if state.profiles then return #state.giftProfiles > 0 end
+   return state.hasContinue == true
+ end
+@@ -193,14 +201,12 @@ end
  Boot.hasMysteryGift = hasMysteryGift
 
 -local MENU_SCROLL_TILES = 4
@@ -130,7 +404,42 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..316793933693430308c42738dedd7612
 +  return items
  end
 
-@@ -369,6 +369,21 @@ function Boot.update(state, input, dt)
+@@ -346,4 +352,10 @@ local function tickSaveError(state, pressed)
+ end
+
++local function continueStory()
++  require("src.core.game3.link.trade").resumePending()
++  require("src.online.union.TradeTxn").resumePending(nil)
++  return { action = "continue" }
++end
++
+ function Boot.update(state, input, dt)
+   if state.custom then return BootModules.update(Boot, state, input, dt) end
+@@ -362,4 +374,23 @@ function Boot.update(state, input, dt)
+   end
+
++  if state.pendingNewGame then
++    if a() then return state.pendingNewGame end
++    if input:wasPressed("b") then
++      state.pendingNewGame = nil
++      state.phase = Boot.PHASE.MENU
++      state.menuIndex = 1
++    end
++    return nil
++  end
++  if state.phase == "profiles" then
++    local action = Profiles.update(state, input)
++    if action == "mystery_gift" then
++      openMysteryGift(state)
++    elseif action == "continue" then
++      return continueStory()
++    end
++    return nil
++  end
++
+   if state.phase == Boot.PHASE.INTRO then
+     if not state.introMovie then
+@@ -369,6 +400,21 @@ function Boot.update(state, input, dt)
        state.introMovie:destroy()
        state.introMovie = nil
 -      state.phase = Boot.PHASE.TITLE
@@ -153,7 +462,20 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..316793933693430308c42738dedd7612
 +      state.phase = Boot.PHASE.TITLE
        enterTitle(state)
      end
-@@ -432,7 +447,7 @@ function Boot.update(state, input, dt)
+@@ -424,15 +470,16 @@ function Boot.update(state, input, dt)
+     if pending then
+       state.fadeThen = nil
+-      if pending == "continue" then
++      if state.profiles and (pending == "continue" or pending == "mystery_gift") then
++        state.fadeT, state.fadeTarget = 0, 0
++        Profiles.open(state, pending)
++      elseif pending == "continue" then
+         state.fadeT, state.fadeTarget = 0, 0
+-        require("src.core.game3.link.trade").resumePending()
+-        require("src.online.union.TradeTxn").resumePending(nil)
+-        return { action = "continue" }
++        return continueStory()
+       elseif pending == "new_game" then
          state.fadeT, state.fadeTarget = 0, 0
          return beginNewGame(state)
 -      elseif pending == "exit" then
@@ -163,13 +485,13 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..316793933693430308c42738dedd7612
 +        return { action = pending }
        elseif pending == "mystery_gift" then
          state.fadeT, state.fadeTarget = 0, 0
-@@ -458,4 +473,5 @@ function Boot.update(state, input, dt)
+@@ -458,4 +505,5 @@ function Boot.update(state, input, dt)
          -- pokefirered/src/main_menu.c:483 MAIN_MENU_MYSTERYGIFT
          or (choice == "MYSTERY GIFT") and "mystery_gift"
 +        or (choice == "COMBAT LAB") and "combat_lab"
          or "exit"
        beginMenuFade(state, "black", 0, 16, fadeAction)
-@@ -465,8 +481,6 @@ function Boot.update(state, input, dt)
+@@ -465,8 +513,6 @@ function Boot.update(state, input, dt)
      elseif up() and state.menuIndex > 1 then
        state.menuIndex = state.menuIndex - 1
 -      if state.menuIndex == 1 then state.menuScroll = 0 end
@@ -178,22 +500,17 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..316793933693430308c42738dedd7612
 -      if state.menuIndex == 4 then state.menuScroll = MENU_SCROLL_TILES end
      end
      return nil
-@@ -504,6 +518,4 @@ local MENU_FILL = { 1, 1, 1, 1 } -- pokefirered/graphics/main_menu/textbox.pal:1
+@@ -504,6 +550,4 @@ local MENU_FILL = { 1, 1, 1, 1 } -- pokefirered/graphics/main_menu/textbox.pal:1
  local ACCENT_MALE = { 4 / 31, 16 / 31, 31 / 31, 1 }
  local ACCENT_FEMALE = { 31 / 31, 3 / 31, 21 / 31, 1 }
 -local WIN0V_CONTINUE = { { 0x02, 0x5E }, { 0x62, 0x7E }, { 0x82, 0x9E }, { 0xA2, 0xBE } }
 -local WIN0V_NOCONTINUE = { { 0x02, 0x1E }, { 0x22, 0x3E } }
 
  local function darkenOutside(W, H, x0, y0, x1, y1)
-@@ -527,15 +539,12 @@ local function drawMainMenu(state, W, H)
+@@ -527,15 +571,13 @@ local function drawMainMenu(state, W, H)
    local x, y = 24, 8
 
-+  local items = menuItems(state)
-+  local function rowY(index)
-+    return 8 + (index - 1) * 32 + (state.hasContinue and index > 1 and 64 or 0)
-+  end
-+  local scroll = math.max(0, rowY(state.menuIndex) + 24 - H)
-   if state.hasContinue then
+-  if state.hasContinue then
 -    local gift = hasMysteryGift(state)
 -    local scroll = (gift and state.menuIndex ~= 1) and (state.menuScroll or 0) or 0
 -    local dy = scroll * 8
@@ -204,11 +521,18 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..316793933693430308c42738dedd7612
 -    if gift then
 -      Window.userFrame(Window.template(3, 21 - scroll, 24, 2), frameType)
 -    end
++  local items = menuItems(state)
++  local preview = state.hasContinue and not state.profiles
++  local function rowY(index)
++    return 8 + (index - 1) * 32 + (preview and index > 1 and 64 or 0)
++  end
++  local scroll = math.max(0, rowY(state.menuIndex) + 24 - H)
++  if preview then
 +    y = y - scroll
 +    Window.userFrame(Window.template(3, y / 8, 24, 10), frameType)
      Window.printPx(RomText.plain("gText_Continue"), x + 2, y + 2, { colors = head })
      Window.printPx(RomText.plain("gText_Player"), x + 2, y + 18, { colors = stat }) -- pokefirered/src/main_menu.c:623
-@@ -549,23 +558,17 @@ local function drawMainMenu(state, W, H)
+@@ -549,23 +591,17 @@ local function drawMainMenu(state, W, H)
      Window.printPx(RomText.plain("gText_Badges"), x + 2, y + 66, { colors = stat }) -- pokefirered/src/main_menu.c:672
      Window.printPx(tostring(info.badges or 0), x + 62, y + 66, { colors = stat })
 -    Window.printPx(RomText.plain("gText_NewGame"), 24 + 2, 104 + 2 - dy, { colors = head })
@@ -223,8 +547,8 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..316793933693430308c42738dedd7612
 -    if gift and scroll == 0 then
 -      ListMenu.drawArrow("down", W / 2, H - 8, math.floor((state.blink or 0) * 60))
 +  end
-+  local labels = { ["NEW GAME"]="gText_NewGame", ["MYSTERY GIFT"]="gText_MysteryGift", EXIT="gText_MenuExit" }
-+  for i = state.hasContinue and 2 or 1, #items do
++  local labels = { CONTINUE="gText_Continue", ["NEW GAME"]="gText_NewGame", ["MYSTERY GIFT"]="gText_MysteryGift", EXIT="gText_MenuExit" }
++  for i = preview and 2 or 1, #items do
 +    local top = rowY(i) - scroll
 +    if top < H and top + 24 > 0 then
 +      Window.userFrame(Window.template(3, top / 8, 24, 2), frameType)
@@ -239,14 +563,18 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..316793933693430308c42738dedd7612
 -    darkenOutside(W, H, 18, rows[1], 222, rows[2])
 +  end
 +  local selected = rowY(state.menuIndex) - scroll
-+  darkenOutside(W, H, 18, selected - 6, 222, selected + (items[state.menuIndex] == "CONTINUE" and 86 or 22))
++  darkenOutside(W, H, 18, selected - 6, 222, selected + (preview and items[state.menuIndex] == "CONTINUE" and 86 or 22))
 +  if rowY(#items) - scroll >= H then
 +    ListMenu.drawArrow("down", W / 2, H - 8, math.floor((state.blink or 0) * 60))
    end
 
-@@ -610,4 +613,9 @@ function Boot.draw(state)
+@@ -610,4 +646,13 @@ function Boot.draw(state)
    love.graphics.clear(0, 0, 0, 1)
 
++  if state.phase == "profiles" or state.pendingNewGame then
++    Profiles.draw(state)
++    return
++  end
 +  if state.phase == Boot.PHASE.CREDIT then
 +    require("kanto_credit").draw(W, H, state.timer)
 +    return
