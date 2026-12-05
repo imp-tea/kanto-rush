@@ -94,7 +94,7 @@ function L.party(trainerId,rows)
         out[slot]=addedRow(trainerId,rows[#rows],member.dex,member.level)
       else
         local row=rows[native]
-        assert(row and row.species==member.dex,'Unexpected native party: '..trainerId..' slot '..native)
+        assert(row and (row.kantoOriginalStarter or row.species)==member.dex,'Unexpected native party: '..trainerId..' slot '..native)
         out[slot]=row
         native=native+1
       end

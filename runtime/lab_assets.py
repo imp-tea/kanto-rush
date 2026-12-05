@@ -1,22 +1,18 @@
-"""Derive the Lab's sprite grid, missing field bodies and natural move pools locally."""
+"""Derive the Lab's sprite grid and natural move pools locally."""
 
 import re
 import struct
 import zlib
-from math import sqrt
 
 from PIL import Image
 
-from arena_sizes import measure_idle, REACH_STRENGTH
-from rescue_bodies import body
 from rom import learnset, move_tables, pmd_string, pointer
 from serialize import lua
-from sprites import POSTGAME, TICK, sheet
 
 
-def build_lab_assets(mod, pmd, median):
+def build_lab_assets(mod, pmd):
     root = mod / "lab"
-    (root / "assets/body").mkdir(parents=True, exist_ok=True)
+    root.mkdir(exist_ok=True)
     _, _, keys, selectors = move_tables(pmd)
     catalog = {}
     portraits = Image.new("RGBA", (24 * 18, 24 * 22))
@@ -31,18 +27,6 @@ def build_lab_assets(mod, pmd, median):
         catalog[dex] = entry
         # Only species-specific overrides need to accompany the shared animation selectors.
         entry["poses"] = {k: special[monster] for k, (_, special) in selectors.items() if monster in special}
-        if dex > 151 and dex not in POSTGAME:
-            raw = sheet(pmd, monster, dex, f"{dex:03}", root)
-            data = body(dex, entry, TICK, raw)
-            metrics = measure_idle(data, root)
-            dimensions = metrics["visible_wh_by_facing"]
-            data.update(idle_width=max(w for w, h in dimensions), idle_height=max(h for w, h in dimensions))
-            entry["size"] = sqrt(metrics["mean_side_px"] / median)
-            entry["reach"] = 1 + REACH_STRENGTH * (entry["size"] - 1)
-            data["image"] = "lab/" + raw["image"]
-            for clip in data["clips"]:
-                clip["image"] = data["image"]
-            (root / f"{dex:03}.lua").write_text("return " + lua(data), encoding="utf-8")
     assert len(catalog) == 386
     # The compact grid uses FireRed front sprites, cropped to their visible ink.
     front = mod.parents[1] / "firered/data/generated/gba/pokemon/front"

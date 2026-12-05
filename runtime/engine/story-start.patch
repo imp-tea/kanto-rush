@@ -36,7 +36,7 @@ index c5bad24a7ec5db33cbbb30437ff062a45540f6de..1dee3378d4777014345eeb1abf17551e
    if launchURI then love.handlers.intent_uri(launchURI) end
    if deferredLaunchRequest and not launcherBusy() then
 diff --git a/src/core/Game3.lua b/src/core/Game3.lua
-index 4cb9dc7d9e6cb4dfa61e4fc97ae5be76890c62bd..2e9a6b372d6644b8b3979a8b4e3cf03d3a3a3ed0 100644
+index 4cb9dc7d9e6cb4dfa61e4fc97ae5be76890c62bd..c1f855dd97d92fd9bd0872b0bd0038e098f18d3a 100644
 --- a/src/core/Game3.lua
 +++ b/src/core/Game3.lua
 @@ -377,4 +377,9 @@ end
@@ -74,7 +74,12 @@ index 4cb9dc7d9e6cb4dfa61e4fc97ae5be76890c62bd..2e9a6b372d6644b8b3979a8b4e3cf03d
 +    end
      local session = Schema.newGame({
        name = action.name,
-@@ -581,4 +597,7 @@ function Game3:_handleBootAction(action)
+@@ -577,8 +593,12 @@ function Game3:_handleBootAction(action)
+     self._modSaveAdopted = true
+     self.sessionStartedAt = os.time()
++    if story then session.modData.kantoStarters = require("kanto_starters").roll(action.starterMode) end
+     if ModRuntime.wants("save.created") then
+       ModRuntime.emit("save.created", { save = session })
      end
      self:_enterField(session, "new_game", { fieldCallback = action.fieldCallback })
 +    if story and not self:saveGame() then
@@ -82,7 +87,7 @@ index 4cb9dc7d9e6cb4dfa61e4fc97ae5be76890c62bd..2e9a6b372d6644b8b3979a8b4e3cf03d
 +    end
      return
    end
-@@ -1099,4 +1118,8 @@ function Game3:resize() end
+@@ -1099,4 +1119,8 @@ function Game3:resize() end
  function Game3:mousepressed(x, y, button, istouch)
    if istouch then return end
 +  if button == 1 and self.phase == "boot" and self.boot.phase == Boot.PHASE.CREDIT then
@@ -91,7 +96,7 @@ index 4cb9dc7d9e6cb4dfa61e4fc97ae5be76890c62bd..2e9a6b372d6644b8b3979a8b4e3cf03d
 +  end
    if os.getenv("POKEPORT_TOUCH") == "1" then
      return self:touchpressed("mouse", x, y)
-@@ -1164,4 +1187,8 @@ end
+@@ -1164,4 +1188,8 @@ end
 
  function Game3:touchpressed(id, x, y, dx, dy, pressure)
 +  if self.phase == "boot" and self.boot.phase == Boot.PHASE.CREDIT then
@@ -330,6 +335,38 @@ index 26215b34a4f1cc7b21ca8d3c155ed6c073e4421c..94971ee126bc9a29de5032745f2f85a1
 +  if not SaveData.saveOptions(opts, fs) then return false, "could not update save slots" end
    slotsChecked[key] = true
    activeSlotCache[key] = reg.active or false
+diff --git a/src/core/game3/scripting/natives_queries.lua b/src/core/game3/scripting/natives_queries.lua
+index f5b638806b0c64cfba6dc2d0c0b93bded39f7528..1dfc40512fc82a48d2a4adb3a11ebfa9cc764bb5 100644
+--- a/src/core/game3/scripting/natives_queries.lua
++++ b/src/core/game3/scripting/natives_queries.lua
+@@ -318,4 +318,7 @@ Queries.BY_NAME = {
+     local idx = varGet(ctx, C():var("VAR_STARTER_MON"))
+     if idx > 2 then idx = 0 end
++    local session = sessionOf()
++    local starters = session and session.modData and session.modData.kantoStarters
++    if starters then return false, starters[idx + 1] end
+     return false, STARTER_SPECIES[idx] or STARTER_SPECIES[0]
+   end,
+diff --git a/src/core/game3/scripting/trainers.lua b/src/core/game3/scripting/trainers.lua
+index cab2c301fecb34e74aa6b0763cba4b89309cf31e..f9d2ab54512fad22aa40f8134d9023a78c4282be 100644
+--- a/src/core/game3/scripting/trainers.lua
++++ b/src/core/game3/scripting/trainers.lua
+@@ -212,4 +212,15 @@ function Trainers.foeFromId(trainerId)
+   end
+
++  if t.class == TRAINER_CLASS_RIVAL_EARLY or t.class == TRAINER_CLASS_RIVAL_LATE
++      or t.class == TRAINER_CLASS_CHAMPION then
++    local session = require("src.core.game3.runtime").getSession()
++    local balls = session and session.modData and session.modData.kantoStarters
++    local ace = foeParty[#foeParty]
++    if balls and ace.species >= 1 and ace.species <= 9 then
++      ace.kantoOriginalStarter = ace.species
++      ace.species = require("kanto_starters").rival(balls, ace.species)
++      ace.moves = nil
++    end
++  end
+   local lead = foeParty[1]
+   return {
 diff --git a/src/ui/BindingsMenu.lua b/src/ui/BindingsMenu.lua
 index 4cc91c99664a3a3ac908cf881ad0f5a271e87998..bc0af70f0fe110efb42129a3c28464032ff0ab15 100644
 --- a/src/ui/BindingsMenu.lua
@@ -344,28 +381,29 @@ index 4cc91c99664a3a3ac908cf881ad0f5a271e87998..bc0af70f0fe110efb42129a3c2846403
  }
 
 diff --git a/src/ui/game3/boot.lua b/src/ui/game3/boot.lua
-index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..d754d3604bfbe9c54758b69f6c2ba5a868eaad49 100644
+index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..21443c73f703f5fb70b57ec598db3903e9f41f8d 100644
 --- a/src/ui/game3/boot.lua
 +++ b/src/ui/game3/boot.lua
-@@ -20,4 +20,5 @@ local ListMenu = require("src.ui.game3.list_menu")
+@@ -20,4 +20,6 @@ local ListMenu = require("src.ui.game3.list_menu")
  local BootModules = require("src.ui.game3.boot_modules")
 
 +local Profiles = require("kanto_profiles")
++local NewGameOptions = require("kanto_new_game")
  local Boot = {}
 
-@@ -25,4 +26,5 @@ Boot.PHASE = {
+@@ -25,4 +27,5 @@ Boot.PHASE = {
    INTRO = "intro",
    COPYRIGHT = "copyright",
 +  CREDIT = "kanto_credit",
    TITLE = "title",
    TITLE_RESTART = "title_restart",
-@@ -128,4 +130,5 @@ function Boot.new(game)
+@@ -128,4 +131,5 @@ function Boot.new(game)
    local state = {
      phase = Boot.PHASE.INTRO,
 +    creditPending = os.getenv("KANTO_RUSH_MODE") == "story" and not (game and game.boot),
      -- Retain the mod's session preference when returning to the title screen.
      skipControlsGuide = game and game.boot and game.boot.skipControlsGuide or false,
-@@ -149,5 +152,9 @@ end
+@@ -149,5 +153,9 @@ end
 
  function Boot.setHasContinue(state, yes)
 -  state.hasContinue = yes and true or false
@@ -376,13 +414,13 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..d754d3604bfbe9c54758b69f6c2ba5a8
 +  end
    state.menuIndex = 1
  end
-@@ -188,4 +195,5 @@ end
+@@ -188,4 +196,5 @@ end
  -- pokefirered/src/main_menu.c:370 MAIN_MENU_MYSTERYGIFT
  local function hasMysteryGift(state)
 +  if state.profiles then return #state.giftProfiles > 0 end
    return state.hasContinue == true
  end
-@@ -193,14 +201,12 @@ end
+@@ -193,14 +202,12 @@ end
  Boot.hasMysteryGift = hasMysteryGift
 
 -local MENU_SCROLL_TILES = 4
@@ -404,7 +442,13 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..d754d3604bfbe9c54758b69f6c2ba5a8
 +  return items
  end
 
-@@ -346,4 +352,10 @@ local function tickSaveError(state, pressed)
+@@ -212,4 +219,5 @@ local function beginNewGame(state)
+     and ModRuntime.call("intro.start_at_oak", function() return false end)
+   state.newGame = NewGameScene.new(state.assets, {
++    skipIntro = state.setupMenu and state.setupMenu.skipIntro,
+     textSpeed = state.textSpeed, skipControlsGuide = state.skipControlsGuide, startAtOak = startAtOak,
+   })
+@@ -346,4 +354,10 @@ local function tickSaveError(state, pressed)
  end
 
 +local function continueStory()
@@ -415,9 +459,20 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..d754d3604bfbe9c54758b69f6c2ba5a8
 +
  function Boot.update(state, input, dt)
    if state.custom then return BootModules.update(Boot, state, input, dt) end
-@@ -362,4 +374,23 @@ function Boot.update(state, input, dt)
+@@ -362,4 +376,34 @@ function Boot.update(state, input, dt)
    end
 
++  if state.phase == "new_game_options" then
++    local mode = NewGameOptions.update(state.setupMenu, input)
++    if mode == "back" then
++      state.setupMenu = nil
++      state.phase = Boot.PHASE.MENU
++    elseif mode then
++      state.starterMode = mode
++      return beginNewGame(state)
++    end
++    return nil
++  end
 +  if state.pendingNewGame then
 +    if a() then return state.pendingNewGame end
 +    if input:wasPressed("b") then
@@ -439,7 +494,7 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..d754d3604bfbe9c54758b69f6c2ba5a8
 +
    if state.phase == Boot.PHASE.INTRO then
      if not state.introMovie then
-@@ -369,6 +400,21 @@ function Boot.update(state, input, dt)
+@@ -369,6 +413,21 @@ function Boot.update(state, input, dt)
        state.introMovie:destroy()
        state.introMovie = nil
 -      state.phase = Boot.PHASE.TITLE
@@ -462,7 +517,7 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..d754d3604bfbe9c54758b69f6c2ba5a8
 +      state.phase = Boot.PHASE.TITLE
        enterTitle(state)
      end
-@@ -424,15 +470,16 @@ function Boot.update(state, input, dt)
+@@ -424,15 +483,21 @@ function Boot.update(state, input, dt)
      if pending then
        state.fadeThen = nil
 -      if pending == "continue" then
@@ -477,21 +532,27 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..d754d3604bfbe9c54758b69f6c2ba5a8
 +        return continueStory()
        elseif pending == "new_game" then
          state.fadeT, state.fadeTarget = 0, 0
-         return beginNewGame(state)
+-        return beginNewGame(state)
 -      elseif pending == "exit" then
++        if state.profiles then
++          state.setupMenu = NewGameOptions.new()
++          state.phase = "new_game_options"
++        else
++          return beginNewGame(state)
++        end
 +      elseif pending == "exit" or pending == "combat_lab" then
          state.fadeT, state.fadeTarget = 0, 0
 -        return { action = "exit" }
 +        return { action = pending }
        elseif pending == "mystery_gift" then
          state.fadeT, state.fadeTarget = 0, 0
-@@ -458,4 +505,5 @@ function Boot.update(state, input, dt)
+@@ -458,4 +523,5 @@ function Boot.update(state, input, dt)
          -- pokefirered/src/main_menu.c:483 MAIN_MENU_MYSTERYGIFT
          or (choice == "MYSTERY GIFT") and "mystery_gift"
 +        or (choice == "COMBAT LAB") and "combat_lab"
          or "exit"
        beginMenuFade(state, "black", 0, 16, fadeAction)
-@@ -465,8 +513,6 @@ function Boot.update(state, input, dt)
+@@ -465,8 +531,6 @@ function Boot.update(state, input, dt)
      elseif up() and state.menuIndex > 1 then
        state.menuIndex = state.menuIndex - 1
 -      if state.menuIndex == 1 then state.menuScroll = 0 end
@@ -500,14 +561,20 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..d754d3604bfbe9c54758b69f6c2ba5a8
 -      if state.menuIndex == 4 then state.menuScroll = MENU_SCROLL_TILES end
      end
      return nil
-@@ -504,6 +550,4 @@ local MENU_FILL = { 1, 1, 1, 1 } -- pokefirered/graphics/main_menu/textbox.pal:1
+@@ -488,4 +552,5 @@ function Boot.update(state, input, dt)
+       or (section == "oak" and Boot.PHASE.OAK) or Boot.PHASE.CONTROLS
+     if result then
++      result.starterMode = state.starterMode
+       state.newGame:destroy()
+       state.newGame = nil
+@@ -504,6 +569,4 @@ local MENU_FILL = { 1, 1, 1, 1 } -- pokefirered/graphics/main_menu/textbox.pal:1
  local ACCENT_MALE = { 4 / 31, 16 / 31, 31 / 31, 1 }
  local ACCENT_FEMALE = { 31 / 31, 3 / 31, 21 / 31, 1 }
 -local WIN0V_CONTINUE = { { 0x02, 0x5E }, { 0x62, 0x7E }, { 0x82, 0x9E }, { 0xA2, 0xBE } }
 -local WIN0V_NOCONTINUE = { { 0x02, 0x1E }, { 0x22, 0x3E } }
 
  local function darkenOutside(W, H, x0, y0, x1, y1)
-@@ -527,15 +571,13 @@ local function drawMainMenu(state, W, H)
+@@ -527,15 +590,13 @@ local function drawMainMenu(state, W, H)
    local x, y = 24, 8
 
 -  if state.hasContinue then
@@ -532,7 +599,7 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..d754d3604bfbe9c54758b69f6c2ba5a8
 +    Window.userFrame(Window.template(3, y / 8, 24, 10), frameType)
      Window.printPx(RomText.plain("gText_Continue"), x + 2, y + 2, { colors = head })
      Window.printPx(RomText.plain("gText_Player"), x + 2, y + 18, { colors = stat }) -- pokefirered/src/main_menu.c:623
-@@ -549,23 +591,17 @@ local function drawMainMenu(state, W, H)
+@@ -549,23 +610,17 @@ local function drawMainMenu(state, W, H)
      Window.printPx(RomText.plain("gText_Badges"), x + 2, y + 66, { colors = stat }) -- pokefirered/src/main_menu.c:672
      Window.printPx(tostring(info.badges or 0), x + 62, y + 66, { colors = stat })
 -    Window.printPx(RomText.plain("gText_NewGame"), 24 + 2, 104 + 2 - dy, { colors = head })
@@ -568,9 +635,13 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..d754d3604bfbe9c54758b69f6c2ba5a8
 +    ListMenu.drawArrow("down", W / 2, H - 8, math.floor((state.blink or 0) * 60))
    end
 
-@@ -610,4 +646,13 @@ function Boot.draw(state)
+@@ -610,4 +665,17 @@ function Boot.draw(state)
    love.graphics.clear(0, 0, 0, 1)
 
++  if state.phase == "new_game_options" then
++    NewGameOptions.draw(state.setupMenu)
++    return
++  end
 +  if state.phase == "profiles" or state.pendingNewGame then
 +    Profiles.draw(state)
 +    return
@@ -582,3 +653,63 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..d754d3604bfbe9c54758b69f6c2ba5a8
 +
    if state.phase == Boot.PHASE.INTRO and state.introMovie then
      state.introMovie:draw()
+diff --git a/src/ui/game3/new_game_scene.lua b/src/ui/game3/new_game_scene.lua
+index a1e639f0f767d7a0a8115cda59631882c521f2f9..6a6ef16de858af360e8019d56af7392ddba1a684 100644
+--- a/src/ui/game3/new_game_scene.lua
++++ b/src/ui/game3/new_game_scene.lua
+@@ -258,4 +258,5 @@ function Scene.new(assets, opts)
+   local self = setmetatable({
+     assets = A,
++    skipIntro = opts.skipIntro,
+     pal = Pal.new(),
+     tasks = {},
+@@ -914,4 +915,12 @@ function Scene.Task_OakSpeech_Init(self, t)
+   self.bgVisible[0], self.bgVisible[1] = true, true
+   self.bg1 = { image = self.assets.oakSpeechBg }
++  if self.skipIntro then
++    self.bgVisible[2] = true
++    self:loadPlayerPic()
++    self:createPikachuOrPlatform(t, "platform")
++    Audio.playSong(Song.MUS_ROUTE24, { restart = true })
++    t.func = Scene.Task_OakSpeech_ShowGenderOptions
++    return
++  end
+   d.nidoran = createSprite(self, {
+     dims = Oam.SQUARE_64, priority = 1, image = self.assets.nidoranFront,
+@@ -1086,4 +1095,10 @@ function Scene.Task_OakSpeech_HandleGenderInput(self, t)
+   end
+   self:_answered("gender", self.gender, "gender")
++  if self.skipIntro then
++    self:loadPlayerPic()
++    self.win.menu = nil
++    t.func = Scene.Task_OakSpeech_FadeOutForPlayerNamingScreen
++    return
++  end
+   t.func = Scene.Task_OakSpeech_ClearGenderWindows
+ end
+@@ -1276,13 +1291,20 @@ function Scene:returnFromNamingFrame()
+     self.bg2X = 0
+   elseif st == 6 then
+-    local t = self:createTask(Scene.Task_OakSpeech_ConfirmName, 0)
+-    if not self.hasPlayerBeenNamed then
++    if self.skipIntro and not self.hasPlayerBeenNamed then
++      self.hasPlayerBeenNamed = true
++      self:getDefaultName(0)
++      self:enterNaming(true)
++      return
++    end
++    local t = self:createTask(self.skipIntro and Scene.Task_OakSpeech_FadeOutBGM or Scene.Task_OakSpeech_ConfirmName, 0)
++    if self.skipIntro or not self.hasPlayerBeenNamed then
+       self:loadPlayerPic()
+     else
+       self:loadTrainerPic("rival")
+     end
+-    t.data.picPosX = -60
+-    self.coordOffsetX = 60
+-    self.bg2X = -60
++    t.data.picPosX = self.skipIntro and 0 or -60
++    self.coordOffsetX = -t.data.picPosX
++    self.bg2X = t.data.picPosX
++    t.data.timer = self.skipIntro and 18 or 0
+     self:createPikachuOrPlatform(t, "platform")
+     t.data.nameNotConfirmed = true

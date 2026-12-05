@@ -17,7 +17,7 @@ from sprite_fitting import Fitter
 from inheritance import Inheritance, add_field_teaching, add_rock_slide
 from pilot_rules import ARENA_RULES
 from serialize import lua
-from sprites import TICK
+from sprites import POSTGAME, TICK
 import rescue_bodies
 
 HERE = Path(__file__).resolve().parent
@@ -454,6 +454,8 @@ def build_field(target, library, inputs):
             reach = 1 + REACH_STRENGTH * (scale - 1)
             fitter.sizes[dex] = reach
             extra_scales[dex] = dict(size=scale, reach=reach)
+            if dex not in POSTGAME:
+                extra_scales[dex]["starterOnly"] = True
             idle_width[dex] = max(w for w, h in size["visible_wh_by_facing"])
             idle_height[dex] = max(h for w, h in size["visible_wh_by_facing"])
         else:
@@ -587,6 +589,7 @@ def build_field(target, library, inputs):
                 learned["levels"]
                 or learned["tm_hm"]
                 or learned.get("tutor")
+                or learned.get("starter")
                 or recipe.get("inherited_only")
                 or recipe.get("trainer_sketch")
             ), key
@@ -615,7 +618,10 @@ def build_field(target, library, inputs):
             if recipe.get("charge_body_clip"):
                 clips.add(recipe["charge_body_clip"])
             effects.update(recipe["required_effects"])
-        body["clips"] = [clip for clip in body["clips"] if clip["id"] in clips]
+        # The Combat Lab can assign additional moves to the former Lab-only
+        # species. Keep their native clips available for those move previews.
+        if dex <= 151 or dex in POSTGAME:
+            body["clips"] = [clip for clip in body["clips"] if clip["id"] in clips]
         pack["fieldMoves"][str(dex)] = pool
         if not legacy_defaults:
             default_actions = [

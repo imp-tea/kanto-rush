@@ -11,7 +11,9 @@ return function(flow)
   if not s.held.back or not flow.canVoluntary(s,s.world.actors[1],'escape')then E.cancelRun(s);return end
   s.runElapsed=s.runElapsed+dt
   if s.runElapsed>=(s.world.escapeHold and s.world.escapeHold(s.world.actors[1]) or 1) then
-   E.cancelRun(s);s.outcome,s.resultText='run','Got away safely!'
+   E.cancelRun(s)
+   if s.canConcede then s.outcome,s.resultText='lose','You conceded the practice battle.'
+   else s.outcome,s.resultText='run','Got away safely!' end
   end
  end
  function E.returnToField(s,done)

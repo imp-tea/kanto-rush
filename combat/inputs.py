@@ -14,12 +14,14 @@ BASE = "Base move selection; conditional variants may replace this"
 CONDITIONAL = "MoveHasSpecialEffect(entity, move) == TRUE; see source for status/type/weather conditions"
 
 
-def recipes(dex, levels, machines, moves, selectors):
+def recipes(dex, levels, machines, moves, selectors, starter_moves=()):
     learned = {}
     for entry in levels:
         learned.setdefault(entry["move"], dict(levels=[], tm_hm=False))["levels"].append(entry["level"])
     for key in machines:
         learned.setdefault(key, dict(levels=[], tm_hm=False))["tm_hm"] = True
+    for key in starter_moves:
+        learned.setdefault(key, dict(levels=[], tm_hm=False))["starter"] = True
     rows = []
     for key in sorted(learned):
         how = learned[key]
@@ -82,7 +84,7 @@ def recipes(dex, levels, machines, moves, selectors):
     }
 
 
-def make_inputs(fr, pmd, folder, effects):
+def make_inputs(fr, pmd, folder, effects, all_species=False):
     moves, evidence, keys, selectors = move_tables(pmd)
     categories, parents, teaching, rock_slide, sketches = firered_rules(fr, keys)
     rescue, sprites, forms = {}, {}, {}
@@ -93,7 +95,9 @@ def make_inputs(fr, pmd, folder, effects):
     for mon in range(1, 420):
         base = 0x357B98 + mon * 72
         dex = struct.unpack_from("<H", pmd, base + 60)[0]
-        if dex < 1 or (dex > 151 and dex not in POSTGAME) or (dex == 386 and mon != 417):
+        if not 1 <= dex <= 386 or (dex == 386 and mon != 417):
+            continue
+        if not all_species and dex > 151 and dex not in POSTGAME:
             continue
         key = f"{dex:03}"
         if dex == 201 and mon != 201:
@@ -113,7 +117,7 @@ def make_inputs(fr, pmd, folder, effects):
                 machines=machines,
                 parent=(
                     parents.get(dex)
-                    if parents.get(dex, 0) in POSTGAME or parents.get(dex, 0) <= 151
+                    if all_species or parents.get(dex, 0) in POSTGAME or parents.get(dex, 0) <= 151
                     else None
                 ),
                 monster_id=mon,
@@ -130,7 +134,9 @@ def make_inputs(fr, pmd, folder, effects):
                 clip["label"] = {"name": label, "method": method}
             write_json(data / f"body-{dex:03}.json", b)
             sizes.append(measure_idle(b, folder))
-            source = recipes(dex, levels, machines, moves, selectors)
+            # Oak can teach a randomized Abra Confusion with its own native pose.
+            starter_moves = ("MOVE_CONFUSION",) if all_species and dex == 63 else ()
+            source = recipes(dex, levels, machines, moves, selectors, starter_moves)
             write_json(data / f"arena-moves-{dex:03}.json", adapt(dex, source, b, effects, designs))
     write_json(data / "arena-sizes.json", size_catalog(sizes))
     return dict(

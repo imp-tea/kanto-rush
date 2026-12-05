@@ -18,6 +18,7 @@ def main():
     parser.add_argument(
         "--output", type=Path, required=True, help="New directory for the private combat pack"
     )
+    parser.add_argument("--all-species", action="store_true", help="Include every starter family in the story runtime")
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Choose a new output directory.")
@@ -39,7 +40,7 @@ def main():
         flame(library)
         projectiles(library)
         print("Building body atlases and arena moves", flush=True)
-        inputs = make_inputs(fr, pmd, library, effects)
+        inputs = make_inputs(fr, pmd, library, effects, all_species=args.all_species)
         print("Fitting and packing field moves", flush=True)
         build_shinies(fr, library, target)
         build_field(target, library, inputs)

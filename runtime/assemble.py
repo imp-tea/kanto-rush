@@ -51,7 +51,7 @@ def assemble(profile, mod, rescue_rom):
                     recipes[move] = {k: row[k] for k in ("id", "move_type", "adaptation")}
     assert len(sizes) == 151 and recipes
     size_data = size_catalog(sorted(sizes, key=lambda row: row["dex"]))
-    build_lab_assets(mod, rescue_rom.read_bytes(), size_data["median_side_px"])
+    build_lab_assets(mod, rescue_rom.read_bytes())
     scales = size_data["species"]
     scale_lua = (
         "return {\n"

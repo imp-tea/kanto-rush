@@ -392,7 +392,7 @@ def load_batches(directory=None):
 
 def eligible(recipe):
     learned = recipe["source"]["selection"]["learned_by"]
-    return bool(learned["levels"] or learned["tm_hm"] or learned.get("tutor"))
+    return bool(learned["levels"] or learned["tm_hm"] or learned.get("tutor") or learned.get("starter"))
 
 
 def patch_recipe(source, definition):

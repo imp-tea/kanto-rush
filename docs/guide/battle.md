@@ -4,7 +4,7 @@
 
 ## From Oak’s lab to Route 1
 
-1. Choose **New Game**, follow Oak’s introduction and head north from Pallet Town. Follow him back to the lab, pick a starter, then walk toward the exit. The rival challenges you.
+1. Choose **New Game**, choose your [New Game options](controls.md#new-game-options) and finish creating your trainer. Leave your house and head north from Pallet Town. Follow him back to the lab, pick a starter, then walk toward the exit. The rival challenges you.
 2. When the combat tutorial finishes, move **your Pokémon** with the left stick or WASD. Red stays behind. Face the other starter, move into range and try one of the attacks on your four shoulder buttons or number keys 1–4.
 3. Watch the opponent begin an attack. Step to the side of its path or dodge with A / Space. Leave **10 stamina** for a dodge. While a move is cooling down you can reposition or use another ready move.
 4. After the battle, open the lead’s **Known Moves** with LB or M. Highlight a move to read it or put it on an input. Press X on an open stretch of the overworld to try your follower’s moves. Press X again to return to Red. [Controls and settings](controls.md)

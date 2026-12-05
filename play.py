@@ -201,7 +201,7 @@ def engine_checkout(source, work, engine):
         "--prefix=" + engine.resolve().as_posix() + "/",
         input=("\0".join(files) + "\0").encode(),
     )
-    for name in ("kanto_setup.lua", "kanto_credit.lua", "kanto_profiles.lua"):
+    for name in ("kanto_setup.lua", "kanto_credit.lua", "kanto_profiles.lua", "kanto_new_game.lua", "kanto_starters.lua"):
         shutil.copyfile(RUNTIME / name, engine / name)
 
 
@@ -311,6 +311,7 @@ def setup(args, profile, executable):
                 [
                     sys.executable,
                     str(ROOT / "combat/build.py"),
+                    "--all-species",
                     "--firered",
                     str(fr),
                     "--rescue-team",
@@ -356,7 +357,7 @@ def verify(profile, executable):
             shutil.copytree(
                 profile / name, scratch / name, copy_function=shutil.copyfile
             )
-        for marker in ("story-verified.txt", "profiles-verified.txt"):
+        for marker in ("story-verified.txt", "profiles-verified.txt", "starters-verified.txt"):
             run_love(
                 executable,
                 profile / "kanto-engine",

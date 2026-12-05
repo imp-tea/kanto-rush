@@ -106,6 +106,40 @@ return function(lib,nativeMove)
     local h=histories and mon.personality and histories[identity(mon)]
     return h and h.machines
   end
+  -- Counter and Mirror Coat deal their damage in response to a hit.
+  local function starterDamage(key)
+    local tune=lib.moves[key].adaptation
+    return tune.status=="counter_ready" or tune.status=="mirror_coat"
+      or (tune.kind~="self" and not tune.no_damage and (tune.damage or 0)>0)
+  end
+  local function starterAttack(mon,slots)
+    local dex=Pokemon.national(mon.species)
+    if dex==132 then return end -- Ditto copies its opponent with Transform.
+    for _,key in pairs(slots) do if starterDamage(key) then return end end
+    local first
+    for _,row in ipairs(lib.fieldMoves[tostring(dex)]) do
+      if not row.inherited and row.level>0 and (not first or row.level<first.level)
+          and starterDamage(row.key) then first=row end
+    end
+    if first then return first.key end
+    -- Neither species has an attacking level-up move in its own field learnset.
+    if dex==63 then return "063:MOVE_CONFUSION" end
+    if dex==235 then return "235:MOVE_QUICK_ATTACK" end
+  end
+  local function equipStarterAttack(slots,key)
+    for slot=1,4 do
+      if not slots[slot] or slot==4 then slots[slot]=key;return end
+    end
+  end
+  function L.trainStarter(session,mon)
+    local slots=L.equipped(session,mon)
+    local key=starterAttack(mon,slots)
+    if key then
+      L.remember(session,mon).known[canonical(key)]=true
+      equipStarterAttack(slots,key)
+      L.save(session,mon,slots)
+    end
+  end
   -- Select from the same RRT level-up pools as the player. Never grant a wild
   -- Pokémon the playtest's free machine kit or moves from future levels.
   function L.enemy(mon,trainerId,facility)
@@ -142,6 +176,11 @@ return function(lib,nativeMove)
     for _,candidate in ipairs(ranked) do
       if #out>=4 then break end
       if not used[candidate.key] then out[#out+1]=candidate.key end
+    end
+    local starter=mon.kantoOriginalStarter
+    if starter==1 or starter==4 or starter==7 then
+      local key=starterAttack(mon,out)
+      if key then equipStarterAttack(out,key) end
     end
     if facility and #out==0 then
       -- Tower levels scale to Red. Some fully evolved rental species have no

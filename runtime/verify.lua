@@ -89,7 +89,47 @@ return function(game)
   assert(game.boot.phase=="title", "Clicking the credit should open the FireRed title")
   frames(20)
   waitFor("main menu",function() return game.boot.phase=="menu" end,function() ui("a") end,500)
-  if love.filesystem.getInfo("story-verified.txt") then
+  local function newGameOptions()
+    chooseTitle("NEW GAME")
+    waitFor("New Game options",function() return game.boot.phase=="new_game_options" end,function() frames(2) end,100)
+    local menu=game.boot.setupMenu
+    assert(menu.cursor==1 and not menu.skipIntro and menu.mode==1)
+  end
+  local function startTrainer(mode)
+    newGameOptions()
+    if mode then ui("dpright") end
+    ui("dpdown")
+    if mode then ui(mode=="all" and "dpleft" or "dpright") end
+    ui("dpdown");ui("a")
+    local scene=assert(game.boot.newGame)
+    local shrink,playerName,rivalName=false,nil,nil
+    if mode then scene.oakPrint=function() error("Oak dialogue in skipped intro") end end
+    waitFor("new trainer in bedroom",function() return game.phase=="field" end,function()
+      local menu=scene.win and scene.win.menu
+      shrink=shrink or (scene.shrinkTimer or 0)>0
+      if mode and menu and menu.kind=="gender" and menu.cursor==0 then ui("dpdown")
+      elseif menu and menu.kind=="names" and menu.cursor==0 then ui("dpdown")
+      elseif scene.naming then
+        if scene.naming.rival then rivalName=scene.rivalName else playerName=scene.playerName end
+        ui("start");ui("a")
+      else ui("a") end
+    end,6000)
+    local save=assert(game.session)
+    assert(shrink and save.map=="FR_PLAYERS_HOUSE_2F")
+    if mode then
+      assert(save.gender==1 and save.name==playerName and save.rivalName==rivalName)
+      local allowed={}
+      for _,id in ipairs(require("kanto_starters").pool(mode)) do allowed[id]=true end
+      assert(#save.modData.kantoStarters==3)
+      for _,id in ipairs(save.modData.kantoStarters) do
+        assert(allowed[id],"duplicate or ineligible starter")
+        allowed[id]=nil
+      end
+    else assert(not save.modData.kantoStarters) end
+    return save
+  end
+  local randomRun=love.filesystem.getInfo("profiles-verified.txt")
+  if not randomRun and love.filesystem.getInfo("story-verified.txt") then
     titleMenu()
     assert(#game.boot.profiles==2 and Saves.activeSlot("firered")=="slot2")
     local oldFile="saves/firered/slot1.lua"
@@ -136,11 +176,17 @@ return function(game)
     ui("a");deleteSelected()
     assert(not game.boot.hasContinue and not love.filesystem.getInfo("saves/firered/slot4.lua"))
     print("PASS cold restart, independent trainers, F1/F2, Mystery Gift routing and confirmed deletion")
+    newGameOptions()
+    ui("a");ui("dpdown");ui("dpright");ui("b")
+    assert(#Saves.listSlots("firered")==0)
+    local save=startTrainer("all")
+    assert(love.filesystem.write("all-starters.txt",table.concat(save.modData.kantoStarters,",")))
+    print("PASS Skip Intro, both names, shrink animation and all-species starter draw")
     assert(love.filesystem.write("profiles-verified.txt","Profiles verified after restart"))
     love.event.quit(0)
     return
   end
-  do
+  if not randomRun then
     local Stack=require("src.ui.game3.stack")
     local function ready()
       return game.boot and game.boot.phase=="menu" and not game.boot.fadeThen
@@ -267,23 +313,30 @@ return function(game)
     waitFor("main menu after Lab",function()return game.boot.phase=="menu"end,function()ui("a")end,300)
   end
   titleMenu()
-  assert(#game.boot.profiles==1 and game.boot.profiles[1].name=="LEAF")
-  chooseTitle("NEW GAME")
-  waitFor("New Game",function() return game.boot.newGame end,function() ui("a") end,500)
-  local oak=false
-  waitFor("Oak's introduction",function() return game.phase=="field" end,function()
-    local scene=game.boot and game.boot.newGame
-    oak=oak or (scene and scene.section=="oak")
-    local menu=scene and scene.win and scene.win.menu
-    if menu and menu.kind=="names" and menu.cursor==0 then ui("dpdown")
-    elseif scene and scene.naming then ui("start"); ui("a")
-    else ui("a") end
-  end,6000)
-  local session=assert(game.session)
-  assert(oak and session.map=="FR_PLAYERS_HOUSE_2F","New Game did not reach the player's bedroom: "..tostring(session.map))
+  if randomRun then
+    assert(table.concat(Saves.load().modData.kantoStarters,",")==love.filesystem.read("all-starters.txt"))
+    local Starters=require("kanto_starters")
+    local function contains(mode,species)
+      for _,id in ipairs(Starters.pool(mode)) do if id==species then return true end end
+      return false
+    end
+    assert(contains("three",172) and not contains("three",25)) -- Pichu -> Pikachu -> Raichu
+    assert(contains("all",132) and not contains("three",132)) -- Ditto
+    assert(contains("all",133) and not contains("three",133)) -- Eevee has multiple two-stage paths
+  else
+    assert(#game.boot.profiles==1 and game.boot.profiles[1].name=="LEAF")
+  end
+  local session=startTrainer(randomRun and "three" or nil)
   assert(Saves.activeSlot("firered")=="slot2" and Saves.load().map==session.map)
-  assert(Saves.readSlotSource("firered","slot1")==love.filesystem.read("legacy-reference.lua"))
-  print("PASS New Game saved the bedroom in a separate profile after legacy migration")
+  if randomRun then
+    local expected=table.concat(session.modData.kantoStarters,",")
+    goToTitle();loadProfile(2)
+    session=game.session
+    assert(table.concat(session.modData.kantoStarters,",")==expected)
+  else
+    assert(Saves.readSlotSource("firered","slot1")==love.filesystem.read("legacy-reference.lua"))
+    print("PASS New Game saved the bedroom in a separate profile after legacy migration")
+  end
   local speedOption=require("src.core.GameSpeed").optionKey(game:speedCategory())
   for _,trigger in ipairs({"triggerleft","triggerright"}) do
     local speed=game.options[speedOption]
@@ -362,17 +415,28 @@ return function(game)
   waitFor("face starter ball",function() return Player.facing=="up" end,function() frames(1) end,45)
   game:keyreleased("up"); frames(4)
   assert(Player.cellX==ball.cellX and Player.cellY==ball.cellY+1)
+  local MonPic=require("src.ui.game3.mon_pic")
+  local Pokemon=require("src.core.game3.pokemon")
+  local selected=randomRun and session.modData.kantoStarters[3] or 4
+  local sawPortrait,sawName=false,false
   ui("a")
-  waitFor("choose Charmander",function()
+  waitFor("choose starter",function()
     return session.party[1] and Flags.getVar(Space.store,nil,0x4055)==3 and not Field.isLocked() and not Space.vm:isRunning() and not Message.isOpen()
   end,function()
+    if MonPic.isActive() then
+      assert(MonPic.species==selected,"Starter portrait does not match the ball")
+      sawPortrait=true
+      if (Message.currentPage() or ""):find(Pokemon.name(selected),1,true) then sawName=true end
+    end
     if Choice.isOpen() and session.party[1] then ui("b")
     elseif Naming.isOpen() then ui("start"); ui("a")
     else dialogue() end
   end,1800)
-  assert(session.party[1].species==4,"Selected species "..tostring(session.party[1].species))
+  assert(sawPortrait and (not randomRun or sawName),"Missing starter preview")
+  assert(session.party[1].species==selected,"Selected species "..tostring(session.party[1].species))
+  assert((session.modData.kantoStarterTrained==true)==(randomRun~=nil),"Unexpected starter training")
   waitFor("starter follower",require("src.world.game3.Follower").actor,function() frames(1) end,120)
-  print("PASS chose Charmander in Oak's lab")
+  print("PASS received the selected starter",session.party[1].species)
   walk(10,6); walk(8,6)
   game:keypressed("down")
   for _=1,180 do frames(1); if Space.vm:isRunning() then break end end
@@ -382,6 +446,54 @@ return function(game)
   assert(s.firstBattle and s.trainerId==326)
   waitFor("rival tutorial",function() return s.intro<=0 and not s.tutorial and not s.introPrompt and not s.transfer end,function() ui("a") end,1500)
   local a,b=s.world.actors[1],s.world.actors[2]
+  if randomRun then
+    local starters=session.modData.kantoStarters
+    assert(s.foe.species==starters[2] and s.mon.species==starters[3])
+    assert(s.world.library.bodies[tostring(a.species)] and s.world.library.bodies[tostring(b.species)])
+    local library=s.world.library
+    local loadout=assert(love.filesystem.load("mods/kanto_field/loadout.lua"))()(library)
+    local party=require("src.core.game3.party")
+    local expected={[63]="MOVE_CONFUSION",[129]="MOVE_TACKLE",[132]="MOVE_TRANSFORM",
+      [187]="MOVE_TACKLE",[235]="MOVE_QUICK_ATTACK",[273]="MOVE_EXPLOSION",
+      [280]="MOVE_CONFUSION",[360]="MOVE_COUNTER"}
+    local function checkSlots(dex,slots)
+      local damaging,matched=false,false
+      for _,key in pairs(slots) do
+        local tune=library.moves[key].adaptation
+        damaging=damaging or (tune.kind~="self" and not tune.no_damage and (tune.damage or 0)>0)
+          or tune.status=="counter_ready" or tune.status=="mirror_coat"
+        matched=matched or key:match(":(MOVE_.+)$")==expected[dex]
+      end
+      assert(damaging or (dex==132 and #slots==1),"No damaging starter attack for "..dex)
+      assert(not expected[dex] or matched,"Missing expected starter move for "..dex)
+    end
+    checkSlots(a.species,a.moves)
+    checkSlots(b.species,b.moves)
+    for _,id in ipairs(require("kanto_starters").pool("all")) do
+      local fresh={modData={}}
+      local _,_,mon=party.giveMon(fresh,id,5)
+      local native=table.concat(mon.moves,",")
+      loadout.trainStarter(fresh,mon)
+      local dex=Pokemon.national(id)
+      checkSlots(dex,loadout.equipped(fresh,mon))
+      assert(table.concat(mon.moves,",")==native,"Starter training changed native moves")
+      mon.kantoOriginalStarter=4
+      checkSlots(dex,loadout.enemy(mon,326))
+    end
+    print("PASS level-five field attacks for randomized player and rival starters")
+    assert(#(Runtime.errors or {})==0)
+    game:gamepadpressed(nil,"back")
+    waitFor("concede randomized practice battle",function() return s.outcome=="lose" end,function() frames(1) end,300)
+    game:gamepadreleased(nil,"back")
+    waitFor("leave randomized practice battle",function()
+      return not battle() and not Field.isLocked() and not Space.vm:isRunning() and not Message.isOpen()
+    end,function() ui("a") end,3000)
+    assert(session.party[1].species==selected and session.map=="FR_OAKS_LAB")
+    print("PASS randomized starter preview, grant, rival and practice battle concession after Continue")
+    assert(love.filesystem.write("starters-verified.txt","Randomized starters verified"))
+    love.event.quit(0)
+    return
+  end
   local hp=b.hp
   local cast
   local hit=false

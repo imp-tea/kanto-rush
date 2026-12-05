@@ -1067,9 +1067,6 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     local clip=kernel.poses.select(actor,lib,clips)
     return clip and clip.directions[actor.facing+1].duration_ticks*lib.timebase.seconds_per_tick or 0
   end
-  function view.labBody(body, add)
-    for _,clip in ipairs(body.clips) do clips[clip.id]=add and clip or nil end
-  end
   function view.fieldBody(id,facing,age,x,y,alpha,shiny)
     return drawClip(clips[id],facing,age,x,y,true,alpha,nil,shiny)
   end
@@ -1168,7 +1165,8 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       end
       if not tutorial then combatControls.drawFeed(s,width,height) end
       if s.running then
-        local label='Running away...';local size=Font.measure(label,{small=true})+12
+        local label=s.canConcede and 'Conceding...' or 'Running away...'
+        local size=Font.measure(label,{small=true})+12
         local x,y=math.floor((width-size)/2),height-combatControls.footer-22
         g.setColor(.04,.07,.09,.85);g.rectangle('fill',x,y,size,18,2)
         text(label,x+6,y)

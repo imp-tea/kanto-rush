@@ -2,10 +2,10 @@ local Pokemon = require("src.core.game3.pokemon")
 local State = require("src.core.game3.battle.state")
 local Items = require("src.core.game3.items_data")
 
-return function(lib, module, view, kernel, passives, ids, nativeMove)
+return function(lib, module, passives, ids, nativeMove)
   local data = module("lab/catalog.lua")
   local R = {species=data.species, gear={}}
-  local donors, extraBodies, extraMoves = {}, {}, {}
+  local donors, extraMoves = {}, {}
   for key,recipe in pairs(lib.moves) do
     local move = key:match(":(.+)$")
     if not donors[move] or key<donors[move].id then donors[move]=recipe end
@@ -56,16 +56,7 @@ return function(lib, module, view, kernel, passives, ids, nativeMove)
   function R.itemName(id) return id~=0 and Items.displayName(id) or "None" end
 
   function R.body(dex)
-    local id=tostring(dex)
-    if not lib.bodies[id] then
-      local entry=R.species[id]
-      local body=module(("lab/%03d.lua"):format(dex))
-      lib.bodies[id],lib.fieldMoves[id]=body,{}
-      kernel["data.species_scales"][dex]={size=entry.size,reach=entry.reach}
-      view.labBody(body,true)
-      extraBodies[id]=true
-    end
-    return lib.bodies[id]
+    return assert(lib.bodies[tostring(dex)])
   end
   local function clipFor(body,aid)
     local idle
@@ -109,10 +100,6 @@ return function(lib, module, view, kernel, passives, ids, nativeMove)
   end
   function R.close()
     for key in pairs(extraMoves) do lib.moves[key]=nil end
-    for id in pairs(extraBodies) do
-      view.labBody(lib.bodies[id],false)
-      lib.bodies[id],lib.fieldMoves[id],kernel["data.species_scales"][tonumber(id)]=nil,nil,nil
-    end
   end
   function R.fill(f,limit)
     local used,roles={},{}

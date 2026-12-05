@@ -89,6 +89,7 @@ Misty.Rewards=module("reward_flow.lua")(library,Loadout,Sim,FieldDamage)
 mod.hooks:wrap("party.rare_candy_moves",Misty.Rewards.rareCandyMoves)
 module("party_share.lua")(mod)
 module("field_dialogue.lua")(mod)
+module("starter_balls.lua")(mod,Loadout)
 mod.hooks:wrap("intro.start_at_oak",function() return true end)
 mod.hooks:wrap("battle.obedience_required",function() return false end)
 module("second_fossil.lua")(mod)
@@ -345,7 +346,7 @@ local function bind(s,actor,mon)
   local dex=Pokemon.national(mon.species)
   Sim.setSpecies(s.world,actor,dex)
   actor.unownForm=dex==201 and unownKey(mon.personality) or nil
-  actor.moves=s.dojoRosterMoves and s.dojoRosterMoves[mon] or actor.id~=1 and (Leaders.moves(library,s.trainerId,dex,mon.fieldTrainerSlot or s.enemySlot) or Loadout.enemy(mon,s.trainerId,s.trainerTower))
+  actor.moves=s.dojoRosterMoves and s.dojoRosterMoves[mon] or actor.id~=1 and (not mon.kantoOriginalStarter and Leaders.moves(library,s.trainerId,dex,mon.fieldTrainerSlot or s.enemySlot) or Loadout.enemy(mon,s.trainerId,s.trainerTower))
     or Loadout.equipped(s.game.session,mon)
   actor.stamina=100
   Misty.Log.event("combat.bind",{actor=actor.id,species=dex,level=mon.level})
@@ -902,7 +903,7 @@ function Misty.attachMoves(s)
     inspect=function(mon)
       local battler=require('src.core.game3.battle.state').makeBattler(mon,'enemy')
       local moves=s.dojoRosterMoves and s.dojoRosterMoves[mon]
-        or Leaders.moves(library,s.trainerId,Pokemon.national(mon.species),mon.fieldTrainerSlot)
+        or not mon.kantoOriginalStarter and Leaders.moves(library,s.trainerId,Pokemon.national(mon.species),mon.fieldTrainerSlot)
         or Loadout.enemy(mon,s.trainerId,s.trainerTower)
       return {hp=mon.hp,maxHP=mon.maxHp,type1=battler.type1,type2=battler.type2,moves=moves}
     end,
@@ -1004,7 +1005,10 @@ local function openEncounter(nextHook,game,enc)
       foe.item,foe.heldItem=Misty.Held.ids.LIGHT_BALL,Misty.Held.ids.LIGHT_BALL
     end
     -- Follow the individual through Baton Pass reordering and Rocket reinforcements.
-    if tid then foe.fieldTrainerSlot=slot end
+    if tid then
+      foe.fieldTrainerSlot=slot
+      foe.kantoOriginalStarter=row.kantoOriginalStarter
+    end
     -- The engine builds a fresh battle record from a roster row. Preserve an
     -- existing individual roll, or roll once using the finalized identity.
     foe.kantoPassiveSpecies,foe.kantoPassiveId=foe.species,row.kantoPassiveId
@@ -1021,6 +1025,7 @@ local function openEncounter(nextHook,game,enc)
     foe=opponents[1],partyRoster=enc.party,complete=enc.complete,cancel=enc.cancel,ground=stage,
     trainerId=tid,trainerClass=trainerClass,trainerName=enc.foe.trainerName,aiSkill=Leaders.aiSkill(tid,trainerClass,enc.trainerTower),leaderTuning=Leaders.tuning(tid,trainerClass),prize=tid and not enc.trainerTower and math.min(Prize.calc(tid,{double=enc.fieldPair}),Prize.MAX_MONEY-game.session.money),
     firstBattle=enc.firstBattle,earlyRival=enc.earlyRival,
+    canConcede=enc.firstBattle and game.session.modData.kantoStarters~=nil,
     clock=BattleClock.new(),intro=1.15,introPrompt=true,age=0,endAge=0,blackout=0,accumulator=0,hitLag=0,
     healthNumbers={},held={},keys={},lx=0,ly=0,rx=0,ry=0,walkSpeed=a.speed}
   if pairOwners then
@@ -1164,7 +1169,7 @@ end
 mod.events:on("game.ready",function(ev)
   local game=ev.game
   local function makeRoster()
-    return module("combat_lab_roster.lua")(library,module,view,kernel,Misty.Passives,Misty.Held.ids,nativeMove)
+    return module("combat_lab_roster.lua")(library,module,Misty.Passives,Misty.Held.ids,nativeMove)
   end
   local function battle(config,roster)
     local lab={fighters=config.fighters,moves={},enemies={}}
@@ -1552,7 +1557,7 @@ local function press(s,button)
     elseif a.attack or a.dodge or a.hurt>0 or a.sleep>0 or a.dodgeRecovery>0 then notice(s,"Finish this action first.")
     else switchPokemon(s,s.selectedSlot) end
   elseif button=="x" then Items.use(s,throwBall,notice)
-  elseif button=="back" and not s.trainerId then
+  elseif button=="back" and (not s.trainerId or s.canConcede) then
     Misty.Exit.beginRun(s,notice)
   elseif button=="b" then Misty.Groups.cycle(s)
   elseif button=="rightstick" then

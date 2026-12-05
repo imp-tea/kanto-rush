@@ -23,6 +23,9 @@ return function(library,paginate)
   page('Press X to use the selected item, and Y to change Pokemon.',
        'Press X to use the selected item, and Tab to change Pokemon.')
   page('Watch your stamina - moves and dodges deplete it!', nil, 'stamina')
+  if s.canConcede then
+    page('Hold Back to concede this practice battle.', 'Hold R to concede this practice battle.')
+  end
   page('Good luck!')
   s.tutorial={pad=pad,keys=keys,highlights=highlights,index=0}
  end

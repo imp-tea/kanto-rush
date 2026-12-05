@@ -267,7 +267,7 @@ function E.pairOwners(map,tid,objects,sight)
   if #owners==2 then table.sort(owners);return owners end
 end
 function E.wildAllowed(map,dex)
-  return type(map)=="string" and dex and
-    (dex>=1 and dex<=151 or E.rescueSpecies and E.rescueSpecies[tostring(dex)]~=nil)
+  local rescue=E.rescueSpecies and E.rescueSpecies[tostring(dex)]
+  return type(map)=="string" and dex and (dex>=1 and dex<=151 or rescue and not rescue.starterOnly)
 end
 return E

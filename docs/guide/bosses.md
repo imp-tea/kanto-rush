@@ -6,6 +6,8 @@ Boss Pokémon can use a larger set of moves than your four equipped inputs. Broc
 
 Read each row as one fighter’s complete field loadout. **Returning moves** also belonged to that slot in FireRed. **Extra field moves** are new options for that particular fighter. A Pokémon marked **added** is new to the roster. The left column gives its level and party slot. Bosses can switch earlier members for a favorable matchup and hold their ace until last.
 
+With [randomized starters](controls.md#new-game-options), the rival uses his lab pick in the starter slot. It evolves when the starter in the table would evolve and uses moves for its own species. For Pokémon with branching evolutions, the rival follows the first branch in FireRed’s evolution table.
+
 - **Gyms** — [Brock](#brock) · [Misty](#misty) · [Lt. Surge](#lt-surge) · [Erika](#erika) · [Koga](#koga) · [Sabrina](#sabrina) · [Blaine](#blaine) · [Giovanni at Viridian Gym](#giovanni-at-viridian-gym)
 - **Rival and League** — [Cerulean rival](#cerulean-rival) · [Route 22 rival before the League](#route-22-rival-before-the-league) · [Lorelei](#lorelei) · [Bruno](#bruno) · [Agatha](#agatha) · [Lance](#lance) · [Champion](#champion)
 - **Sevii bosses** — [Three Island biker boss](#three-island-biker-boss) · [Rocket Warehouse first Admin](#rocket-warehouse-first-admin) · [Rocket Warehouse second Admin](#rocket-warehouse-second-admin) · [Rocket Warehouse scientist Gideon](#rocket-warehouse-scientist-gideon)
