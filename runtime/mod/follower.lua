@@ -23,7 +23,6 @@ return function(mod,placement,library)
  local function entryFor(mon)
   if not mon or mon.isEgg or mon.egg then return end
   local dex=Pokemon.national(mon.species or mon.speciesId)
-  if dex==386 then return byName.deoxys_attack end
   if dex==201 then return byName[unownKey(mon.personality)] end
   return byDex[dex]
  end

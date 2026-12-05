@@ -201,7 +201,7 @@ def engine_checkout(source, work, engine):
         "--prefix=" + engine.resolve().as_posix() + "/",
         input=("\0".join(files) + "\0").encode(),
     )
-    for name in ("kanto_setup.lua", "kanto_credit.lua", "kanto_profiles.lua", "kanto_new_game.lua", "kanto_starters.lua"):
+    for name in ("kanto_setup.lua", "kanto_credit.lua", "kanto_profiles.lua", "kanto_menu_layout.lua", "kanto_new_game.lua", "kanto_starters.lua", "kanto_roster.lua"):
         shutil.copyfile(RUNTIME / name, engine / name)
 
 
@@ -348,7 +348,7 @@ def setup(args, profile, executable):
     print(f"Ready to play. Installed in {profile}")
 
 
-def verify(profile, executable):
+def verify(profile, executable, *, encounters=False):
     identity = "kanto-rush-verify-" + uuid.uuid4().hex
     scratch = profile.parent / identity
     scratch.mkdir()
@@ -357,14 +357,20 @@ def verify(profile, executable):
             shutil.copytree(
                 profile / name, scratch / name, copy_function=shutil.copyfile
             )
-        for marker in ("story-verified.txt", "profiles-verified.txt", "starters-verified.txt"):
+        if encounters:
+            checks = [(ROOT / "tests" / f"{name}.lua", f"{name}-verified.txt")
+                      for name in ("wild_shuffle", "habitat_reports")]
+        else:
+            checks = [(RUNTIME / "verify.lua", marker) for marker in
+                      ("story-verified.txt", "profiles-verified.txt", "starters-verified.txt")]
+        for driver, marker in checks:
             run_love(
                 executable,
                 profile / "kanto-engine",
                 identity,
                 "story",
                 timeout=300,
-                POKEPORT_DRIVER=str(RUNTIME / "verify.lua"),
+                POKEPORT_DRIVER=str(driver),
                 POKEPORT_BACKGROUND="1",
             )
             if not (scratch / marker).is_file():
@@ -397,9 +403,13 @@ def main():
         help="Local Git repository containing the pinned upstream commit",
     )
     actions.add_parser("play")
-    actions.add_parser(
+    check = actions.add_parser(
         "verify",
         help="Test New Game and the first rival battle in a disposable profile",
+    )
+    check.add_argument(
+        "--encounters", action="store_true",
+        help="Check 256 shuffles, habitat reports, Pokédex maps and postgame fieldwork",
     )
     args = parser.parse_args()
     if not re.fullmatch(r"kanto-rush(?:-[a-z0-9-]+)?", args.identity):
@@ -416,7 +426,7 @@ def main():
             elif not (profile / RECEIPT).is_file():
                 parser.error("Run setup for this profile first.")
             elif args.action == "verify":
-                verify(profile, executable)
+                verify(profile, executable, encounters=args.encounters)
             else:
                 run_love(executable, profile / "kanto-engine", args.identity, "story")
     except (OSError, ValueError, ImportError, subprocess.SubprocessError) as error:

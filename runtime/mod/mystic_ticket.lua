@@ -19,7 +19,7 @@ return function(mod)
     end
     table.insert(boarding, assert(insertAt, "Missing Vermilion ferry ticket check"), {op="call", target=reward})
 
-    bundle.text[reward] = Text.fromAscii("Ahoy, CHAMPION! Word from ONE ISLAND is you helped CELIO.\\pThe captain set aside this MYSTICTICKET for you. It'll take you to NAVEL ROCK!\\pA scientist at PEWTER MUSEUM is looking for someone to investigate another island, too.")
+    bundle.text[reward] = Text.fromAscii("Ahoy, CHAMPION! Word from ONE ISLAND is you helped CELIO.\\pThe captain set aside this MYSTICTICKET for you. It'll take you to NAVEL ROCK!")
     bundle.text[reward.."-full"] = Text.fromAscii("The captain has a MYSTICTICKET for you, CHAMPION! Make room in your BAG and come back.")
     bundle.scripts[reward] = {
       {op="checkflag", flag=flags.FLAG_SYS_GAME_CLEAR},

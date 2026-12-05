@@ -283,7 +283,6 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-psybeam"></a>**Psybeam** | Psychic · Special | 22 | 3 | Fire a prismatic shot that may disorient a foe. |
 | <a name="move-psych-up"></a>**Psych Up** | Normal · Status | 20 | 6 | Copy stronger temporary stat boosts from a nearby locked foe. |
 | <a name="move-psychic"></a>**Psychic** | Psychic · Special | 27 | 2.6 | Grip a nearby foe, pull it closer and lower its Special Defense. |
-| <a name="move-psycho-boost"></a>**Psycho Boost** | Psychic · Special | 28 | 6 | Launch a powerful psychic burst at the cost of two Special Attack stages. |
 | <a name="move-psywave"></a>**Psywave** | Psychic · Special | 17 | 3.75 | Send a wavering psychic pulse with variable level-based damage. |
 | <a name="move-pursuit"></a>**Pursuit** | Dark · Physical | 18 | 2.4 | Lunge after a foe. Deal double power if they are retreating. |
 

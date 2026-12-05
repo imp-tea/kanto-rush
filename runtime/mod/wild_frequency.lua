@@ -47,8 +47,9 @@ return function(mod,policy)
     for _,id in ipairs(seen) do misses[tostring(id)]=nil end
   end
   mod.hooks:wrap('encounter.pick_slot',function(nextHook,pool)
-    policy.addHabitats(pool)
-    return F.pick(Runtime.getSession(),pool,function()return Rng.Random()/65536 end) or nextHook()
+    local session=Runtime.getSession()
+    policy.resolvePool(pool,session)
+    return F.pick(session,pool,function()return Rng.Random()/65536 end) or nextHook()
   end)
   mod.hooks:wrap('encounter.admit_random',function(nextHook)
     return nextHook() and Rng.Random()<32768

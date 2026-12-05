@@ -9,7 +9,7 @@ Fly lets you steer over the region and choose a landing tile. If you can see Cel
 1. Earn the **Thunder Badge** from Lt. Surge. In a normal story run, use Cut to reach the **HM02 house on the northern path of Route 16**. Teach Fly to a compatible party member.
 2. On eligible outdoor ground, click the left stick to use the first eligible flier, or choose **Fly** from its party menu. Use the stick, D-pad or direction keys to steer. Release movement to hover.
 3. Follow the moving player marker on the minimap. Violet squares mark towns. Steer over walkable, unoccupied ground on a real map and press Confirm (A) or click the left stick to land. The scenery joining distant maps has no landing tiles.
-4. If you meet a locked boundary, fly back along the approach or land and finish it on foot. You can fly over ordinary obstacles inside an open area. A paid Safari visit and the active Birth Island puzzle have their own travel restrictions.
+4. If you meet a locked boundary, fly back along the approach or land and finish it on foot. You can fly over ordinary obstacles inside an open area. A paid Safari visit has its own travel restrictions.
 
 [Flight controls and landing](../../runtime/mod/field_flight.lua) · [Minimap](../../runtime/mod/flight_minimap.lua)
 

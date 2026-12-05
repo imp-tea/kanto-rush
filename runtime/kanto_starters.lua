@@ -5,15 +5,15 @@ local Starters = {}
 -- the unused internal IDs between Johto and Hoenn.
 function Starters.pool(mode)
   local evolved = {}
-  for dex = 1, 386 do
+  for dex = 1, 251 do
     for _, evolution in ipairs(Pokemon.evolutions(Pokemon.speciesFromNational(dex))) do
       evolved[evolution.target] = true
     end
   end
   local pool = {}
-  for dex = 1, 386 do
+  for dex = 1, 251 do
     local species = Pokemon.speciesFromNational(dex)
-    if not evolved[species] then
+    if not evolved[species] and dex ~= 138 and dex ~= 140 and dex ~= 142 then
       local eligible = mode == "all"
       for _, evolution in ipairs(Pokemon.evolutions(species)) do
         if #Pokemon.evolutions(evolution.target) > 0 then eligible = true end

@@ -1,5 +1,5 @@
 diff --git a/main.lua b/main.lua
-index c5bad24a7ec5db33cbbb30437ff062a45540f6de..1dee3378d4777014345eeb1abf17551ebdb6c3ac 100644
+index c5bad24..1dee337 100644
 --- a/main.lua
 +++ b/main.lua
 @@ -646,4 +646,5 @@ end
@@ -36,7 +36,7 @@ index c5bad24a7ec5db33cbbb30437ff062a45540f6de..1dee3378d4777014345eeb1abf17551e
    if launchURI then love.handlers.intent_uri(launchURI) end
    if deferredLaunchRequest and not launcherBusy() then
 diff --git a/src/core/Game3.lua b/src/core/Game3.lua
-index 4cb9dc7d9e6cb4dfa61e4fc97ae5be76890c62bd..c1f855dd97d92fd9bd0872b0bd0038e098f18d3a 100644
+index 4cb9dc7..8c85b17 100644
 --- a/src/core/Game3.lua
 +++ b/src/core/Game3.lua
 @@ -377,4 +377,9 @@ end
@@ -79,7 +79,8 @@ index 4cb9dc7d9e6cb4dfa61e4fc97ae5be76890c62bd..c1f855dd97d92fd9bd0872b0bd0038e0
      self.sessionStartedAt = os.time()
 +    if story then session.modData.kantoStarters = require("kanto_starters").roll(action.starterMode) end
      if ModRuntime.wants("save.created") then
-       ModRuntime.emit("save.created", { save = session })
+-      ModRuntime.emit("save.created", { save = session })
++      ModRuntime.emit("save.created", { save = session, game = self, shuffleWild = story and action.shuffleWild })
      end
      self:_enterField(session, "new_game", { fieldCallback = action.fieldCallback })
 +    if story and not self:saveGame() then
@@ -106,7 +107,7 @@ index 4cb9dc7d9e6cb4dfa61e4fc97ae5be76890c62bd..c1f855dd97d92fd9bd0872b0bd0038e0
    if self.touchControls and self.touchControls:touchpressed(id, x, y) then return end
    if not ModRuntime.wantsHook("input.pointer") then return end
 diff --git a/src/core/GamepadMap.lua b/src/core/GamepadMap.lua
-index 7dce2757d677bb9216895e6bdff2df6a97997ac1..8de58644d4d2334babea97e818fb201a58f2a71a 100644
+index 7dce275..8de5864 100644
 --- a/src/core/GamepadMap.lua
 +++ b/src/core/GamepadMap.lua
 @@ -19,6 +19,6 @@ GamepadMap.TRIGGER_OFF = 0.2
@@ -119,7 +120,7 @@ index 7dce2757d677bb9216895e6bdff2df6a97997ac1..8de58644d4d2334babea97e818fb201a
    -- FRLG: shoulders also drive l/r via Input dual-emit (see Input:gamepadpressed).
  }
 diff --git a/src/core/SaveData.lua b/src/core/SaveData.lua
-index 26215b34a4f1cc7b21ca8d3c155ed6c073e4421c..94971ee126bc9a29de5032745f2f85a166035336 100644
+index 26215b3..94971ee 100644
 --- a/src/core/SaveData.lua
 +++ b/src/core/SaveData.lua
 @@ -1296,4 +1296,18 @@ local function slotNames(key, id)
@@ -335,11 +336,292 @@ index 26215b34a4f1cc7b21ca8d3c155ed6c073e4421c..94971ee126bc9a29de5032745f2f85a1
 +  if not SaveData.saveOptions(opts, fs) then return false, "could not update save slots" end
    slotsChecked[key] = true
    activeSlotCache[key] = reg.active or false
+diff --git a/src/core/game3/breeding.lua b/src/core/game3/breeding.lua
+index 89d1f30..0e8d315 100644
+--- a/src/core/game3/breeding.lua
++++ b/src/core/game3/breeding.lua
+@@ -147,6 +147,12 @@ function Breeding.eggGroupsOverlap(a, b)
+ end
+
++local function fossilEgg(species)
++  return species == 138 or species == 140 or species == 142
++end
++
+ -- pokefirered/src/daycare.c:1271 GetDaycareCompatibilityScore
+ local function nativeCompatibility(dc, session)
++  local child = Breeding.parentSlots(dc)
++  if fossilEgg(child) then return PARENTS_INCOMPATIBLE end
+   local policy = daycarePolicy(session)
+   if policy and policy.compatibility then return policy.compatibility(dc) end
+@@ -250,5 +256,6 @@ local function preEvolution(species)
+     preEvoSource = table_
+   end
+-  return preEvoOf[species]
++  local parent = preEvoOf[species]
++  if parent and parent <= 251 then return parent end
+ end
+
+@@ -606,4 +613,8 @@ function Breeding.giveEggFromDaycare(session)
+   local species, mother, father = Breeding.parentSlots(dc)
+   if (species or SPECIES_NONE) == SPECIES_NONE then return nil end
++  if fossilEgg(species) then
++    Breeding.removeEgg(dc)
++    return nil
++  end
+   species = Breeding.alterEggSpeciesWithIncenseItem(species, dc)
+   local egg = Breeding.setInitialEggData(session, species, dc)
+diff --git a/src/core/game3/dex.lua b/src/core/game3/dex.lua
+index fc80633..243f3f6 100644
+--- a/src/core/game3/dex.lua
++++ b/src/core/game3/dex.lua
+@@ -5,5 +5,5 @@ local Dex = {}
+ Dex.HOST_MAX = 251
+ Dex.KANTO_MAX = 151
+-Dex.NATIONAL_MAX = 386
++Dex.NATIONAL_MAX = 251
+
+ local function profile_of(version)
+@@ -171,9 +171,9 @@ function Dex.restoreNational(dex, sidecar)
+   for sp, on in pairs(seen) do
+     local n = tonumber(sp)
+-    if n and n > Dex.HOST_MAX and on then bit_set(dex.seen, n, true) end
++    if n and n > Dex.HOST_MAX and n <= Dex.NATIONAL_MAX and on then bit_set(dex.seen, n, true) end
+   end
+   for sp, on in pairs(caught) do
+     local n = tonumber(sp)
+-    if n and n > Dex.HOST_MAX and on then
++    if n and n > Dex.HOST_MAX and n <= Dex.NATIONAL_MAX and on then
+       bit_set(dex.caught, n, true)
+       bit_set(dex.owned, n, true)
+@@ -186,5 +186,5 @@ function Dex.setSeen(dex, species)
+   dex.seen = dex.seen or {}
+   local sp = resolve_species_id(species) or species
+-  if not sp then return end
++  if type(sp) ~= "number" or sp < 1 or sp > Dex.NATIONAL_MAX then return end
+   bit_set(dex.seen, sp, true)
+ end
+@@ -196,5 +196,5 @@ function Dex.setCaught(dex, species)
+   dex.owned = dex.owned or dex.caught
+   local sp = resolve_species_id(species) or species
+-  if not sp then return end
++  if type(sp) ~= "number" or sp < 1 or sp > Dex.NATIONAL_MAX then return end
+   bit_set(dex.seen, sp, true)
+   bit_set(dex.caught, sp, true)
+@@ -237,10 +237,12 @@ end
+ function Dex.isSeen(dex, species)
+   if not dex then return false end
+-  return bit_get(dex.seen, species)
++  local id = resolve_species_id(species)
++  return id ~= nil and id <= Dex.NATIONAL_MAX and bit_get(dex.seen, species)
+ end
+
+ function Dex.isCaught(dex, species)
+   if not dex then return false end
+-  return bit_get(dex.caught, species) or bit_get(dex.owned, species)
++  local id = resolve_species_id(species)
++  return id ~= nil and id <= Dex.NATIONAL_MAX and (bit_get(dex.caught, species) or bit_get(dex.owned, species))
+ end
+
+@@ -292,13 +294,4 @@ function Dex.countSeen(dex, mode)
+     end
+   end
+-  -- Also count any seen above NATIONAL_MAX in national mode
+-  if mode == "national" and type(dex.seen) == "table" then
+-    for sp, on in pairs(dex.seen) do
+-      local n = tonumber(sp)
+-      if n and n > Dex.NATIONAL_MAX and on then
+-        count = count + 1
+-      end
+-    end
+-  end
+   return count
+ end
+@@ -315,16 +308,11 @@ function Dex.countCaught(dex, mode)
+     end
+   end
+-  if mode == "national" then
+-    local cTable = dex.caught or dex.owned or {}
+-    for sp, on in pairs(cTable) do
+-      local n = tonumber(sp)
+-      if n and n > Dex.NATIONAL_MAX and on then
+-        count = count + 1
+-      end
+-    end
+-  end
+   return count
+ end
+
++function Dex.isNationalComplete(dex)
++  return Dex.countCaught(dex, "national") == Dex.NATIONAL_MAX
++end
++
+ function Dex.countOwned(dex, mode)
+   return Dex.countCaught(dex, mode)
+@@ -393,5 +381,5 @@ function Dex.summaryCount(save)
+         or (not block.regionalPrefix and id and Dex.inRegional(id, save.version))
+       if id and on and on ~= 0 and not counted[id]
+-          and id >= 1 and regional then
++          and id >= 1 and id <= Dex.NATIONAL_MAX and regional then
+         counted[id] = true
+         n = n + 1
+diff --git a/src/core/game3/evolution.lua b/src/core/game3/evolution.lua
+index a0c3aa0..627b16a 100644
+--- a/src/core/game3/evolution.lua
++++ b/src/core/game3/evolution.lua
+@@ -76,4 +76,5 @@ function Evolution.nationalAllows(target, session)
+   if not Profile.forSession(session).dex.evolutionGate then return true end
+   target = tonumber(target) or 0
++  if target > 251 then return false end
+   if target <= Evolution.KANTO_SPECIES_END then return true end
+   return is_national_unlocked(session) and true or false
+@@ -100,6 +101,5 @@ end
+
+ -- pokeemerald/src/pokemon.c:51
+-local DAY_EVO_HOUR_BEGIN, DAY_EVO_HOUR_END = 12, 24
+-local NIGHT_EVO_HOUR_BEGIN, NIGHT_EVO_HOUR_END = 0, 12
++local DAY_EVO_HOUR_BEGIN, DAY_EVO_HOUR_END = 6, 18
+
+ -- pokefirered/src/pokemon.c:5053
+@@ -111,9 +111,10 @@ local function row_matches_normal(evo, c)
+     -- pokeemerald/src/pokemon.c:5539
+     local hours = local_hours(c.session)
+-    if hours == nil or c.friendship < 220 then return false end
++    if hours == nil then hours = tonumber(os.date("%H")) end
++    if c.friendship < 220 then return false end
+     if m == Evolution.EVO_FRIENDSHIP_DAY then
+       return hours >= DAY_EVO_HOUR_BEGIN and hours < DAY_EVO_HOUR_END
+     end
+-    return hours >= NIGHT_EVO_HOUR_BEGIN and hours < NIGHT_EVO_HOUR_END
++    return hours < DAY_EVO_HOUR_BEGIN or hours >= DAY_EVO_HOUR_END
+   elseif m == Evolution.EVO_LEVEL then
+     return param <= c.level
+diff --git a/src/core/game3/link/battle.lua b/src/core/game3/link/battle.lua
+index 4f3c956..c44c3ec 100644
+--- a/src/core/game3/link/battle.lua
++++ b/src/core/game3/link/battle.lua
+@@ -233,4 +233,5 @@ function LB.unpackParty(packed, opts)
+       return nil, string.format("%s (slot %d, species %s)", why or "bad mon", i, sp)
+     end
++    if not LB.eligible(mon) then return nil, "ineligible species or egg" end
+     local item = tonumber(mon.item or mon.heldItem) or 0
+     mon.item, mon.heldItem = item, item
+@@ -254,5 +255,5 @@ function LB.eligible(mon)
+   if type(mon) ~= "table" then return false end
+   local sp = speciesOf(mon)
+-  if sp == 0 or sp == 412 then return false end
++  if sp < 1 or sp > 251 then return false end
+   if mon.isEgg or mon.egg then return false end
+   return true
+diff --git a/src/core/game3/link/init.lua b/src/core/game3/link/init.lua
+index 8cb4601..f28850d 100644
+--- a/src/core/game3/link/init.lua
++++ b/src/core/game3/link/init.lua
+@@ -845,12 +845,5 @@ function Link.cardStars(s)
+     if kanto then
+       stars = stars + 1
+-      local all = true
+-      for sp = 152, 384 do
+-        if (sp <= 248 or sp >= 252) and not dexCaught(dex, sp) then
+-          all = false
+-          break
+-        end
+-      end
+-      if all then stars = stars + 1 end
++      if lazyReq("src.core.game3.dex").isNationalComplete(dex) then stars = stars + 1 end
+     end
+   end
+@@ -873,8 +866,6 @@ function Link.cardCaught(s)
+     return 0
+   end
+-  if okD and Dex and Dex.countCaught then
+-    -- pokefirered/include/constants/flags.h:1398
+-    local okF, national = pcall(flags().getFlag, Link.store(), nil, Family.flag(version, "FLAG_SYS_NATIONAL_DEX"))
+-    local ok, n = pcall(Dex.countCaught, dex, okF and national and "national" or "kanto")
++  if okD and Dex and Dex.summaryCount then
++    local ok, n = pcall(Dex.summaryCount, s)
+     if ok and n then return n end
+   end
+diff --git a/src/core/game3/link/trade.lua b/src/core/game3/link/trade.lua
+index 301ac01..6446d40 100644
+--- a/src/core/game3/link/trade.lua
++++ b/src/core/game3/link/trade.lua
+@@ -334,5 +334,6 @@ function LT.checkValidityOfTradeMons(slot, partnerSlot)
+   local species = tonumber(peerMon and peerMon.species) or 0
+   -- pokefirered/include/constants/species.h:155
+-  if (species == 151 or species == 410) and peerMon and peerMon.modernFatefulEncounter == false then
++  if species < 1 or species > 251 then return LT.PARTNER_MON_INVALID end
++  if (species == 151) and peerMon and peerMon.modernFatefulEncounter == false then
+     return LT.PARTNER_MON_INVALID
+   end
+diff --git a/src/core/game3/mystery_gift.lua b/src/core/game3/mystery_gift.lua
+index f960ab7..8aa2552 100644
+--- a/src/core/game3/mystery_gift.lua
++++ b/src/core/game3/mystery_gift.lua
+@@ -559,6 +559,14 @@ MysteryGift.validateNews = validateNews
+
+ -- pokefirered/src/mystery_gift.c:191 ValidateWonderCard
++local function rosterAllowsGift(card)
++  local gift = type(card.gift) == "table" and card.gift or {}
++  local species = num(gift.species)
++  if num(card.iconSpecies) > 251 or species > 251 or num(gift.item) == MysteryGift.ITEM_AURORA_TICKET then return false end
++  local fossil = species >= 138 and species <= 142
++  return not (fossil and (gift.kind == "mon" or gift.kind == "egg"))
++end
++
+ local function validateCard(card)
+-  if type(card) ~= "table" then return false end
++  if type(card) ~= "table" or not rosterAllowsGift(card) then return false end
+   if num(card.flagId) == 0 then return false end
+   if num(card.type) >= MysteryGift.CARD_TYPE_COUNT then return false end
+@@ -1126,5 +1134,5 @@ end
+ function MysteryGift.deliverGift(session, card)
+   card = card or MysteryGift.getSavedCard(session)
+-  if type(card) ~= "table" then return MysteryGift.DELIVER_NOTHING end
++  if type(card) ~= "table" or not rosterAllowsGift(card) then return MysteryGift.DELIVER_NOTHING end
+   local gift = type(card.gift) == "table" and card.gift or {}
+   local byId = tracksById(card)
+diff --git a/src/core/game3/party.lua b/src/core/game3/party.lua
+index 70229d4..73afd01 100644
+--- a/src/core/game3/party.lua
++++ b/src/core/game3/party.lua
+@@ -182,4 +182,5 @@ function Party.giveMon(session, species, level, nickname, opts)
+   session.party = session.party or {}
+   species = tonumber(species) or 1
++  if species < 1 or species > 251 then return false, Party.MON_CANT_GIVE end
+   level = tonumber(level) or 5
+   if level < 1 then level = 1 end
 diff --git a/src/core/game3/scripting/natives_queries.lua b/src/core/game3/scripting/natives_queries.lua
-index f5b638806b0c64cfba6dc2d0c0b93bded39f7528..1dfc40512fc82a48d2a4adb3a11ebfa9cc764bb5 100644
+index f5b6388..3d8abb1 100644
 --- a/src/core/game3/scripting/natives_queries.lua
 +++ b/src/core/game3/scripting/natives_queries.lua
-@@ -318,4 +318,7 @@ Queries.BY_NAME = {
+@@ -13,6 +13,4 @@ local LAST_BERRY_INDEX = 175 -- pokefirered/include/constants/items.h:182
+ local ITEM_BERRY_POUCH = 365 -- pokefirered/include/constants/items.h:437
+ local KANTO_DEX_COUNT = 151 -- pokefirered/include/constants/pokedex.h:424
+-local JOHTO_DEX_COUNT = 251 -- pokefirered/include/constants/pokedex.h:425
+-local NATIONAL_DEX_COUNT = 386 -- pokefirered/include/constants/pokedex.h:426
+ local function C()
+   return require("src.core.game3.constants").of(require("src.core.game3.profile").forSession(nil).id)
+@@ -299,18 +297,5 @@ Queries.BY_NAME = {
+   HasAllMons = function(ctx)
+     local Dex = require("src.core.game3.dex")
+-    local dex = dexOf()
+-    local function caughtNational(nat)
+-      return Dex.isCaught(dex, speciesFromNational(nat))
+-    end
+-    for i = 1, KANTO_DEX_COUNT - 1 do
+-      if not caughtNational(i) then return boolReturn(false) end
+-    end
+-    for i = KANTO_DEX_COUNT + 1, JOHTO_DEX_COUNT - 3 do
+-      if not caughtNational(i) then return boolReturn(false) end
+-    end
+-    for i = JOHTO_DEX_COUNT + 1, NATIONAL_DEX_COUNT - 2 do
+-      if not caughtNational(i) then return boolReturn(false) end
+-    end
+-    return boolReturn(true)
++    return boolReturn(Dex.isNationalComplete(dexOf()))
+   end,
+   -- pokefirered/src/field_specials.c:1525
+@@ -318,4 +303,7 @@ Queries.BY_NAME = {
      local idx = varGet(ctx, C():var("VAR_STARTER_MON"))
      if idx > 2 then idx = 0 end
 +    local session = sessionOf()
@@ -348,7 +630,7 @@ index f5b638806b0c64cfba6dc2d0c0b93bded39f7528..1dfc40512fc82a48d2a4adb3a11ebfa9
      return false, STARTER_SPECIES[idx] or STARTER_SPECIES[0]
    end,
 diff --git a/src/core/game3/scripting/trainers.lua b/src/core/game3/scripting/trainers.lua
-index cab2c301fecb34e74aa6b0763cba4b89309cf31e..f9d2ab54512fad22aa40f8134d9023a78c4282be 100644
+index cab2c30..f9d2ab5 100644
 --- a/src/core/game3/scripting/trainers.lua
 +++ b/src/core/game3/scripting/trainers.lua
 @@ -212,4 +212,15 @@ function Trainers.foeFromId(trainerId)
@@ -367,8 +649,225 @@ index cab2c301fecb34e74aa6b0763cba4b89309cf31e..f9d2ab54512fad22aa40f8134d9023a7
 +  end
    local lead = foeParty[1]
    return {
+diff --git a/src/import/CacheContract.lua b/src/import/CacheContract.lua
+index fb423ff..ef97932 100644
+--- a/src/import/CacheContract.lua
++++ b/src/import/CacheContract.lua
+@@ -286,11 +286,11 @@ CacheContract.VERSION_REQUIRED_FILES_OVERRIDE = {
+     "data/generated/gba/pokemon/front/1.rgba",
+     "data/generated/gba/pokemon/front/200.rgba",
+-    "data/generated/gba/pokemon/front/411.rgba",
++    "data/generated/gba/pokemon/front/251.rgba",
+     "data/generated/gba/pokemon/back/1.rgba",
+     "data/generated/gba/pokemon/back/200.rgba",
+-    "data/generated/gba/pokemon/back/411.rgba",
++    "data/generated/gba/pokemon/back/251.rgba",
+     "data/generated/gba/pokemon/icons/1.rgba",
+     "data/generated/gba/pokemon/icons/200.rgba",
+-    "data/generated/gba/pokemon/icons/411.rgba",
++    "data/generated/gba/pokemon/icons/251.rgba",
+     -- src/pokedex_screen.c:930
+     "data/generated/gba/pokemon/pokedex/paper_bg.rgba",
+@@ -577,5 +577,4 @@ CacheContract.VERSION_REQUIRED_FILES_OVERRIDE = {
+     "data/generated/gba/pokemon/front_shiny/1.rgba",
+     "data/generated/gba/pokemon/back_shiny/1.rgba",
+-    "data/generated/gba/pokemon/front_shiny/385_3.rgba",
+     "data/generated/gba/pokemon/front/413.rgba",
+     "data/generated/gba/pokemon/back/439.rgba",
+@@ -584,8 +583,4 @@ CacheContract.VERSION_REQUIRED_FILES_OVERRIDE = {
+     "data/generated/gba/pokemon/icons/439.rgba",
+     -- src/pokemon.c:1350, :5339
+-    "data/generated/gba/pokemon/spinda/front.4bpp",
+-    "data/generated/gba/pokemon/spinda/normal.gbapal",
+-    "data/generated/gba/pokemon/spinda/shiny.gbapal",
+-    "data/generated/gba/pokemon/spinda/spots.bin",
+     -- src/ss_anne.c:21-22
+     "data/generated/gba/field_effects/ss_anne_wake.rgba",
+diff --git a/src/import/gba/extract_audio.lua b/src/import/gba/extract_audio.lua
+index 8171c69..dd8bb6e 100644
+--- a/src/import/gba/extract_audio.lua
++++ b/src/import/gba/extract_audio.lua
+@@ -718,5 +718,5 @@ function ExtractAudio.run(rom, cache, opts)
+   -- Cry table → samples
+   local cryTable = A.cry_table
+-  local cryCount = A.cry_count
++  local cryCount = math.min(A.cry_count, 251)
+   if cryTable + cryCount * 12 <= #data then
+     write(cache, root .. "/crytable.bin", data:sub(cryTable + 1, cryTable + cryCount * 12))
+@@ -729,5 +729,5 @@ function ExtractAudio.run(rom, cache, opts)
+   if A.cry_table_reverse then
+     cryTableReverse = A.cry_table_reverse
+-    local n = A.cry_table_reverse_count or cryCount
++    local n = math.min(A.cry_table_reverse_count or cryCount, cryCount)
+     write(cache, root .. "/crytable_reverse.bin", data:sub(cryTableReverse + 1, cryTableReverse + n * 12))
+     criesReverse = read_cries(data, cryTableReverse, n, sampleMap, sampleParts, sampleCursor)
+@@ -735,5 +735,5 @@ function ExtractAudio.run(rom, cache, opts)
+
+   cryIds = ExtractAudio.cryIdsFromTable(data, A.cry_id_table, A.cry_id_count, C.species.byName,
+-    A.cry_id_species_count or Versions.NUM_SPECIES)
++    math.min(A.cry_id_species_count or Versions.NUM_SPECIES, 252))
+
+   -- Flatten sampleMap → sampleIndex by id
+diff --git a/src/import/gba/pokedex_chrome_extract.lua b/src/import/gba/pokedex_chrome_extract.lua
+index 21281cc..08680ed 100644
+--- a/src/import/gba/pokedex_chrome_extract.lua
++++ b/src/import/gba/pokedex_chrome_extract.lua
+@@ -149,5 +149,5 @@ function PokedexChromeExtract.extractEntries(rom, cache, root)
+   local entries = {}
+   -- src/data/pokemon/pokedex_entries.h:3
+-  for nat = 0, natDexCount do
++  for nat = 0, math.min(natDexCount,251) do
+     local sp = natToSpecies[nat] or nat
+     local off = entriesBase + nat * E.size
+@@ -800,5 +800,5 @@ function PokedexChromeExtract.extractFootprints(rom, cache, root, cfg)
+   local count = Versions.NUM_SPECIES or 412
+   local written = 0
+-  for sp = 0, count - 1 do
++  for sp = 0, math.min(count-1,251) do
+     local off = offsets[sp]
+     if off then
+diff --git a/src/import/gba/pokemon_extract.lua b/src/import/gba/pokemon_extract.lua
+index cbf9e40..85b8338 100644
+--- a/src/import/gba/pokemon_extract.lua
++++ b/src/import/gba/pokemon_extract.lua
+@@ -697,8 +697,8 @@ local function extract_egg_moves(rom, num)
+       local id = word - offset
+       species = (id < num) and id or nil
+-      if species then eggMoves[species] = eggMoves[species] or {} end
++      if species and species <= 251 then eggMoves[species] = eggMoves[species] or {} end
+     elseif species and word > 0 and word < moveCount then
+       local list = eggMoves[species]
+-      if #list < maxMoves then list[#list + 1] = word end
++      if list and #list < maxMoves then list[#list + 1] = word end
+     else
+       break -- not a gEggMoves stream: stop rather than invent data
+@@ -817,7 +817,5 @@ local function extract_data(rom, cache, root, num, progress)
+   local infoSize = need("SPECIES_INFO_SIZE")
+   local natBase = need("SPECIES_TO_NATIONAL")
+-  local deoxysStats = Versions.DEOXYS_BASE_STATS
+-  local deoxys = deoxysStats and species_id("SPECIES_DEOXYS")
+-
++  -- Legacy trainer conversion needs the original names, types, base stats and evolution families.
+   for sp = 0, num - 1 do
+     names[sp] = decode_name(rom, nameBase + sp * nameLen)
+@@ -831,15 +829,11 @@ local function extract_data(rom, cache, root, num, progress)
+       spd = rom:get(ioff + 5),
+     }
+-    local linkStats
+-    if sp == deoxys then
+-      local r = stats[sp]
+-      -- pokefirered/src/pokemon.c:6163
+-      -- pokeemerald/src/pokemon.c:2704
+-      linkStats = { r.hp, r.atk, r.def, r.spe, r.spa, r.spd }
+-      for i, key in ipairs({ "hp", "atk", "def", "spe", "spa", "spd" }) do
+-        stats[sp][key] = rom:u16(deoxysStats + (i - 1) * 2)
+-      end
+-    end
+     types[sp] = { rom:get(ioff + 6), rom:get(ioff + 7) }
++    toNat[sp] = (sp >= 1) and rom:u16(natBase + (sp - 1) * 2) or 0
++  end
++
++  local rosterSize = math.min(num, 252)
++  for sp = 0, rosterSize - 1 do
++    local ioff = infoBase + sp * infoSize
+     abilities[sp] = { rom:get(ioff + 0x16), rom:get(ioff + 0x17) }
+     local evLo, evHi = rom:get(ioff + 0x0A), rom:get(ioff + 0x0B)
+@@ -862,7 +856,5 @@ local function extract_data(rom, cache, root, num, progress)
+       eggGroup2 = rom:get(ioff + 0x15),
+       safariZoneFleeRate = rom:get(ioff + 0x18),
+-      linkStats = linkStats,
+     }
+-    toNat[sp] = (sp >= 1) and rom:u16(natBase + (sp - 1) * 2) or 0
+   end
+
+@@ -885,5 +877,5 @@ local function extract_data(rom, cache, root, num, progress)
+   local learnsets = {}
+   local learnPtrBase = need("LEVEL_UP_LEARNSETS")
+-  for sp = 0, num - 1 do
++  for sp = 0, rosterSize - 1 do
+     if progress and sp % 80 == 0 then
+       progress("learnsets", sp, num)
+@@ -935,5 +927,5 @@ local function extract_data(rom, cache, root, num, progress)
+     tmMoves[i] = rom:u16(tmMoveBase + i * 2)
+   end
+-  for sp = 0, num - 1 do
++  for sp = 0, rosterSize - 1 do
+     local off = tmBase + sp * 8
+     tmhm[sp] = {
+@@ -948,5 +940,5 @@ local function extract_data(rom, cache, root, num, progress)
+   local dexBase = need("POKEDEX_ENTRIES")
+   local dexSize = need("POKEDEX_ENTRY_SIZE")
+-  local dexCount = need("NATIONAL_DEX_COUNT") + 1
++  local dexCount = math.min(251, need("NATIONAL_DEX_COUNT")) + 1
+   for nat = 0, dexCount - 1 do
+     local off = dexBase + nat * dexSize
+@@ -1062,5 +1054,5 @@ function PokemonExtract.run(rom, cache, opts)
+   local num = opts.numSpecies or Versions.NUM_SPECIES
+   local spMin = opts.spMin or 0
+-  local spMax = opts.spMax or (num - 1)
++  local spMax = math.min(opts.spMax or 251, 251)
+   local onlySpeciesGfx = opts.onlySpeciesGfx == true
+   local progress = opts.progress
+@@ -1162,5 +1154,5 @@ function PokemonExtract.run(rom, cache, opts)
+   end
+
+-  if not onlySpeciesGfx and spMax >= num - 1 then
++  if not onlySpeciesGfx and spMax == 251 then
+     -- include/constants/species.h:425
+     for sp = Versions.SPECIES_UNOWN_B, Versions.SPECIES_UNOWN_QMARK do
+@@ -1587,5 +1579,5 @@ function PokemonExtract.ready(cache, cacheRoot)
+   local baseRoot = cacheRoot or default_cache_root()
+   local root = baseRoot .. "/" .. PokemonExtract.CACHE_SUB
+-  local last = (Versions.NUM_SPECIES or 412) - 1
++  local last = 251
+   local iconBytes = (Versions.MON_ICON_W or 32) * (Versions.MON_ICON_H or 32) * 2 * 4
+   local function valid_file(rel, minSize)
+@@ -1704,5 +1696,5 @@ function PokemonExtract.ready(cache, cacheRoot)
+       and valid_file(root .. "/back/" .. last .. ".rgba", 64 * 64 * 4)
+       and valid_file(root .. "/icons/" .. last .. ".rgba", iconBytes)
+-      and deoxys_ready() then
++      then
+     return true
+   end
+diff --git a/src/import/pmd/PmdImport.lua b/src/import/pmd/PmdImport.lua
+index 6fbce15..74e18f9 100644
+--- a/src/import/pmd/PmdImport.lua
++++ b/src/import/pmd/PmdImport.lua
+@@ -63,10 +63,16 @@ function Pmd.job(rom, fs)
+     assert(source, err)
+     local entries = {}
++    local _, read16 = Ax.reader(rom)
++    local indices = {}
+     for index = 1, Pmd.COUNT do
++      local dex = read16(Pmd.MONSTER_DATA + index * 0x48 + 0x3C)
++      if dex >= 1 and dex <= 251 then indices[#indices+1] = index end
++    end
++    for position, index in ipairs(indices) do
+       local sprite = Pmd.readPokemon(rom, index)
+       local function progress(pose)
+         if pose % 16 == 0 then
+-          coroutine.yield({ done = index - 1 + pose / #sprite.poses,
+-            total = Pmd.COUNT, status = "Assembling " .. sprite.id })
++          coroutine.yield({ done = position - 1 + pose / #sprite.poses,
++            total = #indices, status = "Assembling " .. sprite.id })
+         end
+       end
+@@ -90,5 +96,5 @@ function Pmd.job(rom, fs)
+         metadata = { file = animationFile, size = animationSize },
+         note = "Assembled poses; transparent color 0; animation timing in 60 Hz ticks." }
+-      coroutine.yield({ done = index, total = Pmd.COUNT, status = "Imported " .. sprite.id })
++      coroutine.yield({ done = position, total = #indices, status = "Imported " .. sprite.id })
+     end
+     local ok, writeErr = Importers.writePack(Pmd.IMPORTER, "sprites", {
+@@ -97,5 +103,5 @@ function Pmd.job(rom, fs)
+     }, fs)
+     assert(ok, writeErr)
+-    return { source = source, packs = { sprites = Pmd.COUNT }, skipped = {} }
++    return { source = source, packs = { sprites = #indices }, skipped = {} }
+   end)
+ end
 diff --git a/src/ui/BindingsMenu.lua b/src/ui/BindingsMenu.lua
-index 4cc91c99664a3a3ac908cf881ad0f5a271e87998..bc0af70f0fe110efb42129a3c28464032ff0ab15 100644
+index 4cc91c9..bc0af70 100644
 --- a/src/ui/BindingsMenu.lua
 +++ b/src/ui/BindingsMenu.lua
 @@ -37,6 +37,6 @@ BindingsMenu.GEN3_BUTTONS = {
@@ -381,7 +880,7 @@ index 4cc91c99664a3a3ac908cf881ad0f5a271e87998..bc0af70f0fe110efb42129a3c2846403
  }
 
 diff --git a/src/ui/game3/boot.lua b/src/ui/game3/boot.lua
-index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..21443c73f703f5fb70b57ec598db3903e9f41f8d 100644
+index b99855d..caa52c6 100644
 --- a/src/ui/game3/boot.lua
 +++ b/src/ui/game3/boot.lua
 @@ -20,4 +20,6 @@ local ListMenu = require("src.ui.game3.list_menu")
@@ -561,20 +1060,21 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..21443c73f703f5fb70b57ec598db3903
 -      if state.menuIndex == 4 then state.menuScroll = MENU_SCROLL_TILES end
      end
      return nil
-@@ -488,4 +552,5 @@ function Boot.update(state, input, dt)
+@@ -488,4 +552,6 @@ function Boot.update(state, input, dt)
        or (section == "oak" and Boot.PHASE.OAK) or Boot.PHASE.CONTROLS
      if result then
 +      result.starterMode = state.starterMode
++      result.shuffleWild = state.setupMenu and state.setupMenu.shuffleWild
        state.newGame:destroy()
        state.newGame = nil
-@@ -504,6 +569,4 @@ local MENU_FILL = { 1, 1, 1, 1 } -- pokefirered/graphics/main_menu/textbox.pal:1
+@@ -504,6 +570,4 @@ local MENU_FILL = { 1, 1, 1, 1 } -- pokefirered/graphics/main_menu/textbox.pal:1
  local ACCENT_MALE = { 4 / 31, 16 / 31, 31 / 31, 1 }
  local ACCENT_FEMALE = { 31 / 31, 3 / 31, 21 / 31, 1 }
 -local WIN0V_CONTINUE = { { 0x02, 0x5E }, { 0x62, 0x7E }, { 0x82, 0x9E }, { 0xA2, 0xBE } }
 -local WIN0V_NOCONTINUE = { { 0x02, 0x1E }, { 0x22, 0x3E } }
 
  local function darkenOutside(W, H, x0, y0, x1, y1)
-@@ -527,15 +590,13 @@ local function drawMainMenu(state, W, H)
+@@ -527,15 +591,13 @@ local function drawMainMenu(state, W, H)
    local x, y = 24, 8
 
 -  if state.hasContinue then
@@ -599,7 +1099,7 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..21443c73f703f5fb70b57ec598db3903
 +    Window.userFrame(Window.template(3, y / 8, 24, 10), frameType)
      Window.printPx(RomText.plain("gText_Continue"), x + 2, y + 2, { colors = head })
      Window.printPx(RomText.plain("gText_Player"), x + 2, y + 18, { colors = stat }) -- pokefirered/src/main_menu.c:623
-@@ -549,23 +610,17 @@ local function drawMainMenu(state, W, H)
+@@ -549,23 +611,17 @@ local function drawMainMenu(state, W, H)
      Window.printPx(RomText.plain("gText_Badges"), x + 2, y + 66, { colors = stat }) -- pokefirered/src/main_menu.c:672
      Window.printPx(tostring(info.badges or 0), x + 62, y + 66, { colors = stat })
 -    Window.printPx(RomText.plain("gText_NewGame"), 24 + 2, 104 + 2 - dy, { colors = head })
@@ -635,7 +1135,7 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..21443c73f703f5fb70b57ec598db3903
 +    ListMenu.drawArrow("down", W / 2, H - 8, math.floor((state.blink or 0) * 60))
    end
 
-@@ -610,4 +665,17 @@ function Boot.draw(state)
+@@ -610,4 +666,17 @@ function Boot.draw(state)
    love.graphics.clear(0, 0, 0, 1)
 
 +  if state.phase == "new_game_options" then
@@ -654,7 +1154,7 @@ index b99855dcb76218b8cfdfc46b23f48c3d309acbfd..21443c73f703f5fb70b57ec598db3903
    if state.phase == Boot.PHASE.INTRO and state.introMovie then
      state.introMovie:draw()
 diff --git a/src/ui/game3/new_game_scene.lua b/src/ui/game3/new_game_scene.lua
-index a1e639f0f767d7a0a8115cda59631882c521f2f9..6a6ef16de858af360e8019d56af7392ddba1a684 100644
+index a1e639f..6a6ef16 100644
 --- a/src/ui/game3/new_game_scene.lua
 +++ b/src/ui/game3/new_game_scene.lua
 @@ -258,4 +258,5 @@ function Scene.new(assets, opts)
@@ -713,3 +1213,124 @@ index a1e639f0f767d7a0a8115cda59631882c521f2f9..6a6ef16de858af360e8019d56af7392d
 +    t.data.timer = self.skipIntro and 18 or 0
      self:createPikachuOrPlatform(t, "platform")
      t.data.nameNotConfirmed = true
+diff --git a/src/ui/game3/pokedex.lua b/src/ui/game3/pokedex.lua
+index 5da3242..515a712 100644
+--- a/src/ui/game3/pokedex.lua
++++ b/src/ui/game3/pokedex.lua
+@@ -573,4 +573,16 @@ end
+
+ -- A field habitat provider may supply exact map names alongside the native region markers.
++-- Origins in the ROM's composite marker coordinate space (pokedex_screen.c,
++-- sWindowTemplate_AreaMap_*). Each island can be shown on its own AREA page.
++local areaMaps = {
++  {key="kanto", x=32, y=0},
++  {key="one_island", name="ONE ISLAND", x=0, y=0},
++  {key="two_island", name="TWO ISLAND", x=0, y=24},
++  {key="three_island", name="THREE ISLAND", x=0, y=48},
++  {key="four_island", name="FOUR ISLAND", x=0, y=72},
++  {key="five_island", name="FIVE ISLAND", x=32, y=72},
++  {key="six_island", name="SIX ISLAND", x=64, y=72},
++  {key="seven_island", name="SEVEN ISLAND", x=96, y=72},
++}
+ local lastHabitat, habitatPages, habitatPage
+ local function areaPages(sp)
+@@ -579,9 +591,10 @@ local function areaPages(sp)
+   if report == lastHabitat then return habitatPages end
+   lastHabitat, habitatPages, habitatPage = report, {}, 1
++  local marked = {}
+   for _, key in ipairs(report.areas) do
+-    if PokedexData.getAreaMapKey(key) == "kanto" and PokedexData.getAreaMarker(key) then
+-      habitatPages[1] = {overview=true}
+-      break
+-    end
++    if PokedexData.getAreaMarker(key) then marked[PokedexData.getAreaMapKey(key)] = true end
++  end
++  for _, map in ipairs(areaMaps) do
++    if marked[map.key] then habitatPages[#habitatPages+1] = {map=map} end
+   end
+   local page
+@@ -1091,13 +1104,19 @@ local function draw_data_screen()
+       -- pokefirered/src/pokedex_screen.c:678
+       local mapX, mapY = 136, 64
+-      PokedexChrome.drawMap("kanto", mapX, mapY)
++      local map = page and page.map or areaMaps[1]
++      if map.name then
++        local nameWidth = FrlgFont.measure(map.name, {small=true})
++        FrlgFont.draw(map.name, mapX + math.floor((96-nameWidth)/2), mapY+4, {small=true,colors=upperColors})
++        mapX, mapY = mapX+32, mapY+24
++      end
++      PokedexChrome.drawMap(map.key, mapX, mapY)
+
+       -- pokefirered/src/pokedex_screen.c:3129
+       local drawn = 0
+       for _, aKey in ipairs(PokedexData.getWildAreasForSpecies(sp)) do
+-        if PokedexData.getAreaMapKey(aKey) == "kanto" then
++        if PokedexData.getAreaMapKey(aKey) == map.key then
+           local m = PokedexData.getAreaMarker(aKey)
+           if m then
+-            PokedexChrome.drawAreaMarker(m.shape, mapX + (m.x - 32), mapY + m.y)
++            PokedexChrome.drawAreaMarker(m.shape, mapX + m.x - map.x, mapY + m.y - map.y)
+             drawn = drawn + 1
+           end
+diff --git a/src/ui/game3/trainer_card.lua b/src/ui/game3/trainer_card.lua
+index a5a7c16..0a25c94 100644
+--- a/src/ui/game3/trainer_card.lua
++++ b/src/ui/game3/trainer_card.lua
+@@ -1,4 +1,5 @@
+ -- src/trainer_card.c
+
++local Dex = require("src.core.game3.dex")
+ local Stack = require("src.ui.game3.stack")
+ local FrlgFont = require("src.ui.game3.frlg_font")
+@@ -244,5 +245,4 @@ end
+
+ local FLAG_SYS_POKEDEX_GET = 0x829
+-local FLAG_SYS_NATIONAL_DEX = 0x840
+ -- src/trainer_card.c:899
+ local VAR_TRAINER_CARD_MON_ICON_TINT_IDX = 0x4042
+@@ -382,30 +382,4 @@ local function has_all_kanto(dex)
+ end
+
+-local function has_all_mons(dex)
+-  if not has_all_kanto(dex) then return false end
+-  for sp = 152, 248 do
+-    if not dex_caught(dex, sp) then return false end
+-  end
+-  for sp = 252, 384 do
+-    if not dex_caught(dex, sp) then return false end
+-  end
+-  return true
+-end
+-
+-local function caught_mons_count(session, national)
+-  local dex = session and session.dex
+-  if not dex then return 0 end
+-  local okD, Dex = pcall(require, "src.core.game3.dex")
+-  if okD and Dex and Dex.countCaught then
+-    local ok, n = pcall(Dex.countCaught, dex, national and "national" or "kanto")
+-    if ok and n then return n end
+-  end
+-  local n = 0
+-  for _, on in pairs(dex.caught or {}) do
+-    if on then n = n + 1 end
+-  end
+-  return n
+-end
+-
+ local function capped_stat(session, id, key, cap)
+   local stats = session.gameStats
+@@ -442,6 +416,5 @@ local function gather(session)
+
+   c.hasPokedex = get_flag(session, FLAG_SYS_POKEDEX_GET, "FLAG_SYS_POKEDEX_GET")
+-  local national = get_flag(session, FLAG_SYS_NATIONAL_DEX, "FLAG_SYS_NATIONAL_DEX")
+-  c.caughtMonsCount = caught_mons_count(session, national)
++  c.caughtMonsCount = Dex.summaryCount(session)
+
+   c.money = math.max(0, math.floor(tonumber(session.money) or 0))
+@@ -461,5 +434,5 @@ local function gather(session)
+   if c.hasHofResult then stars = 1 end
+   if has_all_kanto(session.dex) then stars = stars + 1 end
+-  if has_all_mons(session.dex) then stars = stars + 1 end
++  if Dex.isNationalComplete(session.dex) then stars = stars + 1 end
+   local berries = tonumber(session.berriesPicked) or 0
+   local jumps = tonumber(session.jumpsInRow) or 0

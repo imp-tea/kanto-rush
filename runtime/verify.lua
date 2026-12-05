@@ -93,13 +93,15 @@ return function(game)
     chooseTitle("NEW GAME")
     waitFor("New Game options",function() return game.boot.phase=="new_game_options" end,function() frames(2) end,100)
     local menu=game.boot.setupMenu
-    assert(menu.cursor==1 and not menu.skipIntro and menu.mode==1)
+    assert(menu.cursor==1 and not menu.skipIntro and menu.mode==1 and not menu.shuffleWild)
   end
   local function startTrainer(mode)
     newGameOptions()
     if mode then ui("dpright") end
     ui("dpdown")
     if mode then ui(mode=="all" and "dpleft" or "dpright") end
+    ui("dpdown")
+    if mode then ui("dpright") end
     ui("dpdown");ui("a")
     local scene=assert(game.boot.newGame)
     local shrink,playerName,rivalName=false,nil,nil
@@ -116,7 +118,11 @@ return function(game)
     end,6000)
     local save=assert(game.session)
     assert(shrink and save.map=="FR_PLAYERS_HOUSE_2F")
+    assert((save.modData.kantoWildShuffle~=nil)==(mode~=nil))
+    assert(require("src.core.game3.dex").nationalEnabled(save))
     if mode then
+      assert(save.modData.kantoWildShuffle.roster==251 and not save.modData.kantoWildShuffle.guests)
+      assert(next(save.modData.kantoWildShuffle.maps))
       assert(save.gender==1 and save.name==playerName and save.rivalName==rivalName)
       local allowed={}
       for _,id in ipairs(require("kanto_starters").pool(mode)) do allowed[id]=true end
@@ -329,10 +335,13 @@ return function(game)
   local session=startTrainer(randomRun and "three" or nil)
   assert(Saves.activeSlot("firered")=="slot2" and Saves.load().map==session.map)
   if randomRun then
+    local wild=Saves.encode(session.modData.kantoWildShuffle)
     local expected=table.concat(session.modData.kantoStarters,",")
     goToTitle();loadProfile(2)
     session=game.session
     assert(table.concat(session.modData.kantoStarters,",")==expected)
+    assert(require("src.core.game3.dex").nationalEnabled(session))
+    assert(Saves.encode(session.modData.kantoWildShuffle)==wild, "Continue changed wild encounters")
   else
     assert(Saves.readSlotSource("firered","slot1")==love.filesystem.read("legacy-reference.lua"))
     print("PASS New Game saved the bedroom in a separate profile after legacy migration")

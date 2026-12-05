@@ -5,6 +5,8 @@ local Window = require("src.ui.game3.window")
 local Audio = require("src.core.game3.audio")
 local SE = require("src.core.game3.se_ids")
 local Font = require("src.ui.game3.frlg_font")
+local Layout = require("kanto_menu_layout")
+local Roster = require("kanto_roster")
 local Profiles = {}
 
 function Profiles.refresh(state)
@@ -45,13 +47,16 @@ function Profiles.update(state, input)
   end
   if pressed("b") then
     if p.screen == "list" then close(state)
+    elseif p.screen == "migrate" then p.screen=p.purpose=="continue" and "actions" or "list"
     elseif p.screen == "confirm" then p.screen, p.choice = "actions", 1
     else p.screen = "list" end
     return
   end
   if pressed("up") or pressed("down") then
     local step = pressed("up") and -1 or 1
-    if p.screen == "list" then
+    if p.screen == "migrate" then
+      p.offset=math.max(1,math.min(#p.report.lines,p.offset+step))
+    elseif p.screen == "list" then
       p.index = math.max(1, math.min(#rows, p.index + step))
     else
       p.choice = math.max(1, math.min(2, p.choice + step))
@@ -82,8 +87,17 @@ function Profiles.update(state, input)
     else
       p.error = "Could not delete this save."
     end
-  elseif SaveData.setActiveSlot("firered", row.id) then
-    return p.purpose
+  elseif p.screen == "migrate" then
+    local id=Roster.copy(row.id)
+    if id then return p.purpose end
+    p.error="Could not create updated copy."
+  elseif row.playable then
+    local save=Roster.read(row.id)
+    if not save then p.error="Could not read this save."; return end
+    p.report=Roster.inspect(save)
+    if p.report then p.screen,p.offset="migrate",1; return end
+    if SaveData.setActiveSlot("firered",row.id) then return p.purpose end
+    p.error="Could not select this save."
   else
     p.error = "Could not select this save."
   end
@@ -105,8 +119,8 @@ local function frame()
 end
 
 function Profiles.draw(state)
-  frame()
   if state.pendingNewGame then
+    frame()
     Window.printPx("Could not create a save profile.", 20, 42)
     Window.printPx("Confirm to retry or go back.", 20, 64)
     return
@@ -114,19 +128,36 @@ function Profiles.draw(state)
   local p = state.picker
   local rows = p.rows
   if p.error then
+    frame()
     Window.printPx(p.error, 20, 46)
     Window.printPx("Confirm to return.", 20, 68)
+  elseif p.screen == "migrate" then
+    frame()
+    Window.printPx("Update a copy of this save?",20,16)
+    Window.printPx("Original trainer stays saved.",20,36)
+    for i=p.offset,math.min(p.offset+3,#p.report.lines) do
+      Window.printPx(p.report.lines[i],20,59+(i-p.offset)*14,{small=true})
+    end
+    Window.printPx("Up/Down: review   A: copy   B: back",16,130,{small=true})
   elseif p.screen == "list" then
-    Window.printPx(p.purpose == "continue" and "Continue" or "Mystery Gift", 20, 10)
-    Window.printPx(("%d / %d"):format(p.index, #rows), 166, 10)
+    Layout.header(p.purpose == "continue" and "Continue" or "Mystery Gift",
+      ("%d / %d"):format(p.index, #rows))
     local first = math.max(1, p.index - 2)
     for i = first, math.min(first + 2, #rows) do
-      local y = 32 + 38 * (i - first)
-      if i == p.index then Window.cursorPx(20, y) end
-      Window.printPx(label(rows[i]), 34, y)
-      Window.printPx(progress(rows[i]), 34, y + 16, {small = true})
+      local row = rows[i]
+      local y = 32 + 44 * (i - first)
+      Layout.box(y, 3, i == p.index)
+      Window.printPx(row.playable and Font.truncate(row.name or "Trainer", 7) or "Unavailable", 29, y)
+      Layout.rightText("Save " .. row.id:sub(5), y, {colors = Font.COLOR.BLUE})
+      if row.playable then
+        Window.printPx("Badges  " .. row.meta.badges, 29, y + 12, {small = true})
+        Layout.rightText("Time  " .. row.meta.timeText, y + 12, {small = true})
+      else
+        Window.printPx(progress(row), 29, y + 12, {small = true})
+      end
     end
   else
+    frame()
     local confirm = p.screen == "confirm"
     local row = rows[p.index]
     Window.printPx(confirm and "Delete this profile?" or "Save profile", 20, 10)

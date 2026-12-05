@@ -171,8 +171,8 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
     gy=27+(math.floor((at-1)/9)%4)*24+12
   end
   local function gridPage(delta)
-    local p=(math.floor((at-1)/36)+delta)%math.ceil(386/36)
-    at=math.min(386,p*36+(at-1)%36+1)
+    local p=(math.floor((at-1)/36)+delta)%math.ceil(251/36)
+    at=math.min(251,p*36+(at-1)%36+1)
     gridCursor()
   end
   function L.input(key)
@@ -185,7 +185,7 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
       end
       if key=="prev" or key=="next" then gridPage(key=="prev" and -1 or 1);return end
       local steps={up=-9,down=9,left=-1,right=1}
-      if steps[key] then at=clamp(at+steps[key],1,386);gridCursor() end
+      if steps[key] then at=clamp(at+steps[key],1,251);gridCursor() end
     elseif page=="choice" then
       if key=="cancel" then go("fighter",L.parentRow);return end
       if key=="ok" then
@@ -264,7 +264,7 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
       if not gridHover then gridCursor();gridHover=true end
       gx,gy=clamp(gx+dx*110*dt,12,227.9),clamp(gy+dy*110*dt,27,122.9)
       local p=math.floor((at-1)/36)
-      at=math.min(386,1+p*36+math.floor((gx-12)/24)+9*math.floor((gy-27)/24))
+      at=math.min(251,1+p*36+math.floor((gx-12)/24)+9*math.floor((gy-27)/24))
       if L.edge then L.edge=math.max(0,L.edge-dt) end
       if (not L.edge or L.edge==0) and ((gx<=12 and dx<-.5) or (gx>=227.9 and dx>.5)) then
         gridPage(dx<0 and -1 or 1);gx=dx<0 and 226 or 14;L.edge=.35
@@ -308,7 +308,7 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
     elseif page=="species" then
       panel(4,3,232,154)
       local p=math.floor((at-1)/36)
-      text("Species",12,6);text(("Page %d / 11"):format(p+1),161,6)
+      text("Species",12,6);text(("Page %d / %d"):format(p+1,math.ceil(251/36)),161,6)
       atlas=atlas or assets:image("lab/species.png")
       for cell=0,35 do
         local dex=p*36+cell+1
@@ -316,7 +316,7 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
         if dex==at then selected(x,y,24,24) end
         if dex==at then g.setColor(1,.86,.38,1) else g.setColor(.45,.60,.56,1) end
         g.rectangle("line",x+.5,y+.5,23,23)
-        if dex<=386 then
+        if dex<=251 then
           quads[dex]=quads[dex] or g.newQuad((dex-1)%18*24,math.floor((dex-1)/18)*24,24,24,atlas:getDimensions())
           g.setColor(1,1,1,1);g.draw(atlas,quads[dex],x,y)
         end

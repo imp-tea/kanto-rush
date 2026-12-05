@@ -84,7 +84,7 @@ return function(lib,start,pause,passives)
       [54]={146,'skirmisher','hot_blood',{'OVERHEAT','SKY_ATTACK','WING_ATTACK'}},
       [55]={149,'pursuer','gathering_power',{'OUTRAGE','DRAGON_CLAW','THUNDERBOLT'}},
       [56]={143,'pursuer','composure',{'ROLLOUT','BODY_SLAM','REST'}},
-      [57]={386,'skirmisher','interrogator',{'PSYCHO_BOOST','SHADOW_BALL','SUPERPOWER'}},
+      [57]={196,'skirmisher','interrogator',{'PSYCHIC','SHADOW_BALL','SWIFT'}},
       [58]={18,'skirmisher','glancing_flight',{'MIRROR_MOVE','GUST','WING_ATTACK'}},
       [59]={39,'skirmisher','composure',{'MIMIC','POUND','THUNDERBOLT'}},
       [60]={35,'skirmisher','composure',{'METRONOME','POUND','ENCORE'}},

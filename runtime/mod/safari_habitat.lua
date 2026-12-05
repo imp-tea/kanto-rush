@@ -7,7 +7,7 @@ local H={}
 local landWeights={20,20,10,10,10,10,5,5,4,4,1,1}
 local waterWeights={60,30,5,4,1}
 local rodWeights={{70,30},{60,20,20},{40,40,15,4,1}}
-function H.new(map,policy)
+function H.new(map,policy,session)
   local t=assert(Encounters.tableFor(map),'missing Safari encounter table: '..map)
   local h={w=Collision._widthCells,h=Collision._heightCells,cells={},land={},water={},pools={land={},water={}}}
   local function pool(area,weights,method,biome,first)
@@ -19,7 +19,7 @@ function H.new(map,policy)
       local row=source[math.min(#source,(first or 1)+i-1)]
       if row then p.slots[i],p.weights[i]=row,weight end
     end
-    policy.addHabitats(p)
+    policy.resolvePool(p,session)
     table.insert(h.pools[biome],p)
   end
   pool(t.land or t.grass,landWeights,'land','land')

@@ -209,10 +209,6 @@ return function(game,mod,routeTrainers)
   rule("FIVE_ISLAND_MEADOW",function(x,y) return x~=12 or y<21 or y>22 or flag("UNLOCKED_ROCKET_WAREHOUSE") end)
   rule("SIX_ISLAND_RUIN_VALLEY",function(x,y) return x~=24 or y<24 or y>25 or flag("USED_CUT_ON_RUIN_VALLEY_BRAILLE") end)
 
-  rule("BIRTH_ISLAND_EXTERIOR",function()
-    return var("DEOXYS_INTERACTION_NUM")==0 or flag("SYS_DEOXYS_AWAKENED") or flag("FOUGHT_DEOXYS") or flag("DEOXYS_FLEW_AWAY")
-  end)
-
   local function landingMap(area,cx,cy)
     local first
     for _,p in ipairs(area.maps) do

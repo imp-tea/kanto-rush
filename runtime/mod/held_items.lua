@@ -21,8 +21,6 @@ end
 local speciesBoost = {
   [I.LIGHT_BALL]={stat="spAtk",[25]=true},
   [I.THICK_CLUB]={stat="attack",[104]=true,[105]=true},
-  [I.DEEP_SEA_TOOTH]={stat="spAtk",[366]=true},
-  [I.DEEP_SEA_SCALE]={stat="spDef",[366]=true},
 }
 function H.damageBattler(a, b)
   local item = H.item(a)

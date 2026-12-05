@@ -195,7 +195,6 @@ return {
   PROTECT = "Briefly shield yourself from incoming hits.",
   PSYBEAM = "Fire a prismatic shot that may disorient a foe.",
   PSYCHIC = "Pull a foe closer and weaken its special defense.",
-  PSYCHO_BOOST = "Fire a psychic burst at the cost of Special Attack.",
   PSYCH_UP = "Copy a nearby foe's stronger stat boosts.",
   PSYWAVE = "Fire a psychic pulse with unpredictable power.",
   PURSUIT = "Lunge after a retreating foe for a stronger hit.",

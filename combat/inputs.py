@@ -87,6 +87,7 @@ def recipes(dex, levels, machines, moves, selectors, starter_moves=()):
 def make_inputs(fr, pmd, folder, effects, all_species=False):
     moves, evidence, keys, selectors = move_tables(pmd)
     categories, parents, teaching, rock_slide, sketches = firered_rules(fr, keys)
+    parents = {child: parent for child, parent in parents.items() if parent <= 251}
     rescue, sprites, forms = {}, {}, {}
     data = folder / "data"
     labels = json.loads((Path(__file__).parent / "rules/animation-labels.json").read_text(encoding="utf-8"))
@@ -95,7 +96,7 @@ def make_inputs(fr, pmd, folder, effects, all_species=False):
     for mon in range(1, 420):
         base = 0x357B98 + mon * 72
         dex = struct.unpack_from("<H", pmd, base + 60)[0]
-        if not 1 <= dex <= 386 or (dex == 386 and mon != 417):
+        if not 1 <= dex <= 251:
             continue
         if not all_species and dex > 151 and dex not in POSTGAME:
             continue

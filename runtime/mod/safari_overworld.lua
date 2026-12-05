@@ -70,7 +70,7 @@ return function(mod,H,W,view,policy,C)
       p={serial=0,animals={},baits={}}
       data.areas[session.map]=p
     end
-    s={session=session,game=game,map=session.map,population=p,habitat=H.new(session.map,policy),sneak=data.sneak or false,
+    s={session=session,game=game,map=session.map,population=p,habitat=H.new(session.map,policy,session),sneak=data.sneak or false,
       redX=Player.px+8,redY=Player.py+8,age=0,clock=0,alertTick=0,alertStarts={},ready={},throws={},keys={},rx=0,ry=0,
       hud={mark=function() end}}
     -- A save restored during a ball animation cannot resume its transient UI.

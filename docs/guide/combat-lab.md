@@ -6,7 +6,7 @@ Choose **Combat Lab** above **Exit** on the title menu. You can enter before sta
 
 ## Set up a fight
 
-Select **Player** or an **Enemy** to choose any of the 386 species, set its level from 1 to 100 and edit its passive and moves. The player can also equip a held item. Open **Species** for a grid of 36 portraits per page. Use the D-pad or left stick to browse, LB/RB to turn pages, A to choose and B to go back. On keyboard, use the arrows, Page Up/Page Down, Enter and Esc.
+Select **Player** or an **Enemy** to choose any of the 251 Kanto and Johto species, set its level from 1 to 100 and edit its passive and moves. The player can also equip a held item. Open **Species** for a grid of 36 portraits per page. Use the D-pad or left stick to browse, LB/RB to turn pages, A to choose and B to go back. On keyboard, use the arrows, Page Up/Page Down, Enter and Esc.
 
 For both the player and every enemy, **Passive** offers three abilities for a single-type Pokémon or six for a dual-type Pokémon, drawn from its permanent types. Each **Move** slot offers the field moves that species learns by leveling up or through a compatible TM or HM in FireRed or Red Rescue Team. You can select these moves at any practice level. Assigning a move already equipped swaps its slot.
 

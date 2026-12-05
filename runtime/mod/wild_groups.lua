@@ -31,7 +31,7 @@ return function(S,ground,AI,policy,library)
    local e=pool and policy.frequency.pick(game.session,pool,function()return Rng.Random()/65536 end)
      or Encounters._h.pick_slot(area.slots,weights)
    local species=e and(e.species or e[1]);local dex=species and Pokemon.national(species)
-   if dex and policy.wildAllowed(game.session.map,dex)and library.bodies[tostring(dex)]then
+   if dex and policy.wildAllowed(game.session.map,dex,game.session)and library.bodies[tostring(dex)]then
     local level=Encounters._h.level_of(e)
     if Encounters._h.wild_level_allowed_by_repel(level)then rows[#rows+1]={species=species,level=level,item=e.item}end
    end

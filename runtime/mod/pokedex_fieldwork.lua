@@ -14,7 +14,7 @@ local mew, shop = "kanto_field:mansion_mew", "kanto_field:habitat_survey"
 local price, pageSize = 500, 60
 local function excluded(n)
   return not n or n >= 144 and n <= 146 or n == 150 or n == 151
-    or n >= 243 and n <= 245 or n >= 249 and n <= 251 or n >= 377 and n <= 386
+    or n >= 243 and n <= 245 or n >= 249 and n <= 251 or n > 251
 end
 
 local function visits(session)

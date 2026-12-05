@@ -2,7 +2,7 @@
 
 [Player guide](README.md) · [Map atlas](maps.md) · [Wild encounters](encounters.md) · [Boss rosters](bosses.md)
 
-**Story and postgame spoilers.** If you are looking for a particular reward, start with [both Mt. Moon fossils](#getting-both-mt-moon-fossils), [Pokédex reports and Mew](#the-surveyor-porygon-and-mew), [the two ferry tickets](#postgame-ferry-tickets), or [trade evolutions](#evolving-without-a-trade).
+**Story and postgame spoilers.** If you are looking for a particular reward, start with [both Mt. Moon fossils](#getting-both-mt-moon-fossils), [Pokédex reports and Mew](#the-surveyor-porygon-and-mew), [the postgame ferry ticket](#postgame-ferry-tickets), or [trade evolutions](#evolving-without-a-trade).
 
 ## People you meet along the way
 
@@ -33,26 +33,29 @@ The original badge expert, Trainer Tips signs and other townspeople now describe
 
 | Where | How the encounter or service works |
 |---|---|
-| **Cerulean Pokémon Center**, scientist on the right | Once you own a Pokédex, pay ¥500 for one unseen species that has a wild habitat on a map you have visited. The report registers it as seen and opens its habitat information. Reports for regional species beyond Kanto require the National Dex. Legendary and mythical species are excluded. A report supplies no caught entry. |
+| **Cerulean Pokémon Center**, scientist on the right | Once you own a Pokédex, pay ¥500 for one unseen species that has a wild habitat on a map you have visited. The report registers it as seen so you can open its Pokédex Area page. Kanto and Johto reports are available as soon as Oak gives you the Pokédex. In a shuffled game, the scientist sells reports for your trainer’s own encounter layout. The survey covers ordinary species and leaves legendary and mythical encounters to discover. |
 | **Power Plant**, blinking terminal on the west wall | Bring a Pokémon that can battle and a Thunderstone. Confirm to spend the stone and encounter a level 32 Porygon. Bring another stone to repeat the encounter. |
 | **Pokémon Mansion B1F**, western room | Mew appears after the Pokédex has recorded **100 distinct caught species**. Boxed and previously obtained species count. Talk to Mew for a level 50 fight. After an escape or knockout, leave the basement and return to try again. Once caught, Mew stops appearing. |
 
 [Survey and Mew encounter](../../runtime/mod/pokedex_fieldwork.lua) · [Pokédex eligibility](../../runtime/mod/encounters.lua) · [Porygon terminal](../../runtime/mod/porygon_terminal.lua)
 
+## Oak’s island fieldwork
+
+Oak’s Pokédex covers all 251 Kanto and Johto species when he hands it over in Pallet Town. After entering the Hall of Fame, visiting One Island and catching 60 distinct species across the two regions, speak to Oak in Pallet Town or his lab. He reviews both trainers’ records and sends you to see Celio on One Island. His ratings report Kanto and overall totals separately. Your Trainer Card and Oak’s aides count catches from both regions toward their totals and rewards. Catch all 251 for the National Pokédex diploma and completion star.
+
 ## Postgame ferry tickets
 
-Enter the Hall of Fame and advance Celio’s One Island quest through delivery of the **Ruby** to receive the **Rainbow Pass**. Two people can then give you event tickets. You can claim the tickets in either order. Both destinations use the Vermilion ferry.
+Enter the Hall of Fame and advance Celio’s One Island quest through delivery of the **Ruby** to receive the **Rainbow Pass**. The Vermilion ferry sailor then gives you the MysticTicket.
 
 | Speak to | Reward | What to do there |
 |---|---|---|
 | The Vermilion ferry sailor, or approach the boarding strip | **MysticTicket → Navel Rock** | Follow the descent to Lugia at the base and the climb to Ho-Oh at the summit. Both are level 70. |
-| The scientist at the space exhibit upstairs in the **Pewter Museum** | **AuroraTicket → Birth Island** | Solve the moving triangle by approaching it in the required number of steps. Flight pauses during the puzzle. Completing it releases level 30 Deoxys in FireRed’s Attack Forme. |
 
-If a gift does not fit in the Bag, make room and speak to the giver again. Celio’s later **Sapphire** delivery unlocks a different reward. It starts the roaming beasts, one at a time, and all three can be caught on the same save. The encounter atlas lists the starter-dependent first beast and what happens after escape, capture or knockout. Solving Tanoby Key also opens the Unown encounters in the Tanoby ruins. [MysticTicket](../../runtime/mod/mystic_ticket.lua) · [AuroraTicket](../../runtime/mod/aurora_ticket.lua) · [Roaming beasts](encounters.md#encounters-you-trigger) · [Tanoby Key](../../runtime/mod/unown_key.lua)
+If the ticket does not fit in the Bag, make room and speak to the giver again. Celio’s later **Sapphire** delivery unlocks a different reward. After rescuing Lostelle it also opens the Celebi encounter at the western sign in Berry Forest. It starts the roaming beasts, one at a time, and all three can be caught on the same save. The encounter atlas lists the starter-dependent first beast and what happens after escape, capture or knockout. Solving Tanoby Key also opens the Unown encounters in the Tanoby ruins. [MysticTicket](../../runtime/mod/mystic_ticket.lua) · [Roaming beasts](encounters.md#encounters-you-trigger) · [Tanoby Key](../../runtime/mod/unown_key.lua)
 
 ## Evolving without a trade
 
-A qualifying **level-up at level 40 or higher** replaces the trade for these species. For an item evolution, equip the item before gaining the level. A completed item evolution consumes the held item. These branches work before or after receiving the National Dex.
+A qualifying **level-up at level 40 or higher** replaces the trade for these species. For an item evolution, equip the item before gaining the level. A completed item evolution consumes the held item.
 
 | Pokémon you level up | Hold | Result |
 |---|---|---|
@@ -62,6 +65,7 @@ A qualifying **level-up at level 40 or higher** replaces the trade for these spe
 | Onix / Scyther | Metal Coat | Steelix / Scizor respectively |
 | Seadra | Dragon Scale | Kingdra |
 | Porygon | Up-Grade | Porygon2 |
-| Clamperl | DeepSeaTooth / DeepSeaScale | Huntail / Gorebyss respectively |
 
 [Held items](items.md#held-equipment) · [Engine changes for the story build](../../runtime/engine/)
+
+Eevee also evolves by leveling up at 220 friendship. Local time from 6 a.m. to before 6 p.m. gives Espeon, and the remaining hours give Umbreon. Omanyte, Kabuto and Aerodactyl come from fossil revival. Their families produce no Day Care eggs. Marill and Wobbuffet hatch as their own species.

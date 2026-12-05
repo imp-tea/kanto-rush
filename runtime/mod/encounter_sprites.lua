@@ -5,7 +5,7 @@ local facing = {down=0, right=2, up=4, left=6}
 -- beasts normally go straight to combat and don't have fixed map objects.
 local legendaries = {
   ARTICUNO=144, ZAPDOS=145, MOLTRES=146, MEWTWO=150, MEW=151,
-  RAIKOU=243, ENTEI=244, SUICUNE=245, LUGIA=249, HO_OH=250, DEOXYS_A=386,
+  RAIKOU=243, ENTEI=244, SUICUNE=245, LUGIA=249, HO_OH=250,
 }
 
 local function bodyDrawer(dex, drawBody, replayVisible)
@@ -45,9 +45,8 @@ return function(mod, encounters, drawBody)
       drawers[assert(gfx["OBJ_EVENT_GFX_"..name])] = bodyDrawer(dex,drawBody,
         dex==151 and encounters.hasMewDexEntries)
     end
-    -- The mimic shares its graphics with real pickups. Deoxys has a variable
-    -- graphics ID until the island's reveal script selects its form.
-    local scoped = {FR_POWER_PLANT=101, FR_BIRTH_ISLAND_EXTERIOR=386}
+    -- The mimic shares its graphics with real pickups.
+    local scoped = {FR_POWER_PLANT=101}
     for map,dex in pairs(scoped) do
       local byId = drawers[map] or {}
       drawers[map] = byId

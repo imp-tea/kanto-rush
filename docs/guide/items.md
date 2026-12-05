@@ -45,7 +45,6 @@ Give the item to the individual you want to benefit. A *use* below is one activa
 | White Herb, Mental Herb | White Herb clears the holder’s stat drops and guards against more for 10 seconds. Mental Herb clears confusion and infatuation and guards against both for 10 seconds. Each is consumed. |
 | Smoke Ball | In an escapable wild battle, the active holder can flee with a 0.25-second flee hold, including through Mean Look. The normal hold takes one second. |
 | Light Ball, Thick Club | Pikachu gains 50% Special Attack with Light Ball. Cubone and Marowak gain 50% Attack with Thick Club. Match the move’s damage category to that stat. |
-| DeepSeaTooth, DeepSeaScale | Clamperl gains 50% Special Attack or 50% Special Defense respectively. Each also selects a different evolution on level-up. |
 | Metal Powder, Soul Dew | Untransformed Ditto gets double Defense from Metal Powder. Soul Dew’s species bonus applies to Latias and Latios. |
 
 [Held-item rules](../../runtime/mod/held_items.lua) · [Solo evolution requirements](quests.md#evolving-without-a-trade)
@@ -89,6 +88,6 @@ A matching held item adds 10% inside the damage calculation. Rounding can hide t
 | Soothe Bell, Everstone | Soothe Bell increases positive friendship gains. Everstone lets you retain the current form when an evolution would trigger. |
 | Cleanse Tag | A lead holder reduces ordinary random encounters to about two-thirds of their usual frequency. Safari wildlife follows its own spawning rules. |
 | Dragon Scale, Up-Grade, King’s Rock, Metal Coat | Hold the appropriate item at a qualifying level-up to evolve without trading. |
-| MysticTicket, AuroraTicket | Earn these ferry passes in the postgame to visit Navel Rock and Birth Island on the same save. |
+| MysticTicket | Earn this ferry pass in the postgame to visit Navel Rock. |
 
 [Experience](../../runtime/mod/experience.lua) · [Party sharing](../../runtime/mod/party_share.lua) · [Tickets and evolutions](quests.md)

@@ -120,6 +120,56 @@ E.habitats={
   FR_VICTORY_ROAD_1F   ={land={habitat(107,40,44,2)}}, -- Hitmonchan
   FR_VICTORY_ROAD_2F   ={land={habitat(106,40,44,2)}}, -- Hitmonlee
 }
+-- The additions share the native pool's 100 percentage points.
+local function add(map, method, entries)
+  E.habitats[map] = E.habitats[map] or {}
+  local slots = E.habitats[map][method] or {}
+  E.habitats[map][method] = slots
+  for _, entry in ipairs(entries) do slots[#slots+1] = entry end
+end
+add("FR_ROUTE_1", "land", {habitat(161,2,4,15)}) -- Sentret
+add("FR_ROUTE_2", "land", {habitat(163,3,5,10), habitat(167,3,5,8)}) -- Hoothoot, Spinarak
+add("FR_VIRIDIAN_FOREST", "land", {habitat(172,3,5,5), habitat(165,3,6,10)}) -- Pichu, Ledyba
+add("FR_ROUTE_3", "land", {habitat(174,3,6,5), habitat(231,5,8,7)}) -- Igglybuff, Phanpy
+add("FR_MT_MOON_1F", "land", {habitat(173,7,9,5)}) -- Cleffa
+add("FR_MT_MOON_B1F", "land", {habitat(206,7,10,6)}) -- Dunsparce
+add("FR_ROUTE_4", "land", {habitat(187,7,12,10)}) -- Hoppip
+add("FR_ROUTE_24", "land", {habitat(191,8,12,10)}) -- Sunkern
+add("FR_ROUTE_25", "land", {habitat(152,9,13,5), habitat(204,9,13,6), habitat(193,10,14,7)}) -- Chikorita, Pineco, Yanma
+add("FR_ROUTE_5", "land", {habitat(175,10,13,5)}) -- Togepi
+add("FR_ROUTE_6", "land", {habitat(179,11,15,10), habitat(194,10,14,8)}) -- Mareep, Wooper
+add("FR_ROUTE_6", "water", {habitat(183,20,25,12)}) -- Marill
+add("FR_VERMILION_CITY", "rod0", {habitat(223,5,5,12)}) -- Remoraid
+add("FR_ROUTE_9", "land", {habitat(185,13,16,6), habitat(177,12,16,8)}) -- Sudowoodo, Natu
+add("FR_ROCK_TUNNEL_B1F", "land", {habitat(207,14,17,8)}) -- Gligar
+add("FR_ROCK_TUNNEL_1F", "land", {habitat(202,13,17,5)}) -- Wobbuffet
+add("FR_ROUTE_7", "land", {habitat(190,17,21,8)}) -- Aipom
+add("FR_ROUTE_8", "land", {habitat(209,16,20,8), habitat(198,16,20,8)}) -- Snubbull, Murkrow
+add("FR_ROUTE_11", "land", {habitat(214,13,16,6)}) -- Heracross
+add("FR_ROUTE_16", "land", {habitat(228,19,23,8)}) -- Houndour
+add("FR_ROUTE_13", "land", {habitat(241,23,27,8)}) -- Miltank
+add("FR_SAFARI_ZONE_EAST", "land", {habitat(203,24,28,8)}) -- Girafarig
+add("FR_SAFARI_ZONE_NORTH", "land", {habitat(234,24,29,8)}) -- Stantler
+add("FR_SAFARI_ZONE_WEST", "water", {habitat(158,20,25,6)}) -- Totodile
+add("FR_ROUTE_12", "rod2", {habitat(211,20,30,10)}) -- Qwilfish
+add("FR_POWER_PLANT", "land", {habitat(239,22,27,6)}) -- Elekid
+add("FR_ROUTE_19", "water", {habitat(222,15,25,10)}) -- Corsola
+add("FR_ROUTE_20", "rod2", {habitat(170,20,30,10)}) -- Chinchou
+add("FR_ROUTE_20", "water", {habitat(226,20,30,8)}) -- Mantine
+add("FR_SEAFOAM_ISLANDS_B1F", "land", {habitat(238,22,27,6)}) -- Smoochum
+add("FR_SEAFOAM_ISLANDS_1F", "land", {habitat(220,22,28,10)}) -- Swinub
+add("FR_SEAFOAM_ISLANDS_B2F", "land", {habitat(215,25,30,8)}) -- Sneasel
+add("FR_POKEMON_MANSION_B1F", "land", {habitat(240,26,29,6)}) -- Magby
+add("FR_POKEMON_MANSION_2F", "land", {habitat(200,27,33,8)}) -- Misdreavus
+add("FR_MT_EMBER_EXTERIOR", "land", {habitat(155,30,34,6)}) -- Cyndaquil
+add("FR_MT_EMBER_SUMMIT_PATH_1F", "land", {habitat(218,29,35,10)}) -- Slugma
+add("FR_THREE_ISLAND_BERRY_FOREST", "land", {habitat(216,30,35,8)}) -- Teddiursa
+add("FR_VICTORY_ROAD_1F", "land", {habitat(236,32,38,6)}) -- Tyrogue
+add("FR_ROUTE_23", "land", {habitat(227,36,42,7)}) -- Skarmory
+add("FR_VICTORY_ROAD_2F", "land", {habitat(246,35,40,5)}) -- Larvitar
+add("FR_SEVEN_ISLAND_SEVAULT_CANYON", "rockSmash", {habitat(213,25,35,12)}) -- Shuckle
+add("FR_SEVEN_ISLAND_SEVAULT_CANYON_ENTRANCE", "land", {habitat(235,20,30,8)}) -- Smeargle
+
 -- Include authored habitat additions in the early chapter reference tables.
 for map,methods in pairs(E.habitats) do
   if E.wild[map] then
@@ -129,22 +179,28 @@ for map,methods in pairs(E.habitats) do
   end
 end
 
-local function addKantoHabitats(pool)
+local function addKantoHabitats(pool, plan)
   local methods=E.habitats[pool.map]
-  local entries=methods and methods[pool.method=="grass" and "land" or pool.method]
+  local entries=methods and methods[pool.method=="grass" and "land" or pool.method=="rocks" and "rockSmash" or pool.method]
   if not entries then return end
   local slots,weights,present={},{},{}
-  local total,donor=0,1
+  local total=0
   for i,row in ipairs(pool.slots) do
     slots[i],weights[i]=row,pool.weights[i] or 1
     total=total+weights[i]
     present[row.species or row[1]]=true
-    if weights[i]>weights[donor] then donor=i end
   end
   if total~=100 then return end
   for _,entry in ipairs(entries) do
-    if not present[entry.species] and weights[donor]>entry.weight then
-      weights[donor]=weights[donor]-entry.weight
+    -- Older saves can reference this Safari slot by index.
+    local omit = entry.species==71 and plan and plan.omitWildVictreebel
+    if not omit and not present[entry.species] then
+      for point=1,entry.weight do
+        local donor=1
+        for i=2,#pool.slots do if weights[i]>weights[donor] then donor=i end end
+        assert(weights[donor]>1, "Insufficient native encounter weight on "..pool.map)
+        weights[donor]=weights[donor]-1
+      end
       slots[#slots+1],weights[#weights+1]=entry,entry.weight
       present[entry.species]=true
     end
@@ -181,10 +237,10 @@ for room=1,14 do
   sevii["FR_FIVE_ISLAND_LOST_CAVE_ROOM"..room]={land=room<=10 and outerCave or innerCave}
 end
 
-function E.addHabitats(pool)
-  addKantoHabitats(pool)
+function E.addHabitats(pool, plan)
+  addKantoHabitats(pool, plan)
   local methods=sevii[pool.map]
-  local pair=methods and methods[pool.method=="grass" and "land" or pool.method]
+  local pair=methods and methods[pool.method=="grass" and "land" or pool.method=="rocks" and "rockSmash" or pool.method]
   if not pair then return end
   for _,row in ipairs(pool.slots) do
     if (row.species or row[1])==pair.guest then return end
@@ -231,7 +287,7 @@ local stationary={
   FR_ROUTE_12={[143]={5}}, FR_ROUTE_16={[143]={10}},
   FR_POKEMON_MANSION_B1F={[151]={}}, -- local ID assigned when Mew appears
   FR_NAVEL_ROCK_BASE={[249]={1}}, FR_NAVEL_ROCK_SUMMIT={[250]={1}},
-  FR_BIRTH_ISLAND_EXTERIOR={[386]={2}},
+  FR_THREE_ISLAND_BERRY_FOREST={[251]={}},
 }
 E.stationary=stationary
 function E.wildObject(map,dex,objects,x,y)
@@ -266,8 +322,7 @@ function E.pairOwners(map,tid,objects,sight)
   end
   if #owners==2 then table.sort(owners);return owners end
 end
-function E.wildAllowed(map,dex)
-  local rescue=E.rescueSpecies and E.rescueSpecies[tostring(dex)]
-  return type(map)=="string" and dex and (dex>=1 and dex<=151 or rescue and not rescue.starterOnly)
+function E.wildAllowed(map,dex,session)
+  return type(map)=="string" and dex and dex>=1 and dex<=251
 end
 return E

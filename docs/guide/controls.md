@@ -8,20 +8,21 @@ In Oak’s lab, walk toward the exit after choosing your starter. When the rival
 
 Choose **New Game**, adjust the options, then choose **Start Game** to start another trainer. When you finish Oak’s introduction, the game creates a separate profile and saves in the bedroom. If you quit during the introduction, you can start again from **New Game**.
 
-Choose **Continue**, highlight a profile, and select **Load**. Each row shows the save number, trainer name, badge count and play time. The field save menu, F1 and F2 all use the loaded profile. An existing story save appears in this list after updating. **Mystery Gift** also asks which trainer should receive the gift.
+Choose **Continue**, highlight a profile, and select **Load**. Each row shows the save number, trainer name, badge count and play time. The field save menu, F1 and F2 all use the loaded profile. An existing story save appears in this list after updating. **Mystery Gift** also asks which trainer should receive the gift. Older profiles with Hoenn Pokémon or a previous wild shuffle show a conversion preview. Confirm to play on a separate copy. Converted Pokémon retain their level, nickname and held item and receive moves for their new species. The updated habitat layout uses the original seed.
 
 To erase a playthrough, choose **Continue**, select the profile, then choose **Delete**. Check the trainer and save number on the confirmation screen. **Cancel** is selected first. Choosing **Delete** again permanently removes that profile and its backup. A profile marked **Unavailable** can also be deleted here.
 
 ## New Game options
 
-Both settings start at **No** for each new trainer. Highlight a setting and press left or right to change it. Choose **Start Game** when you’re ready.
+All settings start at **No** for each new trainer. Highlight a setting and press left or right to change it. Choose **Start Game** when you’re ready.
 
-- **Skip Intro** takes you straight to the boy or girl choice, your name and your rival’s name. You’ll see your trainer shrink into the overworld sprite and start in your bedroom.
-- **Randomize Starter Pokémon** changes the three Poké Balls in Oak’s lab. **No** gives you Bulbasaur, Charmander and Squirtle. **Yes (3-stage)** draws three different base species that can evolve at least twice in FireRed. Pichu qualifies through Pikachu and Raichu. **Yes (all)** draws from every base species, including Eevee, whose evolutions are all one step away, and Ditto, which never evolves.
+- **Skip Intro?** takes you straight to the boy or girl choice, your name and your rival’s name. You’ll see your trainer shrink into the overworld sprite and start in your bedroom.
+- **Randomize Starters?** changes the three Poké Balls in Oak’s lab. **No** gives you Bulbasaur, Charmander and Squirtle. **Yes (3-stage)** draws three different base species that can evolve at least twice in FireRed. Pichu qualifies through Pikachu and Raichu. **Yes (all)** draws from non-fossil base species in Kanto and Johto, including Eevee, whose evolutions are all one step away, and Ditto, which never evolves.
+- **Shuffle wild encounters?** shuffles the Kanto and Johto populations. Both settings track all 251 Pokédex entries from the start. The Pokédex Area page and the Cerulean scientist follow your trainer’s shuffle. [How the shuffle works](encounters.md#wild-encounter-shuffle)
 
 Inspect each ball to see its Pokémon before choosing. The three choices are saved with your trainer. Your rival takes one of the other two and keeps that Pokémon in later battles.
 
-A randomized starter begins at level 5 with its usual field moves. If it needs an attack, it gets its earliest damaging level-up field move immediately. For example, Ralts gets Confusion and Magikarp gets Tackle. Abra gets Confusion and Smeargle gets Quick Attack because neither has a damaging level-up field move. Ditto keeps Transform and can copy the opponent’s equipped moves. The same rule applies to your rival’s starter.
+A randomized starter begins at level 5 with its usual field moves. If it needs an attack, it gets its earliest damaging level-up field move immediately. For example, Magikarp gets Tackle. Abra gets Confusion and Smeargle gets Quick Attack because neither has a damaging level-up field move. Ditto keeps Transform and can copy the opponent’s equipped moves. The same rule applies to your rival’s starter.
 
 If the opening matchup stalls, hold **Back** on the controller or **R** on the keyboard to concede the practice battle and continue the story.
 

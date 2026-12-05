@@ -823,28 +823,6 @@
       "assistance": {},
       "deferred": []
     },
-    "MOVE_PSYCHO_BOOST": {
-      "cost": 28,
-      "description": "Launch a powerful psychic burst at the cost of two Special Attack stages.",
-      "behavior": {
-        "kind": "projectile"
-      },
-      "tuning": {
-        "range": 112,
-        "damage": 29,
-        "cooldown": 4,
-        "recovery": 0.3,
-        "radius": 4,
-        "preview_only": null,
-        "speed": 142,
-        "revision": "special_overload"
-      },
-      "presentation": {
-        "projectile": 224
-      },
-      "assistance": {},
-      "deferred": []
-    },
     "MOVE_PSYWAVE": {
       "cost": 17,
       "description": "Send a wavering psychic pulse with variable level-based damage.",

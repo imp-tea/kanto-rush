@@ -137,7 +137,7 @@ return function(lib, module, passives, ids, nativeMove)
   end
   function R.new(dex)
     local f={level=25,item=0,skill="trainer"}
-    R.changeSpecies(f,dex or love.math.random(386))
+    R.changeSpecies(f,dex or love.math.random(251))
     return f
   end
   function R.individual(f,slot)

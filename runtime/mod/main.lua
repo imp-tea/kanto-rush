@@ -43,6 +43,33 @@ local nativeMove = module("native_move.lua")
 local Loadout = module("loadout.lua")(library,nativeMove)
 local EncounterPolicy = module("encounters.lua")
 EncounterPolicy.rescueSpecies = library.rescueScales
+EncounterPolicy.eachWildPool = module("wild_pools.lua")
+local WildShuffle = module("wild_shuffle.lua")
+function EncounterPolicy.resolvePool(pool, session)
+  local plan = session and session.modData and session.modData.kantoWildShuffle
+  EncounterPolicy.addHabitats(pool, plan)
+  WildShuffle.apply(pool, plan)
+end
+mod.events:on("save.created", function(event)
+  event.save.dex.nationalUnlocked = true
+  if event.shuffleWild then
+    local seed = love.math.random(1, 1000000000)
+    local plan = WildShuffle.roll(event.game, EncounterPolicy, seed)
+    event.save.modData.kantoWildShuffle = plan
+  end
+end)
+local storyGame
+mod.events:on("game.ready", function(event) storyGame=event.game end)
+mod.events:on("save.loading", function(event)
+  local save=event.raw
+  save.dex=save.dex or {}
+  save.dex.nationalUnlocked=true
+  local md=save.modData
+  if md and md.kantoPendingShuffleSeed then
+    md.kantoWildShuffle=WildShuffle.roll(storyGame,EncounterPolicy,md.kantoPendingShuffleSeed)
+    md.kantoPendingShuffleSeed=nil
+  end
+end)
 EncounterPolicy.frequency=module("wild_frequency.lua")(mod,EncounterPolicy)
 local Leaders = module("leaders.lua")
 Leaders.movesets=module("gym_movesets.lua")
@@ -95,7 +122,7 @@ mod.hooks:wrap("battle.obedience_required",function() return false end)
 module("second_fossil.lua")(mod)
 module("roaming_beasts.lua")(mod)
 module("mystic_ticket.lua")(mod)
-module("aurora_ticket.lua")(mod)
+module("celebi.lua")(mod)
 -- Keep the native trade route; these four Kanto evolutions can also happen
 -- through ordinary level-up (including Rare Candy). The engine checks Everstone.
 do
@@ -241,6 +268,7 @@ local view = module("view.lua")(mod,library,kernel,ground,Items,Cinematic,Impact
 module("old_man.lua")(mod,library,kernel,SoundBank,CombatAudio,Misty.Capture,Misty.Highlight)
 module("sleeping_snorlax.lua")(mod,view.fieldBody)
 module("pokedex_fieldwork.lua")(mod,EncounterPolicy,module("pokedex_habitats.lua"))
+module("oak_fieldwork.lua")(mod)
 module("encounter_sprites.lua")(mod,EncounterPolicy,view.fieldBody)
 local active
 do
@@ -961,7 +989,7 @@ local function openEncounter(nextHook,game,enc)
     end
     npc=objectId and Objects.find(objectId)
     if not npc or npc.hidden or npc.visible==false then return decline("missing trainer object") end
-  elseif not enc.dojo and not ghost and (not EncounterPolicy.wildAllowed(game.session.map,Pokemon.national(enc.foe.species))) then return decline("wild body") end
+  elseif not enc.dojo and not ghost and (not EncounterPolicy.wildAllowed(game.session.map,Pokemon.national(enc.foe.species),game.session)) then return decline("wild body") end
   local team,teamSlots={},{}
   for partyIndex,mon in ipairs(enc.party) do
     if not Pokemon.isEgg(mon) and (mon.hp or 0)>0 then

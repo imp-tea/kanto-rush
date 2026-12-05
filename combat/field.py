@@ -454,8 +454,6 @@ def build_field(target, library, inputs):
             reach = 1 + REACH_STRENGTH * (scale - 1)
             fitter.sizes[dex] = reach
             extra_scales[dex] = dict(size=scale, reach=reach)
-            if dex not in POSTGAME:
-                extra_scales[dex]["starterOnly"] = True
             idle_width[dex] = max(w for w, h in size["visible_wh_by_facing"])
             idle_height[dex] = max(h for w, h in size["visible_wh_by_facing"])
         else:
