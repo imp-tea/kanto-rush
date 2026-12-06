@@ -227,7 +227,8 @@ return function(game)
     taps("dpdown",2);ui("a");ui("rightshoulder");ui("a") -- last of six passives
     ui("dpdown");ui("dpright") -- Boss AI
     taps("dpdown",8);ui("a");ui("rightshoulder");ui("a");ui("b") -- last move in slot 8
-    ui("dpdown");ui("a");ui("b") -- third enemy
+    ui("dpdown");ui("a") -- third enemy
+    taps("dpdown",3);taps("dpleft",2);ui("b") -- Trainer -> Wild -> Passive
     taps("dpup",4) -- Arena
     for i=1,4 do
       ui("dpright")
@@ -253,13 +254,30 @@ return function(game)
     end
     assert(equipped==2 and s.opponents[2].level==25 and game:saveGame()==false)
     print("PASS species-restricted player TM and passive, dual-type boss passive and two legal moves in eight slots")
+    local target=s.world.actors[4]
+    assert(target.labSkill=="passive" and target.hp>0 and not target.withdrawn)
+    local beforeStep=s.world.beforeActorStep
+    local passiveSteps,activeInputs=0,0
+    s.world.beforeActorStep=function(actor,input,dt)
+      if actor==target then
+        assert(not next(input),"Passive enemy received a combat input")
+        passiveSteps=passiveSteps+1
+      elseif actor==boss and next(input) then
+        activeInputs=activeInputs+1
+      end
+      beforeStep(actor,input,dt)
+    end
     ui("leftshoulder");frames(30)
+    waitFor("mixed enemy AI",function() return passiveSteps>=120 and activeInputs>0 end,function() frames(1) end,300)
+    s.world.beforeActorStep=beforeStep
+    print("PASS passive enemy received no inputs alongside an active boss")
     ui("start");local paused=s.world.time;frames(6);assert(s.world.time==paused);ui("start")
     ui("dpdown");paused=s.world.time;frames(5);assert(s.world.time==paused)
     ui("back");assert(game.kantoCombatLab.editing)
     ui("a");local retry=Stack.top().mod
     assert(retry.world~=s.world and retry.world.actors[1].hp==retry.world.actors[1].maxHP)
     assert(retry.lab.fighters[1].x==startX and retry.lab.fighters[1].y==startY)
+    assert(retry.world.actors[4].labSkill=="passive")
     local sim=assert(love.filesystem.load("mods/kanto_field/kernel.lua"))().sim
     local function verifyFinalFaint(battle,actor)
       -- Stretch the cry past the visual hold even on a muted verification machine.

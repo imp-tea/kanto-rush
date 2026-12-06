@@ -129,7 +129,11 @@ return function(S,ground,AI,policy,library)
  function G.inputs(s,player)
   local inputs={[1]=player}
   for i=2,#s.world.actors do
-   inputs[i]=AI.input(s,s.world.actors[i],s.brains and s.brains[i]or s.brain)
+   local actor=s.world.actors[i]
+   -- An absent input also skips terrain-avoidance steering for practice targets.
+   if actor.labSkill~='passive' then
+    inputs[i]=AI.input(s,actor,s.brains and s.brains[i]or s.brain)
+   end
   end
   return inputs
  end

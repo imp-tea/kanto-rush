@@ -12,7 +12,7 @@ For both the player and every enemy, **Passive** offers three abilities for a si
 
 **Add enemy** creates a random level-25 opponent with Trainer AI. Its starting passive comes from the same type pool. Its starting moves mix contact, ranged, support and control moves from its own level-up learnset. A species with few implemented level-up moves can start with empty slots.
 
-Each enemy has its own level and difficulty. Wild and Trainer have four move slots. Boss has eight. Choose **Remove enemy** on an enemy’s settings page to make room for another or to practice alone. Up to three opponents can fight at once.
+Each enemy has its own **AI** setting. Choose **Passive** for a practice target that takes no actions. It can still take hits, be pushed and faint, and its equipped passive ability still works. Passive, Wild and Trainer have four move slots. Boss has eight. Choose **Remove enemy** on an enemy’s settings page to make room for another or to practice alone. Up to three opponents can fight at once.
 
 ## Set the starting positions
 

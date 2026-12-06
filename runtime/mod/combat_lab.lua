@@ -4,8 +4,8 @@ local Map=require("src.core.game3.map")
 local Schema=require("src.core.game3.save_schema_firered")
 local g=love.graphics
 local editorId="kanto_combat_lab"
-local skills={"wild","trainer","gym"}
-local skillName={wild="Wild",trainer="Trainer",gym="Boss"}
+local skills={"passive","wild","trainer","gym"}
+local skillName={passive="Passive",wild="Wild",trainer="Trainer",gym="Boss"}
 local function clamp(v,lo,hi) return math.max(lo,math.min(hi,v)) end
 local function text(value,x,y) Font.draw(value,x,y,{small=true,colors=Font.COLOR.WHITE}) end
 local function panel(x,y,w,h)
@@ -150,8 +150,12 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
         add("Held item   "..roster.itemName(f.item),function() choose("Held item",roster.gear,f.item) end)
       else
         add("AI   "..skillName[f.skill],function(delta)
-          local i=f.skill=="wild" and 1 or f.skill=="trainer" and 2 or 3
-          f.skill=skills[(i-1+(delta or 1))%3+1]
+          for i,skill in ipairs(skills) do
+            if f.skill==skill then
+              f.skill=skills[(i-1+(delta or 1))%#skills+1]
+              break
+            end
+          end
           if f.skill=="gym" then roster.fill(f,8)
           else for j=5,8 do f.moves[j]=nil end end
         end)
