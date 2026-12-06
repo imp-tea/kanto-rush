@@ -1181,7 +1181,7 @@ index b99855d..ae73f7d 100644
    if state.phase == Boot.PHASE.INTRO and state.introMovie then
      state.introMovie:draw()
 diff --git a/src/ui/game3/new_game_scene.lua b/src/ui/game3/new_game_scene.lua
-index a1e639f..6a6ef16 100644
+index a1e639f..ce96dd4 100644
 --- a/src/ui/game3/new_game_scene.lua
 +++ b/src/ui/game3/new_game_scene.lua
 @@ -258,4 +258,5 @@ function Scene.new(assets, opts)
@@ -1240,6 +1240,26 @@ index a1e639f..6a6ef16 100644
 +    t.data.timer = self.skipIntro and 18 or 0
      self:createPikachuOrPlatform(t, "platform")
      t.data.nameNotConfirmed = true
+@@ -1424,11 +1446,9 @@
+ ------------------------------------------------------------------------
+
+-local function Task_OakSpeech_DestroyPlatformSprites(self, t)
++local function Task_OakSpeech_FadeExitBackground(self, t)
+   -- pokefirered/src/oak_speech.c:1685
+   if self:fadeActive() then return end
+   if t.data.bgFadeStarted then
+     destroyTask(t)
+-    local first = Oam.get(0)
+-    if first then destroySprite(first) end
+   else
+     t.data.bgFadeStarted = true
+@@ -1459,5 +1479,5 @@
+ function Scene.Task_OakSpeech_SetUpExitAnimation(self, t)
+   self.shrinkTimer = 0
+-  local t2 = self:createTask(Task_OakSpeech_DestroyPlatformSprites, 1)
++  local t2 = self:createTask(Task_OakSpeech_FadeExitBackground, 1)
+   t2.data.bgFadeStarted = false
+   self.pal:beginFade(Pal.OBJ + 0x0FCF, 4, 0, 16, Pal.BLACK)
 diff --git a/src/ui/game3/pokedex.lua b/src/ui/game3/pokedex.lua
 index 5da3242..515a712 100644
 --- a/src/ui/game3/pokedex.lua
