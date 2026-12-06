@@ -36,7 +36,7 @@ index c5bad24..1dee337 100644
    if launchURI then love.handlers.intent_uri(launchURI) end
    if deferredLaunchRequest and not launcherBusy() then
 diff --git a/src/core/Game3.lua b/src/core/Game3.lua
-index 4cb9dc7..8c85b17 100644
+index 4cb9dc7..bbfe019 100644
 --- a/src/core/Game3.lua
 +++ b/src/core/Game3.lua
 @@ -377,4 +377,9 @@ end
@@ -80,7 +80,7 @@ index 4cb9dc7..8c85b17 100644
 +    if story then session.modData.kantoStarters = require("kanto_starters").roll(action.starterMode) end
      if ModRuntime.wants("save.created") then
 -      ModRuntime.emit("save.created", { save = session })
-+      ModRuntime.emit("save.created", { save = session, game = self, shuffleWild = story and action.shuffleWild })
++      ModRuntime.emit("save.created", { save = session, game = self, shuffleWild = story and action.shuffleWild, randomTrainers = story and action.randomTrainers })
      end
      self:_enterField(session, "new_game", { fieldCallback = action.fieldCallback })
 +    if story and not self:saveGame() then
@@ -630,10 +630,23 @@ index f5b6388..3d8abb1 100644
      return false, STARTER_SPECIES[idx] or STARTER_SPECIES[0]
    end,
 diff --git a/src/core/game3/scripting/trainers.lua b/src/core/game3/scripting/trainers.lua
-index cab2c30..f9d2ab5 100644
+index cab2c30..fef1953 100644
 --- a/src/core/game3/scripting/trainers.lua
 +++ b/src/core/game3/scripting/trainers.lua
-@@ -212,4 +212,15 @@ function Trainers.foeFromId(trainerId)
+@@ -15,4 +15,12 @@ function Trainers.fieldPair(session, trainerId, baseTrainerId)
+ end
+
++function Trainers.battleParty(session, rows, trainerId, towerKey)
++  if session and session.modData and session.modData.kantoTrainerTeams then
++    return require("src.mods.Runtime").call("trainer.battle_party", function() return rows end,
++      session, rows, trainerId, towerKey)
++  end
++  return rows
++end
++
+ Trainers._pack = nil
+
+@@ -212,4 +220,16 @@ function Trainers.foeFromId(trainerId)
    end
 
 +  if t.class == TRAINER_CLASS_RIVAL_EARLY or t.class == TRAINER_CLASS_RIVAL_LATE
@@ -647,8 +660,21 @@ index cab2c30..f9d2ab5 100644
 +      ace.moves = nil
 +    end
 +  end
++  foeParty = Trainers.battleParty(require("src.core.game3.runtime").getSession(), foeParty, trainerId)
    local lead = foeParty[1]
    return {
+diff --git a/src/core/game3/trainer_tower.lua b/src/core/game3/trainer_tower.lua
+index a523d7c..05bb16b 100644
+--- a/src/core/game3/trainer_tower.lua
++++ b/src/core/game3/trainer_tower.lua
+@@ -726,5 +726,6 @@ function Tower.buildEnemyParty(session, floor, trainerIdx)
+   end
+   if #mons == 0 then return nil end
+-  return mons
++  local key = 1 + 256 * Tower.getChallengeId(session) + 16 * floorIdx + trainerIdx
++  return require("src.core.game3.scripting.trainers").battleParty(session, mons, 0, key)
+ end
+
 diff --git a/src/import/CacheContract.lua b/src/import/CacheContract.lua
 index fb423ff..ef97932 100644
 --- a/src/import/CacheContract.lua
@@ -880,7 +906,7 @@ index 4cc91c9..bc0af70 100644
  }
 
 diff --git a/src/ui/game3/boot.lua b/src/ui/game3/boot.lua
-index b99855d..caa52c6 100644
+index b99855d..ae73f7d 100644
 --- a/src/ui/game3/boot.lua
 +++ b/src/ui/game3/boot.lua
 @@ -20,4 +20,6 @@ local ListMenu = require("src.ui.game3.list_menu")
@@ -1060,21 +1086,22 @@ index b99855d..caa52c6 100644
 -      if state.menuIndex == 4 then state.menuScroll = MENU_SCROLL_TILES end
      end
      return nil
-@@ -488,4 +552,6 @@ function Boot.update(state, input, dt)
+@@ -488,4 +552,7 @@ function Boot.update(state, input, dt)
        or (section == "oak" and Boot.PHASE.OAK) or Boot.PHASE.CONTROLS
      if result then
 +      result.starterMode = state.starterMode
 +      result.shuffleWild = state.setupMenu and state.setupMenu.shuffleWild
++      result.randomTrainers = state.setupMenu and state.setupMenu.randomTrainers
        state.newGame:destroy()
        state.newGame = nil
-@@ -504,6 +570,4 @@ local MENU_FILL = { 1, 1, 1, 1 } -- pokefirered/graphics/main_menu/textbox.pal:1
+@@ -504,6 +571,4 @@ local MENU_FILL = { 1, 1, 1, 1 } -- pokefirered/graphics/main_menu/textbox.pal:1
  local ACCENT_MALE = { 4 / 31, 16 / 31, 31 / 31, 1 }
  local ACCENT_FEMALE = { 31 / 31, 3 / 31, 21 / 31, 1 }
 -local WIN0V_CONTINUE = { { 0x02, 0x5E }, { 0x62, 0x7E }, { 0x82, 0x9E }, { 0xA2, 0xBE } }
 -local WIN0V_NOCONTINUE = { { 0x02, 0x1E }, { 0x22, 0x3E } }
 
  local function darkenOutside(W, H, x0, y0, x1, y1)
-@@ -527,15 +591,13 @@ local function drawMainMenu(state, W, H)
+@@ -527,15 +592,13 @@ local function drawMainMenu(state, W, H)
    local x, y = 24, 8
 
 -  if state.hasContinue then
@@ -1099,7 +1126,7 @@ index b99855d..caa52c6 100644
 +    Window.userFrame(Window.template(3, y / 8, 24, 10), frameType)
      Window.printPx(RomText.plain("gText_Continue"), x + 2, y + 2, { colors = head })
      Window.printPx(RomText.plain("gText_Player"), x + 2, y + 18, { colors = stat }) -- pokefirered/src/main_menu.c:623
-@@ -549,23 +611,17 @@ local function drawMainMenu(state, W, H)
+@@ -549,23 +612,17 @@ local function drawMainMenu(state, W, H)
      Window.printPx(RomText.plain("gText_Badges"), x + 2, y + 66, { colors = stat }) -- pokefirered/src/main_menu.c:672
      Window.printPx(tostring(info.badges or 0), x + 62, y + 66, { colors = stat })
 -    Window.printPx(RomText.plain("gText_NewGame"), 24 + 2, 104 + 2 - dy, { colors = head })
@@ -1135,7 +1162,7 @@ index b99855d..caa52c6 100644
 +    ListMenu.drawArrow("down", W / 2, H - 8, math.floor((state.blink or 0) * 60))
    end
 
-@@ -610,4 +666,17 @@ function Boot.draw(state)
+@@ -610,4 +667,17 @@ function Boot.draw(state)
    love.graphics.clear(0, 0, 0, 1)
 
 +  if state.phase == "new_game_options" then

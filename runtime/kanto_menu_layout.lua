@@ -20,7 +20,7 @@ end
 
 function Layout.box(y, height, selected)
   Window.stdFrame(Window.template(2, y / 8, 26, height))
-  if selected then Window.cursorPx(17, y + 1, {colors = Font.COLOR.BLUE}) end
+  if selected then Window.cursorPx(17, y + (height == 1 and -3 or 1), {colors = Font.COLOR.BLUE}) end
 end
 
 return Layout

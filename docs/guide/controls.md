@@ -19,6 +19,7 @@ All settings start at **No** for each new trainer. Highlight a setting and press
 - **Skip Intro?** takes you straight to the boy or girl choice, your name and your rival’s name. You’ll see your trainer shrink into the overworld sprite and start in your bedroom.
 - **Randomize Starters?** changes the three Poké Balls in Oak’s lab. **No** gives you Bulbasaur, Charmander and Squirtle. **Yes (3-stage)** draws three different base species that can evolve at least twice in FireRed. Pichu qualifies through Pikachu and Raichu. **Yes (all)** draws from non-fossil base species in Kanto and Johto, including Eevee, whose evolutions are all one step away, and Ditto, which never evolves.
 - **Shuffle wild encounters?** shuffles the Kanto and Johto populations. Both settings track all 251 Pokédex entries from the start. The Pokédex Area page and the Cerulean scientist follow your trainer’s shuffle. [How the shuffle works](encounters.md#wild-encounter-shuffle)
+- **Randomize trainer teams?** changes the Pokémon that other trainers send into battle. Each Gym and Elite Four member gets a different specialty. Your rival keeps the starter he picked and raises his own returning partners. [Trainer team rules](bosses.md#randomized-trainer-teams)
 
 Inspect each ball to see its Pokémon before choosing. The three choices are saved with your trainer. Your rival takes one of the other two and keeps that Pokémon in later battles.
 

@@ -359,7 +359,7 @@ def verify(profile, executable, *, encounters=False):
             )
         if encounters:
             checks = [(ROOT / "tests" / f"{name}.lua", f"{name}-verified.txt")
-                      for name in ("wild_shuffle", "habitat_reports")]
+                      for name in ("wild_shuffle", "habitat_reports", "trainer_teams")]
         else:
             checks = [(RUNTIME / "verify.lua", marker) for marker in
                       ("story-verified.txt", "profiles-verified.txt", "starters-verified.txt")]
@@ -409,7 +409,7 @@ def main():
     )
     check.add_argument(
         "--encounters", action="store_true",
-        help="Check 256 shuffles, habitat reports, Pokédex maps and postgame fieldwork",
+        help="Check wild shuffles, habitat reports, Pokédex maps, postgame fieldwork and trainer teams",
     )
     args = parser.parse_args()
     if not re.fullmatch(r"kanto-rush(?:-[a-z0-9-]+)?", args.identity):

@@ -8,6 +8,14 @@ Read each row as one fighter’s complete field loadout. **Returning moves** als
 
 With [randomized starters](controls.md#new-game-options), the rival uses his lab pick in the starter slot. It evolves when the starter in the table would evolve and uses moves for its own species. For Pokémon with branching evolutions, the rival follows the first branch in FireRed’s evolution table.
 
+## Randomized trainer teams
+
+Turn on **Randomize trainer teams?** in New Game to roll opponents for that save. The roster tables below show the default teams. A randomized team keeps the same party size, levels and held items as its Kanto Rush counterpart, including extra Gym and League members. Trainers draw from ordinary Kanto and Johto species within 50 base stat total points of each original Pokémon. Their field moves come from the replacement species. Bosses with larger move sets can use extra moves that species can learn.
+
+The eight Gyms and four Elite Four members each get a different type. Every member of a specialist’s party has that type, including dual-type Pokémon. Gym trainers share their Leader’s specialty, and Gym guides give you the local type. Giovanni keeps his type in his Team Rocket battles. The Elite Four keep theirs for rematches.
+
+Your rival keeps the starter he took from Oak even if you also randomized starters. His other returning partners keep their identities and evolve when the originals would. The game compares whole evolution lines and uses the closest available line if none stays within 50 points at every stage. The Champion keeps his mixed team. Trainer Tower opponents also keep their teams across visits, with levels still scaled to your party.
+
 - **Gyms** — [Brock](#brock) · [Misty](#misty) · [Lt. Surge](#lt-surge) · [Erika](#erika) · [Koga](#koga) · [Sabrina](#sabrina) · [Blaine](#blaine) · [Giovanni at Viridian Gym](#giovanni-at-viridian-gym)
 - **Rival and League** — [Cerulean rival](#cerulean-rival) · [Route 22 rival before the League](#route-22-rival-before-the-league) · [Lorelei](#lorelei) · [Bruno](#bruno) · [Agatha](#agatha) · [Lance](#lance) · [Champion](#champion)
 - **Sevii bosses** — [Three Island biker boss](#three-island-biker-boss) · [Rocket Warehouse first Admin](#rocket-warehouse-first-admin) · [Rocket Warehouse second Admin](#rocket-warehouse-second-admin) · [Rocket Warehouse scientist Gideon](#rocket-warehouse-scientist-gideon)

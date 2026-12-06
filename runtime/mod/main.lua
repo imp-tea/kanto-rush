@@ -75,6 +75,16 @@ local Leaders = module("leaders.lua")
 Leaders.movesets=module("gym_movesets.lua")
 Leaders.lateParties=module("late_boss_parties.lua")
 Leaders.validate(library)
+local TrainerTeams=module("trainer_teams.lua")(Leaders,WildShuffle.statTotal)
+mod.events:on("save.created",function(event)
+  if event.randomTrainers then
+    event.save.modData.kantoTrainerTeams=TrainerTeams.roll(event.game,event.save.modData.kantoStarters,love.math.random(1,1000000000))
+  end
+end)
+mod.hooks:wrap("trainer.battle_party",function(nextHook,session,rows,id,towerKey)
+  local native = nextHook(session,rows,id,towerKey)
+  return TrainerTeams.party(session.modData.kantoTrainerTeams,native,id,towerKey)
+end)
 local Conditions = module("conditions.lua")
 local SoundBank = module("combat_sound_bank.lua")
 local SoundProfiles = module("combat_audio_profiles.lua")
@@ -369,12 +379,21 @@ local function resetCooldowns(actor)
 end
 
 local unownKey=module("unown_key.lua")
+local function enemyMoves(s,mon)
+  if s.dojoRosterMoves and s.dojoRosterMoves[mon] then return s.dojoRosterMoves[mon] end
+  if not mon.kantoTrainerKit and not mon.kantoOriginalStarter then
+    local moves=Leaders.moves(library,s.trainerId,Pokemon.national(mon.species),mon.fieldTrainerSlot or s.enemySlot)
+    if moves then return moves end
+  end
+  return Loadout.enemy(mon,s.trainerId,s.trainerTower)
+end
+
 local function bind(s,actor,mon)
   Misty.Celadon.leave(actor)
   local dex=Pokemon.national(mon.species)
   Sim.setSpecies(s.world,actor,dex)
   actor.unownForm=dex==201 and unownKey(mon.personality) or nil
-  actor.moves=s.dojoRosterMoves and s.dojoRosterMoves[mon] or actor.id~=1 and (not mon.kantoOriginalStarter and Leaders.moves(library,s.trainerId,dex,mon.fieldTrainerSlot or s.enemySlot) or Loadout.enemy(mon,s.trainerId,s.trainerTower))
+  actor.moves=actor.id~=1 and enemyMoves(s,mon) or s.dojoRosterMoves and s.dojoRosterMoves[mon]
     or Loadout.equipped(s.game.session,mon)
   actor.stamina=100
   Misty.Log.event("combat.bind",{actor=actor.id,species=dex,level=mon.level})
@@ -930,9 +949,7 @@ function Misty.attachMoves(s)
     end,
     inspect=function(mon)
       local battler=require('src.core.game3.battle.state').makeBattler(mon,'enemy')
-      local moves=s.dojoRosterMoves and s.dojoRosterMoves[mon]
-        or not mon.kantoOriginalStarter and Leaders.moves(library,s.trainerId,Pokemon.national(mon.species),mon.fieldTrainerSlot)
-        or Loadout.enemy(mon,s.trainerId,s.trainerTower)
+      local moves=enemyMoves(s,mon)
       return {hp=mon.hp,maxHP=mon.maxHp,type1=battler.type1,type2=battler.type2,moves=moves}
     end,
   })
@@ -1001,7 +1018,9 @@ local function openEncounter(nextHook,game,enc)
   end
   if #team==0 then return decline("empty party") end
   local rows
-  if tid then rows=Leaders.party(tid,enc.foe.party)
+  if tid then
+    rows=enc.foe.party
+    if rows and rows[1] and not rows[1].kantoTrainerKit then rows=Leaders.party(tid,rows) end
   elseif enc.lab then rows=enc.lab.enemies
   elseif ghost=='hidden' then
     -- A fixed body supplies a footprint. The unidentified roll never enters
@@ -1035,6 +1054,7 @@ local function openEncounter(nextHook,game,enc)
     -- Follow the individual through Baton Pass reordering and Rocket reinforcements.
     if tid then
       foe.fieldTrainerSlot=slot
+      foe.kantoTrainerKit=row.kantoTrainerKit
       foe.kantoOriginalStarter=row.kantoOriginalStarter
     end
     -- The engine builds a fresh battle record from a roster row. Preserve an

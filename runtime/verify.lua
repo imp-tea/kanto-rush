@@ -93,13 +93,15 @@ return function(game)
     chooseTitle("NEW GAME")
     waitFor("New Game options",function() return game.boot.phase=="new_game_options" end,function() frames(2) end,100)
     local menu=game.boot.setupMenu
-    assert(menu.cursor==1 and not menu.skipIntro and menu.mode==1 and not menu.shuffleWild)
+    assert(menu.cursor==1 and not menu.skipIntro and menu.mode==1 and not menu.shuffleWild and not menu.randomTrainers)
   end
   local function startTrainer(mode)
     newGameOptions()
     if mode then ui("dpright") end
     ui("dpdown")
     if mode then ui(mode=="all" and "dpleft" or "dpright") end
+    ui("dpdown")
+    if mode then ui("dpright") end
     ui("dpdown")
     if mode then ui("dpright") end
     ui("dpdown");ui("a")
@@ -119,6 +121,7 @@ return function(game)
     local save=assert(game.session)
     assert(shrink and save.map=="FR_PLAYERS_HOUSE_2F")
     assert((save.modData.kantoWildShuffle~=nil)==(mode~=nil))
+    assert((save.modData.kantoTrainerTeams~=nil)==(mode~=nil))
     assert(require("src.core.game3.dex").nationalEnabled(save))
     if mode then
       assert(save.modData.kantoWildShuffle.roster==251 and not save.modData.kantoWildShuffle.guests)

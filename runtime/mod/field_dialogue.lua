@@ -1,4 +1,5 @@
 local Space = require("src.core.game3.scripting.space")
+local Types = require("src.core.game3.battle.types")
 local Text = require("src.core.game3.scripting.text_ir")
 
 -- Replace individual messages in place so the original gifts, flags, movement
@@ -53,6 +54,53 @@ local lines = {
   ["08177d39"] = "Toss bait beside a Pokémon and it may stop to eat. Be careful where you aim! A direct hit scares it off.",
 }
 
+-- Addresses from the gym guides' advice and the League introduction scripts.
+-- Keeping the original IR also restores the normal dialogue on profile switch.
+local specialties = {
+  [414] = {
+    ["0819135c"]="BROCK trains %s-type Pokémon. Put the Pokémon you want to send out first at the head of your party!",
+    ["08190cd4"]="I'm BROCK, PEWTER's GYM LEADER. My %s-type Pokémon have the grit to stand their ground. Show me your best!",
+  },
+  [415] = {
+    ["081925ac"]="MISTY takes the offensive with %s-type Pokémon. Pick a lead that can stand up to them!",
+    ["081921ef"]="Hi, you're a new face! What is your approach when you train Pokémon? My policy is an all-out offensive with %s types!",
+  },
+  [416] = {
+    ["081950b4"]="LT. SURGE drills his %s-type team like a platoon. To reach him, look for the switches in the trash cans!",
+    ["08194ba4"]="Hey, kid! The first thing my %s-type squad learned was to fight as a unit. Let's see what your troops can do!",
+  },
+  [417] = {
+    ["08196bad"]="ERIKA is a master of flower arranging. Her %s-type Pokémon get just as much care as her garden.",
+    ["08197114"]="Oh, dear... I must have dozed off. Welcome. My name is ERIKA. Would you care to meet the %s-type Pokémon I train here?",
+  },
+  [418] = {
+    ["08198a5e"]="KOGA trains %s-type Pokémon behind invisible walls. Look for the gaps to reach him!",
+    ["0819832e"]="Fwahahaha! So, you found your way through my walls. Now face a ninja master and his %s-type Pokémon!",
+  },
+  [420] = {["0819bcf6"]="SABRINA foresaw your arrival. Did you foresee a whole team of %s-type Pokémon?"},
+  [419] = {
+    ["08199b81"]="BLAINE loves a good quiz. Here's a free answer for you. He trains %s-type Pokémon!",
+    ["08199543"]="Hah! I am BLAINE, the red-hot LEADER of CINNABAR GYM! Here's your final test. Can you beat my %s-type team?",
+  },
+  [350] = {["0818fa81"]="Even I don't know the VIRIDIAN LEADER's identity. But the TRAINERS in here all favor %s types. That's one mystery solved!"},
+  [410] = {
+    ["08177fa4"]="Welcome to the Pokémon LEAGUE. I am LORELEI of the ELITE FOUR. How will you fare against my %s-type Pokémon?",
+    ["08178089"]="Welcome back to the Pokémon LEAGUE! My %s-type team and I have been waiting for a rematch.",
+  },
+  [411] = {
+    ["0817820f"]="I am BRUNO of the ELITE FOUR! My %s-type Pokémon and I have trained together for this day. Hoo hah!",
+    ["0817830c"]="Hoo hah! We've kept up our training, {PLAYER}! Let my %s-type team see how strong you've become!",
+  },
+  [412] = {
+    ["0817844d"]="I am AGATHA of the ELITE FOUR. OAK's taken an interest in you, has he? Let's see how you handle my %s types, child!",
+    ["0817858d"]="Back for more, child? My %s-type Pokémon still have a trick or two you haven't seen!",
+  },
+  [413] = {
+    ["08178764"]="I've heard about you, {PLAYER}! I'm LANCE. I lead the ELITE FOUR. Can you overcome the power of my %s-type Pokémon?",
+    ["081788bd"]="So, you've returned, {PLAYER}! My %s-type Pokémon have grown stronger since we last met. Shall we begin?",
+  },
+}
+
 local function retire(bundle, script, message, verb)
   bundle.text[message] = Text.fromAscii("I used to have an important job, making Pokémon "..verb.." moves... Thanks to AI, I got laid off!")
   bundle.scripts[script] = {
@@ -78,4 +126,19 @@ return function(mod)
     retire(bundle, "g3:0816d895", "g3:081993b9", "forget")
     retire(bundle, "g3:08171619", "g3:081a2b88", "remember")
   end)
+  local originals = {}
+  local function setSpecialties(event)
+    local plan = event.save.modData and event.save.modData.kantoTrainerTeams
+    local bundle = Space.ensureBundle(nil)
+    for id, messages in pairs(specialties) do
+      for address, template in pairs(messages) do
+        local key = "g3:"..address
+        originals[key] = originals[key] or assert(bundle.text[key])
+        bundle.text[key] = plan and Text.fromAscii(template:format(Types.name(plan.themes[tostring(id)]))) or originals[key]
+      end
+    end
+  end
+  -- The team plan must exist before hints are selected for a new game.
+  mod.events:on("save.created", setSpecialties, -1)
+  mod.events:on("save.loaded", setSpecialties)
 end

@@ -178,7 +178,7 @@ return function(lib,nativeMove)
       if not used[candidate.key] then out[#out+1]=candidate.key end
     end
     local starter=mon.kantoOriginalStarter
-    if starter==1 or starter==4 or starter==7 then
+    if mon.kantoTrainerKit or starter==1 or starter==4 or starter==7 then
       local key=starterAttack(mon,out)
       if key then equipStarterAttack(out,key) end
     end
@@ -188,6 +188,30 @@ return function(lib,nativeMove)
       for _,row in ipairs(lib.fieldMoves[tostring(dex)] or {}) do
         if (lib.moves[row.key].adaptation.damage or 0)>0 then return {row.key} end
       end
+    end
+    if mon.kantoTrainerKit then
+      -- Bosses retain their authored move budget. Draw extra field techniques
+      -- from this species' supported learnset, including compatible machines.
+      local pool=lib.fieldMoves[tostring(dex)]
+      for _,key in ipairs(out) do used[key]=true end
+      local extra={}
+      for _,row in ipairs(pool) do
+        if not used[row.key] and not lib.moves[row.key].borrowedFrom and not lib.moves[row.key].rescueTechnique then
+          extra[#extra+1]=row.key
+        end
+      end
+      local rng=love.math.newRandomGenerator(dex*65536+(trainerId or 0)*8+(mon.fieldTrainerSlot or 1))
+      while #out<mon.kantoTrainerKit and #extra>0 and mon.kantoTrainerKit>4 do
+        out[#out+1]=table.remove(extra,rng:random(#extra))
+      end
+      -- A cocoon, for example, may only have an inherited attacking move.
+      if dex~=132 then
+        for _,key in ipairs(out) do if starterDamage(key) then return out end end
+        for _,row in ipairs(pool) do
+          if starterDamage(row.key) then equipStarterAttack(out,row.key);break end
+        end
+      end
+      return out
     end
     -- Brock's authored signature is part of his native trainer party.
     if trainerId==414 and Pokemon.national(mon.species)==95 then

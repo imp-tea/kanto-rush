@@ -24,7 +24,7 @@ Setup installs Pillow in the checkout’s `.venv`. If LÖVE 11.5 is missing on m
 
 Choose **Combat Lab** from the title menu for free practice with configurable fighters and four arenas. [Combat Lab controls and setup](docs/guide/combat-lab.md)
 
-To play the story, choose **New Game**, set **Skip Intro?**, **Randomize Starters?** and **Shuffle wild encounters?** as desired, then choose **Start Game**. All three default to **No**. Finishing Oak’s introduction creates a new save profile in the bedroom. Choose **Continue** to load or delete a trainer. [Story save profiles](docs/guide/controls.md#story-save-profiles)
+To play the story, choose **New Game**, set **Skip Intro?**, **Randomize Starters?**, **Shuffle wild encounters?** and **Randomize trainer teams?** as desired, then choose **Start Game**. All four default to **No**. Finishing Oak’s introduction creates a new save profile in the bedroom. Choose **Continue** to load or delete a trainer. [Story save profiles](docs/guide/controls.md#story-save-profiles)
 
 Choose a starter in Oak’s lab. The first rival battle in the lab uses field combat. Keyboard **1–4** or controller **LB / RB / LT / RT** use the four equipped moves. **Space / A** dodges. Walking into grass on Route 1 can trigger wild encounters.
 
@@ -36,7 +36,7 @@ For manual setup, install Git, Python 3.10+, Pillow from `requirements.txt` and 
 
 ### Runtime verification and modifications
 
-Run `play.py verify` with the same Python interpreter. It creates a disposable profile with no save, selects New Game, answers Oak, walks from the bedroom to Pallet Town, follows Oak to the lab and chooses Charmander. It plays the rival battle with controller inputs, checks that exploration resumes, then restarts the game to verify save selection, quick saves, deletion, the shortened intro, randomized starters and saved wild encounter shuffles. Player saves stay in their original profile. The [verification driver](runtime/verify.lua) contains the route and controls. To check the 251-species roster, 256 wild shuffles, habitat report purchases, Pokédex Area maps and Oak’s postgame review against an installation, run `python play.py --identity kanto-rush-dev verify --encounters`.
+Run `play.py verify` with the same Python interpreter. It creates a disposable profile with no save, selects New Game, answers Oak, walks from the bedroom to Pallet Town, follows Oak to the lab and chooses Charmander. It plays the rival battle with controller inputs, checks that exploration resumes, then restarts the game to verify save selection, quick saves, deletion, the shortened intro, randomized starters and saved wild encounter shuffles. Player saves stay in their original profile. The [verification driver](runtime/verify.lua) contains the route and controls. To check the 251-species roster, 256 wild shuffles, habitat report purchases, Pokédex Area maps, Oak’s postgame review and randomized trainer teams against an installation, run `python play.py --identity kanto-rush-dev verify --encounters`.
 
 The [story engine patches](runtime/engine/) apply to upstream commit `d85a61768fd554c9fe7faa05a8fadab3ab783a63`. Setup checks the field engine tree and then the Ability Capsule tree (`500f520d65a63e502fbe41f0b94bf61ab773428a`) before applying the direct story startup changes. The three Ability Capsule edits accept the icon override in the item schema, retain it during item lookup and draw the selected icon in the bag. The upstream license is preserved with the patches. The command-line launcher and in-game title credit the original project.
 
