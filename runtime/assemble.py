@@ -13,6 +13,7 @@ from arena_sizes import measure_idle, size_catalog
 from audio_profiles import generate
 from compare import read_table
 from lab_assets import build_lab_assets
+from installer.receipt import KERNEL_MODULES
 
 
 def flight_shadow(mod):
@@ -34,6 +35,16 @@ def flight_shadow(mod):
                 frame.info["transparency"] = 0
                 sheet.paste(frame.convert("RGBA"), (direction * 32, wing * 32))
     sheet.save(mod / "assets/pidgey-shadow-flight.png")
+
+
+def build_kernel(mod):
+    modules = {"data.species_scales": (mod / "field-species-scales.lua").read_text(encoding="utf-8")}
+    for name in KERNEL_MODULES:
+        modules[name] = (HERE / "kernel" / (name + ".lua")).read_text(encoding="utf-8")
+    lines = ["local modules = {}", "local function require(id) return assert(modules[id], id) end"]
+    for name, source in modules.items():
+        lines.extend([f'modules["{name}"] = (function()', source, "end)()"])
+    (mod / "kernel.lua").write_text("\n".join(lines) + "\nreturn modules\n", encoding="utf-8")
 
 
 def assemble(profile, mod, rescue_rom):
@@ -60,13 +71,8 @@ def assemble(profile, mod, rescue_rom):
         )
         + "}\n"
     )
-    modules = {"data.species_scales": scale_lua}
-    for name in ("combat_shapes", "behaviors", "sim", "poses", "combat_feedback"):
-        modules[name] = (HERE / "kernel" / (name + ".lua")).read_text(encoding="utf-8")
-    lines = ["local modules = {}", "local function require(id) return assert(modules[id], id) end"]
-    for name, source in modules.items():
-        lines.extend([f'modules["{name}"] = (function()', source, "end)()"])
-    (mod / "kernel.lua").write_text("\n".join(lines) + "\nreturn modules\n", encoding="utf-8")
+    (mod / "field-species-scales.lua").write_text(scale_lua, encoding="utf-8")
+    build_kernel(mod)
     generate(
         json.loads((profile / "kanto-audio-input.json").read_text(encoding="utf-8")),
         recipes,

@@ -1,7 +1,6 @@
 """Build and play the Kanto Rush story demo using two local GBA files."""
 
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -15,6 +14,11 @@ from pathlib import Path
 
 from combat.rom import FIRERED_SHA1, RESCUE_SHA1
 from installer.love import love_executable
+from installer.receipt import (
+    COMPONENTS, ENGINE, KERNEL, MENU_FILES, MOD, RECEIPT, checked_receipt, digest_file,
+    direct_sources, file_record, input_stamps, inventory, write_receipt,
+)
+from installer.transaction import publish, recover
 
 ROOT = Path(__file__).resolve().parent
 RUNTIME = ROOT / "runtime"
@@ -25,18 +29,6 @@ TREES = {
     "ability-capsule": "500f520d65a63e502fbe41f0b94bf61ab773428a",
 }
 CREDIT = "Based on the Pokemon Gen 1 Recompilation Project by BOIS CLUB GAMES, LLC (https://github.com/bryanthaboi/gen1recomp)"
-RECEIPT = "kanto-rush-install.json"
-
-
-COMPONENTS = ("firered", "asset_packs/pmd_red", "mods/kanto_field", "kanto-engine")
-
-
-def digest_file(path, algorithm="sha256"):
-    digest = hashlib.new(algorithm)
-    with path.open("rb") as source:
-        for block in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def rom_paths(firered=None, rescue_team=None):
@@ -76,63 +68,6 @@ def rom_paths(firered=None, rescue_team=None):
             )
         raise ValueError("\n".join(message))
     return found[FIRERED_SHA1].resolve(), found[RESCUE_SHA1].resolve()
-
-
-def source_stamp():
-    paths = [ROOT / "play.py", ROOT / "requirements.txt", ROOT / "installer/love.py"]
-    for folder in (ROOT / "combat", RUNTIME):
-        paths.extend(
-            p
-            for p in folder.rglob("*")
-            if p.is_file()
-            and p.suffix.lower() in {".py", ".lua", ".json", ".patch", ".md"}
-        )
-    stamp = hashlib.sha256()
-    for path in sorted(paths):
-        stamp.update(
-            path.relative_to(ROOT).as_posix().encode()
-            + b"\0"
-            + bytes.fromhex(digest_file(path))
-        )
-    return stamp.hexdigest()
-
-
-def installed_files(profile):
-    return {
-        p.relative_to(profile).as_posix(): digest_file(p)
-        for part in COMPONENTS
-        for p in sorted((profile / part).rglob("*"))
-        if p.is_file()
-    }
-
-
-def current_install(profile, stamp):
-    try:
-        receipt = json.loads((profile / RECEIPT).read_text(encoding="utf-8"))
-        if receipt.get("verified_source") != stamp:
-            return False
-        files = receipt["files"]
-        required = {
-            "firered/rom-cache.complete",
-            "mods/kanto_field/library.lua",
-            "kanto-engine/main.lua",
-            "asset_packs/pmd_red/sprites/pack.lua",
-        }
-        if not isinstance(files, dict) or not required.issubset(files):
-            return False
-        for name, expected in files.items():
-            path = Path(name)
-            if (
-                path.is_absolute()
-                or ".." in path.parts
-                or not any(name.startswith(c + "/") for c in COMPONENTS)
-            ):
-                return False
-            if digest_file(profile / path) != expected:
-                return False
-        return True
-    except (OSError, ValueError, KeyError, AttributeError):
-        return False
 
 
 def profile_root():
@@ -201,7 +136,7 @@ def engine_checkout(source, work, engine):
         "--prefix=" + engine.resolve().as_posix() + "/",
         input=("\0".join(files) + "\0").encode(),
     )
-    for name in ("kanto_setup.lua", "kanto_credit.lua", "kanto_profiles.lua", "kanto_menu_layout.lua", "kanto_new_game.lua", "kanto_starters.lua", "kanto_roster.lua"):
+    for name in ("kanto_setup.lua", *MENU_FILES):
         shutil.copyfile(RUNTIME / name, engine / name)
 
 
@@ -243,45 +178,89 @@ def locked(profile):
         yield
 
 
-def publish(stage, profile):
-    names = (*COMPONENTS, RECEIPT)
-    if not (profile / RECEIPT).is_file() and any(
-        (profile / name).exists() for name in names
-    ):
-        raise ValueError(
-            f"Existing game files in unmanaged profile {profile}. Choose another --identity."
-        )
-    backup = stage / "previous"
-    moved, installed = [], []
-    try:
-        for name in names:
-            dest, old = profile / name, backup / name
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            if dest.exists():
-                old.parent.mkdir(parents=True, exist_ok=True)
-                dest.rename(old)
-                moved.append(name)
-            (stage / name).rename(dest)
-            installed.append(name)
-    except BaseException:
-        for name in reversed(installed):
-            (profile / name).rename(stage / name)
-        for name in reversed(moved):
-            (backup / name).rename(profile / name)
-        raise
+def gameplay_update(profile, executable, receipt, sources, gameplay, changed):
+    # This staging directory is also LÖVE's disposable save identity. The
+    # engine may write caches while running, so copies must be independent.
+    with tempfile.TemporaryDirectory(prefix="kanto-rush-verify-", dir=profile.parent) as folder:
+        stage = Path(folder)
+        engine = profile / ENGINE
+        parts = COMPONENTS[:-1]
+        if any(name.startswith(ENGINE + "/") for name in changed):
+            engine = stage / ENGINE
+            parts = COMPONENTS
+        for name in parts:
+            dest = stage / name
+            if sys.platform == "darwin":
+                # Apple's cp clones files on APFS and copies them on other volumes.
+                # Both paths isolate writes made by the staged game.
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                subprocess.run(["/bin/cp", "-cR", profile / name, dest], check=True)
+            else:
+                shutil.copytree(profile / name, dest)
+
+        for name in changed:
+            path = stage / name
+            if name not in gameplay:
+                path.unlink()
+            elif name == KERNEL:
+                from assemble import build_kernel
+                build_kernel(stage / MOD)
+            else:
+                shutil.copyfile(sources[name], path)
+                if digest_file(path) != gameplay[name]:
+                    raise ValueError("A gameplay source changed during Setup. Rerun Setup to install it.")
+                if name.endswith(".json"):
+                    json.loads(path.read_text(encoding="utf-8"))
+
+        story_files = {ENGINE + "/" + name for name in ("kanto_profiles.lua", "kanto_roster.lua", "kanto_starters.lua")}
+        if story_files.intersection(changed) or MOD + "/starter_balls.lua" in changed:
+            print("Checking the story and save flows in a disposable profile…", flush=True)
+            run_checks(engine, stage, executable, story_checks())
+        else:
+            scripts = [name.removeprefix(ENGINE + "/") for name in changed if name in gameplay and name.endswith(".lua")]
+            (stage / "setup-scripts.txt").write_text("\n".join(scripts), encoding="utf-8")
+            run_checks(engine, stage, executable, [(ROOT / "tests/setup_smoke.lua", "setup-smoke-ok")])
+
+        for name in changed:
+            if name in gameplay:
+                receipt["files"][name] = file_record(stage / name)
+            else:
+                del receipt["files"][name]
+        check_inputs(build=receipt["build"], gameplay=gameplay)
+        receipt["gameplay"] = gameplay
+        write_receipt(stage, receipt)
+        publish(stage, profile, (*changed, RECEIPT))
+
+
+def check_inputs(build, gameplay):
+    if input_stamps(ROOT, direct_sources(RUNTIME)) != (build, gameplay):
+        raise ValueError("Build inputs changed while Setup was running. Rerun Setup to install them.")
 
 
 def setup(args, profile, executable):
-    sys.path[:0] = [str(RUNTIME), str(ROOT / "combat")]
-    from assemble import assemble
-
     fr, pmd = rom_paths(args.firered, args.rescue_team)
-    stamp = source_stamp()
-    if not args.force and current_install(profile, stamp):
-        print(
-            f"Already verified. Installed files match this checkout. Ready to play in {profile}"
-        )
-        return
+    sources = direct_sources(RUNTIME)
+    build, gameplay = input_stamps(ROOT, sources)
+    sys.path[:0] = [str(RUNTIME), str(ROOT / "combat")]
+    if not args.force:
+        receipt, refreshed = checked_receipt(profile, build)
+        if receipt:
+            previous = receipt["gameplay"]
+            changed = sorted(name for name in gameplay.keys() | previous.keys()
+                             if gameplay.get(name) != previous.get(name))
+            if not changed:
+                if refreshed:
+                    write_receipt(profile, receipt)
+                print(f"Already verified. Installed files match this checkout. Ready to play in {profile}")
+                return
+            # A new source file overlapping an existing installed file needs a
+            # full assembly to resolve ownership and generator precedence.
+            if all(name in previous or not (profile / name).exists() for name in changed):
+                print(f"Checking {len(changed)} changed gameplay file(s) against the installed assets…", flush=True)
+                gameplay_update(profile, executable, receipt, sources, gameplay, changed)
+                print(f"Gameplay update verified. Ready to play in {profile}")
+                return
+    from assemble import assemble
     source = str(Path(args.engine_source).resolve()) if args.engine_source else UPSTREAM
     identity = "kanto-rush-import-" + uuid.uuid4().hex
     stage = profile.parent / identity
@@ -330,22 +309,28 @@ def setup(args, profile, executable):
                 flush=True,
             )
             verify(stage, executable)
-            (stage / RECEIPT).write_text(
-                json.dumps(
-                    {
-                        "base": BASE,
-                        "engine_tree": TREES["ability-capsule"],
-                        "verified_source": stamp,
-                        "files": installed_files(stage),
-                    }
-                )
-                + "\n",
-                encoding="utf-8",
-            )
+            check_inputs(build, gameplay)
+            write_receipt(stage, {
+                "format": 2, "base": BASE, "engine_tree": TREES["ability-capsule"],
+                "build": build, "gameplay": gameplay, "files": inventory(stage),
+            })
         publish(stage, profile)
     finally:
         shutil.rmtree(stage)
     print(f"Ready to play. Installed in {profile}")
+
+
+def story_checks():
+    return [(RUNTIME / "verify.lua", marker) for marker in
+            ("story-verified.txt", "profiles-verified.txt", "starters-verified.txt")]
+
+
+def run_checks(engine, scratch, executable, checks):
+    for driver, marker in checks:
+        run_love(executable, engine, scratch.name, "story", timeout=300,
+                 POKEPORT_DRIVER=str(driver), POKEPORT_BACKGROUND="1")
+        if not (scratch / marker).is_file():
+            raise ValueError(f"Verification ended before writing {marker}.")
 
 
 def verify(profile, executable, *, encounters=False):
@@ -361,20 +346,8 @@ def verify(profile, executable, *, encounters=False):
             checks = [(ROOT / "tests" / f"{name}.lua", f"{name}-verified.txt")
                       for name in ("wild_shuffle", "habitat_reports", "trainer_teams")]
         else:
-            checks = [(RUNTIME / "verify.lua", marker) for marker in
-                      ("story-verified.txt", "profiles-verified.txt", "starters-verified.txt")]
-        for driver, marker in checks:
-            run_love(
-                executable,
-                profile / "kanto-engine",
-                identity,
-                "story",
-                timeout=300,
-                POKEPORT_DRIVER=str(driver),
-                POKEPORT_BACKGROUND="1",
-            )
-            if not (scratch / marker).is_file():
-                raise ValueError(f"Verification ended before writing {marker}.")
+            checks = story_checks()
+        run_checks(profile / ENGINE, scratch, executable, checks)
     finally:
         shutil.rmtree(scratch)
 
@@ -421,6 +394,7 @@ def main():
     try:
         executable = love_executable(args.love)
         with locked(profile):
+            recover(profile)
             if args.action == "setup":
                 setup(args, profile, executable)
             elif not (profile / RECEIPT).is_file():
