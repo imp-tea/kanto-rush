@@ -66,7 +66,7 @@ local fieldDamage={
   COUNTER="Twice HP lost, capped at 30% of foe's max HP", SEISMIC_TOSS="User's level", MIRROR_COAT="Reflected hit, capped at 30% of foe's max HP",
 }
 
-return function(lib,loadout,usingKeys,summaries,nativeMove)
+return function(lib,loadout,usingKeys,summaries,nativeMove,pushDistance)
   return function(session,mon,access)
     if not mon.personality then return end
     local moves,options=loadout.equipped(session,mon)
@@ -139,7 +139,10 @@ return function(lib,loadout,usingKeys,summaries,nativeMove)
       if t.revision=="mega_kick" then stat("Kick reach",number(t.range*.75).." to "..number(t.range*2).." px")
       elseif t.range and t.range>0 and t.kind~="self" then stat("Base reach",number(t.range).." px") end
       if t.speed and t.speed>0 and t.kind=="projectile" then stat("Shot speed",number(t.speed).." px/s") end
-      if t.knockback and t.knockback>0 then stat(t.pull and "Pull" or "Push",number(t.knockback).." px") end
+      if t.knockback and t.knockback>0 then
+        local distance=t.pull and t.knockback or pushDistance(t.knockback,t.fixed_knockback)
+        stat(t.pull and "Pull" or "Push",number(distance).." px")
+      end
       if t.channel and t.damage_fraction then stat("Damage per pulse",number(t.damage_fraction*100).."% of move damage") end
       if t.hit_count and t.hit_count>1 then stat("Hits",t.hit_count) end
       if t.startup_armor then stat("Startup","Armored") end

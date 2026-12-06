@@ -237,7 +237,7 @@ return function(game)
     local profiles = require("kanto_profiles")
     local state = {}
     profiles.refresh(state)
-    profiles.open(state,"continue")
+    profiles.open(state)
     local function press(key)
       return profiles.update(state,{wasPressed=function(_,button) return button==key end})
     end

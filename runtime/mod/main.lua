@@ -1392,7 +1392,7 @@ mod.hooks:wrap("ui.move_description",function(nextHook,id,name)
   end
   return category:gsub("^%l",string.upper)..". "..brief
 end)
-local movePageFor=module("summary_moves.lua")(library,Loadout,function() return menuKeyboard end,moveSummaries,nativeMove)
+local movePageFor=module("summary_moves.lua")(library,Loadout,function() return menuKeyboard end,moveSummaries,nativeMove,kernel.behaviors.pushDistance)
 mod.hooks:wrap("ui.summary.moves",function(nextHook,session,mon,access)
   return movePageFor(session,mon,access) or nextHook(session,mon,access)
 end)

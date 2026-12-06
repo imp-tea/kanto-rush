@@ -55,8 +55,18 @@ end
 
 return function(s, options)
   local player = s.world.actors[1]
+  if player.hp <= 0 or s.transfer or s.cut or s.captureTransition or s.rewardUI or s.evolving or s.world.winner then return options end
   local status = player.statuses.confuse
-  if status and player.hp > 0 and not (s.transfer or s.cut or s.captureTransition or s.rewardUI or s.evolving or s.world.winner) then
+  if not status then
+    for _, actor in ipairs(s.world.actors) do
+      local cast = actor.attack
+      if actor.hp > 0 and not actor.withdrawn and cast and s.world.library.moves[cast.key].tuning.revision == 's_psychic' then
+        status = {elapsed = cast.age, remaining = math.huge}
+        break
+      end
+    end
+  end
+  if status then
     options.fieldEffect, options.fieldEffectState = distort, status
   end
   return options

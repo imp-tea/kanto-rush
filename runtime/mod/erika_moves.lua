@@ -101,7 +101,7 @@ return function(K)
           w.nextAttack=w.nextAttack+1
           local r=w.library.moves[c.key]
           if counter.physical then
-            c.vitalThrowDistance=distance+26;c.mistyNativePower=70
+            c.vitalThrowDistance=distance+B.pushDistance(26);c.mistyNativePower=70
             S.hit(w,a,b,r,b.x+b.hurtX,b.y+b.hurtY,c)
           elseif counter.saved>0 then
             c.reflectedHP=counter.saved*2

@@ -570,6 +570,18 @@ return function(sim,ground,moveCost,behaviors,dodgeCost,tactical)
   input.mx,input.my=b.mx,b.my
   return input
  end
+ local function influenceKnockback(w,a,b,slide)
+  local reach=math.max(16,slide.distance*(slide.remaining/slide.duration)^2)
+  for _,side in ipairs({b.side,-b.side})do
+   local mx,my=-slide.launchDY*side,slide.launchDX*side
+   local dx,dy=sim.knockbackDirection(slide.launchDX,slide.launchDY,mx,my)
+   if clearPath(w,a,dx*reach,dy*reach) then
+    b.side=side;b.reason='Steer knockback toward open space'
+    return {mx=mx,my=my}
+   end
+  end
+  return {}
+ end
  function AI.input(s,actor,brain)
   local w,b=s.world,brain or s.brain;local a,target=actor or w.actors[2],w.actors[1];local now=w.time
   a.tacticalControlled=false
@@ -585,21 +597,18 @@ return function(sim,ground,moveCost,behaviors,dodgeCost,tactical)
   local supported,missing
   if requested then tactical.refresh(w,a,b);supported,missing=tactical.supported(w,a)end
   b.tacticalFallback=requested and not supported and ('Classic fallback: '..(#missing>0 and table.concat(missing,', ') or 'No moves')) or nil
-  if supported then
-   a.tacticalControlled=true
-   local settings=tactical.configure(s,a,b)
-   observe(b,target,now,w,a,b.reaction*settings.reaction+delay,s)
-   b.adaptation=math.min(1,b.pressure/3)
-   return tactical.input(s,a,b,b.observed)
-  end
+  a.tacticalControlled=supported or false
+  local settings=supported and tactical.configure(s,a,b)
+  observe(b,target,now,w,a,b.reaction*(settings and settings.reaction or 1)+delay,s)
+  b.adaptation=math.min(1,b.pressure/3)
+  if a.knockback and a.knockback.launchDX then return influenceKnockback(w,a,b,a.knockback) end
+  if supported then return tactical.input(s,a,b,b.observed) end
   a.aiChannelHeld=nil
   a.aiChargeHeld=nil;a.aiChargePlan=nil;a.aiContactHeld=nil;a.aiContactGoal=nil;a.aiAreaHeld=nil;a.aiAreaGoal=nil
-  observe(b,target,now,w,a,b.reaction+delay,s)
   local turnX,turnY=sim.teleportAim(w,a)
   if turnX then
    a.aiAim={x=turnX,y=turnY};return {aimx=turnX,aimy=turnY}
   end
-  b.adaptation=math.min(1,b.pressure/3)
   b.reserve=b.profile.reserve+math.floor(6*b.adaptation+.5);a.aiReserve=b.reserve
   local o=b.observed
   if not o or not o.visible then a.aiAim=nil;return {}end

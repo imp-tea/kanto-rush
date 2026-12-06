@@ -262,7 +262,7 @@ return function(K,Channel,Terrain)
    elseif rev=='s_gas'or rev=='s_smog'then
     for _,f in ipairs(w.sGroundFields)do if f.owner==a and f.kind==(rev=='s_gas'and'gas'or'smog')and f.duration-f.age>1 then return true,nil end end
     return true,d<65 and not(o.statuses and(o.statuses.poison or o.statuses.toxic))and 1.2 or nil,'Place a cloud on the approach'
-   elseif rev=='s_psychic'then return true,1.3,'Pull the foe and soften special defense'
+   elseif rev=='s_psychic'then return true,d<=t.range+(o.hurtRadius or 0) and 1.3 or nil,'Weaken nearby foes with a psychic pulse'
    elseif rev=='s_magnitude'then return true,1.15,'Charge a visible ground tremor'
    elseif rev=='s_quake'then return true,d<=100+(o.hurtRadius or 0)and 1.1 or nil,'Shake nearby ground'
    elseif rev=='s_petals'then return true,not a.statuses.confuse and 1.2 or nil,'Commit three steering petal strikes'

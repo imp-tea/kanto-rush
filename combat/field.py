@@ -288,13 +288,14 @@ def build_field(target, library, inputs):
         "STRENGTH": {
             "startup_armor": True,
             "range": 32,
-            "knockback": 35,
+            "knockback": 50,
+            "fixed_knockback": True,
             "knockback_seconds": 0.18,
             "wall_stun": 0.25,
             "cooldown": 2,
         },
         "WHIRLWIND": dict(
-            contact_half_angle=60, knockback=70, knockback_seconds=0.32, end_stun=0.5, spin_target=True
+            contact_half_angle=60, knockback=100, fixed_knockback=True, knockback_seconds=0.32, end_stun=0.5, spin_target=True
         ),
         "GUST": dict(
             radius=14,
@@ -347,7 +348,8 @@ def build_field(target, library, inputs):
             stream_turn=None,
             status_chance=0.05,
             status_duration=6,
-            knockback=1.5,
+            knockback=5,
+            fixed_knockback=True,
             knockback_seconds=0.06,
         ),
         "SWIFT": dict(cooldown=2, knockback=4, knockback_seconds=0.08),
@@ -373,7 +375,7 @@ def build_field(target, library, inputs):
     }
     field_behavior.update(ICE_PUNCH=dict(status="slow"), THUNDERPUNCH=dict(status="recovery_lock"))
     descriptions = {
-        "WHIRLWIND": "Sweep a wide arc, blowing foes back up to 70 px. They spin during the slide and stay stunned for half a second when they stop.",
+        "WHIRLWIND": "Sweep a wide arc, blowing foes back up to 100 px. They spin during the slide and stay stunned for half a second when they stop.",
         "GUST": "Send a moving vortex that draws nearby foes toward its core and hits the first foe it catches.",
         "QUICK_ATTACK": "Dash forward to strike, then spring back to where you started.",
         "CUT": "Sweep in a full circle, striking foes and clearing cultivated cover.",
@@ -395,7 +397,7 @@ def build_field(target, library, inputs):
         "EMBER": "Fan out six embers that settle at different distances and can ignite grass.",
         "RAZOR_LEAF": "Throw a leaf that grows stronger in the outer half of its flight.",
         "VINE_WHIP": "Snap two vines without flinching during startup; their meeting point hits harder and stuns.",
-        "FLAMETHROWER": "Hold to spray flames; each shot spends stamina.",
+        "FLAMETHROWER": "Hold to spray flames. Each shot spends stamina and pushes its target 5 px on hit.",
         "SWIFT": "Send a guided star that ignores accuracy penalties.",
         "AGILITY": "Accelerate briefly to open or close a gap.",
         "HARDEN": "Harden your body against physical hits while you keep moving.",

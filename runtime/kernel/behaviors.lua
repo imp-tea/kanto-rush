@@ -1,6 +1,11 @@
 -- Reusable payloads. No sprites, species IDs, move names, or native formulas.
 local B={}
 local Shapes=require('combat_shapes')
+-- Base displacement of an outward move hit in field pixels.
+function B.pushDistance(distance,fixed)
+ if fixed or distance<=0 then return distance end
+ return distance*1.5+2
+end
 function B.config(recipe)
  if not recipe._arena then
   local result={species=recipe.adaptation.species}
@@ -55,6 +60,10 @@ function B.interrupt(a)
  -- Channels own release processing from tick one, but remain in windup
  -- until their first paid pulse. An ended stream has no refundable startup.
  local winding=cast and (not cast.released or (cast.shots==0 and not cast.channelStopped))
+ local interrupted=winding and cast or charge
+ if interrupted and a.cooldowns[interrupted.key] then
+  a.cooldowns[interrupted.key]=math.min(1,a.cooldowns[interrupted.key])
+ end
  local paid=(winding and cast.staminaPaid or 0)+(charge and charge.staminaPaid or 0)
  if a.stamina and paid>0 then a.stamina=math.min(100,a.stamina+paid*.5) end
  a.attack=nil
@@ -369,10 +378,13 @@ function delivery.area(world,a,attack,recipe,S,tune,x,y)
  for _,target in ipairs(world.actors)do if target.id~=a.id and target.hp>0 then
   local dx,dy=target.x+target.hurtX-x,target.y+target.hurtY-y
   if tune.center_on_feet then dx,dy=target.x-x,target.y-y end
-  if dx*dx+dy*dy<=(tune.range+target.hurtRadius)^2 and not S.wallTime(world,x,y,dx,dy,0,tune.center_on_feet and 0 or -a.emitterY)then
+  if dx*dx+dy*dy<=(tune.range+target.hurtRadius+1e-7)^2 and not S.wallTime(world,x,y,dx,dy,0,tune.center_on_feet and 0 or -a.emitterY)then
    connected=S.hit(world,a,target,recipe,target.x+target.hurtX,target.y+target.hurtY,attack)or connected
   end
  end end
+ if tune.impact_on_miss and not attack.playedImpact then
+  S.effect(world,tune.impact,a.x+a.hurtX,a.y+a.hurtY,attack.facing,nil,tune.impact_speed)
+ end
  if world.hitAreaObstacles then
   connected=world.hitAreaObstacles(a.x,a.y,tune.range,recipe,attack) or connected
  end

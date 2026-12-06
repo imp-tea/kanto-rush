@@ -13,7 +13,11 @@
 
 **Range and direction.** Lock-on points attacks toward a target. A shot takes time to arrive, a rush needs a clear lane, and a short swipe connects only within reach. You can use the right stick or IJKL to aim ahead of a moving target. Cover, movement, a dodge or an evasion effect can defeat an otherwise well-timed attack.
 
-**Startup, contact and recovery.** Startup runs from pressing the button until the move begins to threaten its target. During recovery the fighter is finishing the action. Cooldown determines when that particular move can be used again. For a move that holds or charges, press and release are separate decisions. Check its individual entry before judging its timing. [Field move index](moves.md) · [Terrain and projectile interactions](terrain.md)
+**Melee knockback.** When a strike like Scratch lands, your Pokémon stops its automatic step toward the foe. A lunging move like Frustration carries you forward after impact and adds the remaining forward travel to its shove. An early hit pushes the foe farther than a hit at the end of the lunge. Walls can still cut the shove short.
+
+**Directional influence (DI).** Hold the movement stick, WASD or arrows sideways to steer a shove, even while flinching. Against a Flamethrower coming from your left, hold up or down to slide out of the stream. Full sideways input turns the shove by 45°. A lighter tilt turns it less. You can change direction during the slide. Grabs, pulls and recoil follow their own paths.
+
+**Startup, contact and recovery.** Startup runs from pressing the button until the move begins to threaten its target. During recovery the fighter is finishing the action. Cooldown determines when that particular move can be used again. If a foe interrupts startup, the move has at most one second of cooldown left. For a held stream, startup ends with the first shot. For a move that holds or charges, press and release are separate decisions. Check its individual entry before judging its timing. [Field move index](moves.md) · [Terrain and projectile interactions](terrain.md)
 
 **Damage and status.** Physical moves use Attack against Defense. Special moves use Special Attack against Special Defense. The type matchup still matters. A status move can create an opening, patch the ground or protect the user. Watch the condition icon and the fighter’s movement to see which effect actually landed.
 

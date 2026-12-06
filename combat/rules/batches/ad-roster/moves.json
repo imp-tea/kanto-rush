@@ -112,22 +112,39 @@
       "deferred": []
     },
     "MOVE_BLIZZARD": {
-      "cost": 30,
-      "description": "Blast a cone of snow that can freeze each foe in its path.",
+      "cost": 1.4,
+      "description": "Hold to spray snow in a widening fan. Each flake spends stamina and can freeze a foe.",
       "behavior": {
-        "kind": "beam"
+        "kind": "projectile",
+        "status": "freeze"
       },
       "tuning": {
         "range": 85,
         "damage": 27,
         "cooldown": 4,
         "recovery": 0.3,
-        "radius": 4,
+        "radius": 2.5,
         "preview_only": null,
-        "status_chance": 0.35,
-        "cone_degrees": 36
+        "status_chance": 0.05,
+        "cone_degrees": null,
+        "speed": 105,
+        "channel": true,
+        "channel_windup": 0.12,
+        "pulse_interval": 0.06,
+        "pulse_cost": 1.4,
+        "damage_fraction": 0.08,
+        "spread_degrees": 26,
+        "projectile_min_range": 44,
+        "charge_seconds": null,
+        "release_delay": null,
+        "expire_impact": false
       },
-      "presentation": {},
+      "presentation": {
+        "beam": null,
+        "beam_spacing": null,
+        "release": null,
+        "projectile_art": "snowflake"
+      },
       "assistance": {},
       "deferred": []
     },
@@ -1131,7 +1148,7 @@
     },
     "MOVE_SURF": {
       "cost": 24,
-      "description": "Send a wave around yourself, pushing foes outward and leaving wet ground.",
+      "description": "Push foes outward and soak the ground. The waterfall appears on hit or over the user on a miss.",
       "behavior": {
         "kind": "area"
       },
@@ -1146,7 +1163,9 @@
         "knockback_seconds": 0.22,
         "radial_push": true
       },
-      "presentation": {},
+      "presentation": {
+        "impact_on_miss": true
+      },
       "assistance": {},
       "deferred": []
     },

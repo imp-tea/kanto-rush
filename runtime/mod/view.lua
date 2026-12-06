@@ -980,6 +980,20 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         if p.water then
           g.setColor(.3,.75,1,.75);g.circle('fill',x,y,3);g.setColor(.8,1,1,.9);g.circle('line',x,y,3);return
         end
+        if t.projectile_art=="snowflake" then
+          local size=2+p.shot%3
+          local angle=p.age*3+p.shot
+          g.setLineWidth(1)
+          g.setColor(.72,.90,1,math.min(1,(1-progress)*6))
+          for spoke=0,2 do
+            local dx,dy=size*math.cos(angle),size*math.sin(angle)
+            g.line(x-dx,y-dy,x+dx,y+dy)
+            angle=angle+math.pi/3
+          end
+          g.setColor(1,1,1,math.min(1,(1-progress)*6))
+          g.rectangle('fill',math.floor(x),math.floor(y),1,1)
+          return
+        end
         if t.projectile_art=="coin" then vermilion.drawCoin(x,y,p.age);return end
         if t.projectile_art=="stock_orb" then complexMoves.orb(p,x,y);return end
         if t.projectile_art=="electric_orb" then electric.orb(x,y,p.age);return end

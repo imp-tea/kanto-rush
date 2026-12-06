@@ -906,29 +906,39 @@ index 4cc91c9..bc0af70 100644
  }
 
 diff --git a/src/ui/game3/boot.lua b/src/ui/game3/boot.lua
-index b99855d..ae73f7d 100644
+index b99855d..db7e95c 100644
 --- a/src/ui/game3/boot.lua
 +++ b/src/ui/game3/boot.lua
-@@ -20,4 +20,6 @@ local ListMenu = require("src.ui.game3.list_menu")
+@@ -15,9 +15,9 @@ local FrlgFont = require("src.ui.game3.frlg_font")
+ local Chrome = require("src.ui.game3.chrome")
+ local RomText = require("src.core.game3.rom_text")
+-local MysteryGift = require("src.core.game3.mystery_gift")
+-local MysteryGiftUi = require("src.ui.game3.mystery_gift")
+ local ListMenu = require("src.ui.game3.list_menu")
  local BootModules = require("src.ui.game3.boot_modules")
 
 +local Profiles = require("kanto_profiles")
 +local NewGameOptions = require("kanto_new_game")
  local Boot = {}
 
-@@ -25,4 +27,5 @@ Boot.PHASE = {
+@@ -25,9 +25,9 @@ Boot.PHASE = {
    INTRO = "intro",
    COPYRIGHT = "copyright",
 +  CREDIT = "kanto_credit",
    TITLE = "title",
    TITLE_RESTART = "title_restart",
-@@ -128,4 +131,5 @@ function Boot.new(game)
+   TITLE_CRY = "title_cry",
+   MENU = "menu",
+-  MYSTERY_GIFT = "mystery_gift",
+   CONTROLS = "controls",
+   PIKACHU = "pikachu",
+@@ -128,4 +128,5 @@ function Boot.new(game)
    local state = {
      phase = Boot.PHASE.INTRO,
 +    creditPending = os.getenv("KANTO_RUSH_MODE") == "story" and not (game and game.boot),
      -- Retain the mod's session preference when returning to the title screen.
      skipControlsGuide = game and game.boot and game.boot.skipControlsGuide or false,
-@@ -149,5 +153,9 @@ end
+@@ -149,5 +150,9 @@ end
 
  function Boot.setHasContinue(state, yes)
 -  state.hasContinue = yes and true or false
@@ -939,15 +949,24 @@ index b99855d..ae73f7d 100644
 +  end
    state.menuIndex = 1
  end
-@@ -188,4 +196,5 @@ end
- -- pokefirered/src/main_menu.c:370 MAIN_MENU_MYSTERYGIFT
- local function hasMysteryGift(state)
-+  if state.profiles then return #state.giftProfiles > 0 end
-   return state.hasContinue == true
+@@ -176,7 +181,4 @@ function Boot.continueInfoFromSave(save)
+     minutes = tonumber(pt.minutes) or 0,
+     hasDex = Flags.getFlag(store, nil, ids.SYS_POKEDEX_GET) == true,
+-    -- pokefirered/src/main_menu.c:236 IsMysteryGiftEnabled
+-    mysteryGift = Flags.getFlag(store, nil,
+-      ids.SYS_MYSTERY_GIFT_ENABLED or ids.FLAG_SYS_MYSTERY_GIFT_ENABLE or 0x839) == true,
+     dexCount = n,
+     badges = Flags.countBadges(store),
+@@ -186,21 +188,11 @@ function Boot.continueInfoFromSave(save)
  end
-@@ -193,14 +202,12 @@ end
- Boot.hasMysteryGift = hasMysteryGift
 
+--- pokefirered/src/main_menu.c:370 MAIN_MENU_MYSTERYGIFT
+-local function hasMysteryGift(state)
+-  return state.hasContinue == true
+-end
+-
+-Boot.hasMysteryGift = hasMysteryGift
+-
 -local MENU_SCROLL_TILES = 4
 -
  local function menuItems(state)
@@ -961,19 +980,60 @@ index b99855d..ae73f7d 100644
 +  local items = {}
 +  if state.hasContinue then items[#items+1] = "CONTINUE" end
 +  items[#items+1] = "NEW GAME"
-+  if state.hasContinue and hasMysteryGift(state) then items[#items+1] = "MYSTERY GIFT" end
 +  if os.getenv("KANTO_RUSH_MODE") == "story" then items[#items+1] = "COMBAT LAB" end
 +  items[#items+1] = "EXIT"
 +  return items
  end
 
-@@ -212,4 +219,5 @@ local function beginNewGame(state)
+@@ -212,4 +204,5 @@ local function beginNewGame(state)
      and ModRuntime.call("intro.start_at_oak", function() return false end)
    state.newGame = NewGameScene.new(state.assets, {
 +    skipIntro = state.setupMenu and state.setupMenu.skipIntro,
      textSpeed = state.textSpeed, skipControlsGuide = state.skipControlsGuide, startAtOak = startAtOak,
    })
-@@ -346,4 +354,10 @@ local function tickSaveError(state, pressed)
+@@ -232,41 +225,4 @@ local function beginMenuFade(state, color, from, to, after)
+ end
+
+--- pokefirered/src/mystery_gift_menu.c:1095 CreateMysteryGiftTask
+-local function openMysteryGift(state)
+-  local SaveData = require("src.core.SaveData")
+-  local okLoad, raw = false, nil
+-  if SaveData.load then okLoad, raw = pcall(SaveData.load) end
+-  local loaded = okLoad and type(raw) == "table"
+-  local save = loaded and raw or {}
+-  state.giftSave = save
+-  state.gift = MysteryGiftUi.new({
+-    session = MysteryGift.sessionFromSave(save),
+-    onSave = function(sess)
+-      if not loaded then return false end
+-      MysteryGift.applyToSave(sess, save)
+-      if not SaveData.save then return false end
+-      local okSave, written = pcall(SaveData.save, save)
+-      return okSave and written ~= false
+-    end,
+-  })
+-  state.phase = Boot.PHASE.MYSTERY_GIFT
+-  state.timer = 0
+-end
+-
+-Boot.openMysteryGift = openMysteryGift
+-
+--- pokefirered/src/mystery_gift_menu.c:455 MainCB_FreeAllBuffersAndReturnToInitTitleScreen
+-local function closeMysteryGift(state)
+-  if state.giftSave then
+-    Boot.setContinueInfo(state, Boot.continueInfoFromSave(state.giftSave))
+-  end
+-  if state.gift then MysteryGiftUi.close(state.gift) end
+-  state.gift = nil
+-  state.giftSave = nil
+-  state.phase = Boot.PHASE.MENU
+-  state.menuIndex = 1
+-  beginMenuFade(state, "white", 16, 0, nil) -- pokefirered/src/main_menu.c:398
+-end
+-
+ local function enterTitle(state)
+   TitleScreen.enter(state)
+@@ -346,4 +302,10 @@ local function tickSaveError(state, pressed)
  end
 
 +local function continueStory()
@@ -984,7 +1044,7 @@ index b99855d..ae73f7d 100644
 +
  function Boot.update(state, input, dt)
    if state.custom then return BootModules.update(Boot, state, input, dt) end
-@@ -362,4 +376,34 @@ function Boot.update(state, input, dt)
+@@ -362,4 +324,31 @@ function Boot.update(state, input, dt)
    end
 
 +  if state.phase == "new_game_options" then
@@ -1008,10 +1068,7 @@ index b99855d..ae73f7d 100644
 +    return nil
 +  end
 +  if state.phase == "profiles" then
-+    local action = Profiles.update(state, input)
-+    if action == "mystery_gift" then
-+      openMysteryGift(state)
-+    elseif action == "continue" then
++    if Profiles.update(state, input) == "continue" then
 +      return continueStory()
 +    end
 +    return nil
@@ -1019,7 +1076,7 @@ index b99855d..ae73f7d 100644
 +
    if state.phase == Boot.PHASE.INTRO then
      if not state.introMovie then
-@@ -369,6 +413,21 @@ function Boot.update(state, input, dt)
+@@ -369,6 +358,21 @@ function Boot.update(state, input, dt)
        state.introMovie:destroy()
        state.introMovie = nil
 -      state.phase = Boot.PHASE.TITLE
@@ -1042,18 +1099,16 @@ index b99855d..ae73f7d 100644
 +      state.phase = Boot.PHASE.TITLE
        enterTitle(state)
      end
-@@ -424,15 +483,21 @@ function Boot.update(state, input, dt)
-     if pending then
-       state.fadeThen = nil
--      if pending == "continue" then
-+      if state.profiles and (pending == "continue" or pending == "mystery_gift") then
-+        state.fadeT, state.fadeTarget = 0, 0
-+        Profiles.open(state, pending)
-+      elseif pending == "continue" then
+@@ -426,16 +430,20 @@ function Boot.update(state, input, dt)
+       if pending == "continue" then
          state.fadeT, state.fadeTarget = 0, 0
 -        require("src.core.game3.link.trade").resumePending()
 -        require("src.online.union.TradeTxn").resumePending(nil)
 -        return { action = "continue" }
++        if state.profiles then
++          Profiles.open(state)
++          return nil
++        end
 +        return continueStory()
        elseif pending == "new_game" then
          state.fadeT, state.fadeTarget = 0, 0
@@ -1068,25 +1123,38 @@ index b99855d..ae73f7d 100644
 +      elseif pending == "exit" or pending == "combat_lab" then
          state.fadeT, state.fadeTarget = 0, 0
 -        return { action = "exit" }
+-      elseif pending == "mystery_gift" then
+-        state.fadeT, state.fadeTarget = 0, 0
+-        openMysteryGift(state)
 +        return { action = pending }
-       elseif pending == "mystery_gift" then
+       elseif pending == "title" then
          state.fadeT, state.fadeTarget = 0, 0
-@@ -458,4 +523,5 @@ function Boot.update(state, input, dt)
-         -- pokefirered/src/main_menu.c:483 MAIN_MENU_MYSTERYGIFT
-         or (choice == "MYSTERY GIFT") and "mystery_gift"
+@@ -456,6 +464,5 @@ function Boot.update(state, input, dt)
+       local fadeAction = (choice == "CONTINUE") and "continue"
+         or (choice == "NEW GAME") and "new_game"
+-        -- pokefirered/src/main_menu.c:483 MAIN_MENU_MYSTERYGIFT
+-        or (choice == "MYSTERY GIFT") and "mystery_gift"
 +        or (choice == "COMBAT LAB") and "combat_lab"
          or "exit"
        beginMenuFade(state, "black", 0, 16, fadeAction)
-@@ -465,8 +531,6 @@ function Boot.update(state, input, dt)
+@@ -465,16 +472,6 @@ function Boot.update(state, input, dt)
      elseif up() and state.menuIndex > 1 then
        state.menuIndex = state.menuIndex - 1
 -      if state.menuIndex == 1 then state.menuScroll = 0 end
      elseif down() and state.menuIndex < #items then
        state.menuIndex = state.menuIndex + 1
 -      if state.menuIndex == 4 then state.menuScroll = MENU_SCROLL_TILES end
+-    end
+-    return nil
+-  end
+-
+-  if state.phase == Boot.PHASE.MYSTERY_GIFT then
+-    local pressed = function(k) return input and input.wasPressed and input:wasPressed(k) end
+-    if MysteryGiftUi.update(state.gift, pressed, dt) == "exit" then
+-      closeMysteryGift(state)
      end
      return nil
-@@ -488,4 +552,7 @@ function Boot.update(state, input, dt)
+@@ -488,4 +485,7 @@ function Boot.update(state, input, dt)
        or (section == "oak" and Boot.PHASE.OAK) or Boot.PHASE.CONTROLS
      if result then
 +      result.starterMode = state.starterMode
@@ -1094,14 +1162,14 @@ index b99855d..ae73f7d 100644
 +      result.randomTrainers = state.setupMenu and state.setupMenu.randomTrainers
        state.newGame:destroy()
        state.newGame = nil
-@@ -504,6 +571,4 @@ local MENU_FILL = { 1, 1, 1, 1 } -- pokefirered/graphics/main_menu/textbox.pal:1
+@@ -504,6 +504,4 @@ local MENU_FILL = { 1, 1, 1, 1 } -- pokefirered/graphics/main_menu/textbox.pal:1
  local ACCENT_MALE = { 4 / 31, 16 / 31, 31 / 31, 1 }
  local ACCENT_FEMALE = { 31 / 31, 3 / 31, 21 / 31, 1 }
 -local WIN0V_CONTINUE = { { 0x02, 0x5E }, { 0x62, 0x7E }, { 0x82, 0x9E }, { 0xA2, 0xBE } }
 -local WIN0V_NOCONTINUE = { { 0x02, 0x1E }, { 0x22, 0x3E } }
 
  local function darkenOutside(W, H, x0, y0, x1, y1)
-@@ -527,15 +592,13 @@ local function drawMainMenu(state, W, H)
+@@ -527,15 +525,13 @@ local function drawMainMenu(state, W, H)
    local x, y = 24, 8
 
 -  if state.hasContinue then
@@ -1126,7 +1194,7 @@ index b99855d..ae73f7d 100644
 +    Window.userFrame(Window.template(3, y / 8, 24, 10), frameType)
      Window.printPx(RomText.plain("gText_Continue"), x + 2, y + 2, { colors = head })
      Window.printPx(RomText.plain("gText_Player"), x + 2, y + 18, { colors = stat }) -- pokefirered/src/main_menu.c:623
-@@ -549,23 +612,17 @@ local function drawMainMenu(state, W, H)
+@@ -549,23 +545,17 @@ local function drawMainMenu(state, W, H)
      Window.printPx(RomText.plain("gText_Badges"), x + 2, y + 66, { colors = stat }) -- pokefirered/src/main_menu.c:672
      Window.printPx(tostring(info.badges or 0), x + 62, y + 66, { colors = stat })
 -    Window.printPx(RomText.plain("gText_NewGame"), 24 + 2, 104 + 2 - dy, { colors = head })
@@ -1141,7 +1209,7 @@ index b99855d..ae73f7d 100644
 -    if gift and scroll == 0 then
 -      ListMenu.drawArrow("down", W / 2, H - 8, math.floor((state.blink or 0) * 60))
 +  end
-+  local labels = { CONTINUE="gText_Continue", ["NEW GAME"]="gText_NewGame", ["MYSTERY GIFT"]="gText_MysteryGift", EXIT="gText_MenuExit" }
++  local labels = { CONTINUE="gText_Continue", ["NEW GAME"]="gText_NewGame", EXIT="gText_MenuExit" }
 +  for i = preview and 2 or 1, #items do
 +    local top = rowY(i) - scroll
 +    if top < H and top + 24 > 0 then
@@ -1162,7 +1230,7 @@ index b99855d..ae73f7d 100644
 +    ListMenu.drawArrow("down", W / 2, H - 8, math.floor((state.blink or 0) * 60))
    end
 
-@@ -610,4 +667,17 @@ function Boot.draw(state)
+@@ -610,4 +600,17 @@ function Boot.draw(state)
    love.graphics.clear(0, 0, 0, 1)
 
 +  if state.phase == "new_game_options" then
@@ -1180,6 +1248,16 @@ index b99855d..ae73f7d 100644
 +
    if state.phase == Boot.PHASE.INTRO and state.introMovie then
      state.introMovie:draw()
+@@ -630,9 +633,4 @@ function Boot.draw(state)
+   end
+
+-  if state.phase == Boot.PHASE.MYSTERY_GIFT then
+-    if state.gift then MysteryGiftUi.draw(state.gift) end
+-    return
+-  end
+-
+   if state.newGame then
+     state.newGame:draw()
 diff --git a/src/ui/game3/new_game_scene.lua b/src/ui/game3/new_game_scene.lua
 index a1e639f..ce96dd4 100644
 --- a/src/ui/game3/new_game_scene.lua

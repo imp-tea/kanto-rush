@@ -8,7 +8,7 @@ In Oak’s lab, walk toward the exit after choosing your starter. When the rival
 
 Choose **New Game**, adjust the options, then choose **Start Game** to start another trainer. When you finish Oak’s introduction, the game creates a separate profile and saves in the bedroom. If you quit during the introduction, you can start again from **New Game**.
 
-Choose **Continue**, highlight a profile, and select **Load**. Each row shows the save number, trainer name, badge count and play time. The field save menu, F1 and F2 all use the loaded profile. An existing story save appears in this list after updating. **Mystery Gift** also asks which trainer should receive the gift. Older profiles with Hoenn Pokémon or a previous wild shuffle show a conversion preview. Confirm to play on a separate copy. Converted Pokémon retain their level, nickname and held item and receive moves for their new species. The updated habitat layout uses the original seed.
+Choose **Continue**, highlight a profile, and select **Load**. Each row shows the save number, trainer name, badge count and play time. The field save menu, F1 and F2 all use the loaded profile. An existing story save appears in this list after updating. Older profiles with Hoenn Pokémon or a previous wild shuffle show a conversion preview. Confirm to play on a separate copy. Converted Pokémon retain their level, nickname and held item and receive moves for their new species. The updated habitat layout uses the original seed.
 
 To erase a playthrough, choose **Continue**, select the profile, then choose **Delete**. Check the trainer and save number on the confirmation screen. **Cancel** is selected first. Choosing **Delete** again permanently removes that profile and its backup. A profile marked **Unavailable** can also be deleted here.
 
@@ -49,6 +49,7 @@ Practice requires a healthy, visible lead follower and room to deploy. Try your 
 | Action | Controller | Keyboard |
 |---|---|---|
 | Move / aim independently | Left stick / right stick | WASD or arrows / IJKL |
+| Steer knockback (directional influence) | Hold left stick across the hit | Hold WASD or arrows across the hit |
 | Toggle target lock / cycle to another target | Click right stick / B | Q / E |
 | Use move slots 1, 2, 3, 4 | LB, RB, LT, RT | 1, 2, 3, 4 |
 | Dodge, or backstep with movement centered | A | Space |

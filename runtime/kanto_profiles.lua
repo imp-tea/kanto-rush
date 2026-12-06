@@ -10,25 +10,24 @@ local Roster = require("kanto_roster")
 local Profiles = {}
 
 function Profiles.refresh(state)
-  local rows, giftRows = {}, {}
+  local rows = {}
   for _, slot in ipairs(SaveData.listSlots("firered")) do
     slot.playable = slot.engine == "game3" and MapIds.isGame3Map(slot.map, "firered")
     if slot.occupied then rows[#rows + 1] = slot end
-    if slot.playable then giftRows[#giftRows + 1] = slot end
   end
-  state.profiles, state.giftProfiles = rows, giftRows
+  state.profiles = rows
   state.hasContinue = #rows > 0
 end
 
-function Profiles.open(state, purpose)
-  local rows = purpose == "continue" and state.profiles or state.giftProfiles
+function Profiles.open(state)
+  local rows = state.profiles
   local index = 1
   local active = SaveData.activeSlot("firered")
   for i, row in ipairs(rows) do
     if row.id == active then index = i end
   end
   state.phase = "profiles"
-  state.picker = { purpose = purpose, rows = rows, index = index, screen = "list", choice = 1 }
+  state.picker = { rows = rows, index = index, screen = "list", choice = 1 }
 end
 
 local function close(state)
@@ -47,7 +46,7 @@ function Profiles.update(state, input)
   end
   if pressed("b") then
     if p.screen == "list" then close(state)
-    elseif p.screen == "migrate" then p.screen=p.purpose=="continue" and "actions" or "list"
+    elseif p.screen == "migrate" then p.screen = "actions"
     elseif p.screen == "confirm" then p.screen, p.choice = "actions", 1
     else p.screen = "list" end
     return
@@ -65,7 +64,7 @@ function Profiles.update(state, input)
   end
   if not pressed("a") then return end
   Audio.playSe(SE.SE_SELECT)
-  if p.screen == "list" and p.purpose == "continue" then
+  if p.screen == "list" then
     p.screen, p.choice = "actions", 1
   elseif p.screen == "actions" and p.choice == 1 and not row.playable then
     p.screen = "list"
@@ -89,14 +88,14 @@ function Profiles.update(state, input)
     end
   elseif p.screen == "migrate" then
     local id=Roster.copy(row.id)
-    if id then return p.purpose end
+    if id then return "continue" end
     p.error="Could not create updated copy."
   elseif row.playable then
     local save=Roster.read(row.id)
     if not save then p.error="Could not read this save."; return end
     p.report=Roster.inspect(save)
     if p.report then p.screen,p.offset="migrate",1; return end
-    if SaveData.setActiveSlot("firered",row.id) then return p.purpose end
+    if SaveData.setActiveSlot("firered",row.id) then return "continue" end
     p.error="Could not select this save."
   else
     p.error = "Could not select this save."
@@ -140,8 +139,7 @@ function Profiles.draw(state)
     end
     Window.printPx("Up/Down: review   A: copy   B: back",16,130,{small=true})
   elseif p.screen == "list" then
-    Layout.header(p.purpose == "continue" and "Continue" or "Mystery Gift",
-      ("%d / %d"):format(p.index, #rows))
+    Layout.header("Continue", ("%d / %d"):format(p.index, #rows))
     local first = math.max(1, p.index - 2)
     for i = first, math.min(first + 2, #rows) do
       local row = rows[i]

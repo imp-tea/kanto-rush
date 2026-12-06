@@ -50,6 +50,7 @@ return function(K)
    -- masquerading as terrain or swallowing the contact query immediately after.
    if obstacle=='wall'then c.oWallPending=true end
   end
+  c.remainingLunge=c.oWallPending and 0 or spec.distance*(1-phase/spec.seconds)
   return false -- Shared melee sector/LOS/accuracy/hit latches still own contact.
  end
  function O.steal(a,b)

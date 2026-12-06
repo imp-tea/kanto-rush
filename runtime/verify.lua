@@ -30,6 +30,8 @@ return function(game)
       local boot=game.boot
       return boot and boot.phase=="menu" and not boot.fadeThen and not boot.menuFade:fadeActive()
     end,function() if game.boot.phase=="menu" then frames(2) else ui("a") end end,500)
+    local expected = game.boot.hasContinue and "CONTINUE,NEW GAME,COMBAT LAB,EXIT" or "NEW GAME,COMBAT LAB,EXIT"
+    assert(table.concat(Boot.menuItems(game.boot), ",") == expected, "Unexpected title menu choices")
   end
   local function chooseTitle(label)
     titleMenu()
@@ -44,8 +46,8 @@ return function(game)
     end
     error("Missing title action "..label)
   end
-  local function pickProfile(index, purpose)
-    chooseTitle(purpose or "CONTINUE")
+  local function pickProfile(index)
+    chooseTitle("CONTINUE")
     waitFor("profile list",function() return game.boot.phase=="profiles" end,function() frames(2) end,100)
     local picker=game.boot.picker
     assert(game.boot.profiles[index])
@@ -158,9 +160,6 @@ return function(game)
     loadProfile(2)
     assert(game.session.party[1].species==4 and game.session.map=="FR_OAKS_LAB")
     goToTitle()
-    pickProfile(1,"MYSTERY GIFT")
-    assert(game.boot.phase=="mystery_gift" and game.boot.giftSave.name=="LEAF")
-    waitFor("leave Mystery Gift",function() return game.boot.phase=="menu" end,function() ui("b") end,500)
     pickProfile(2)
     ui("dpdown");ui("a");ui("a") -- Cancel is the default.
     assert(#Saves.listSlots("firered")==2 and game.boot.picker.screen=="actions")
@@ -178,13 +177,13 @@ return function(game)
     assert(love.filesystem.write("saves/firered/slot4.lua","incomplete"))
     Saves.refreshSlotResolution("firered")
     Boot.setHasContinue(game.boot,false)
-    assert(#game.boot.profiles==1 and not Boot.hasMysteryGift(game.boot))
+    assert(#game.boot.profiles==1 and not game.boot.profiles[1].playable)
     pickProfile(1)
     ui("a") -- The unavailable trainer offers Back and Delete.
     assert(game.boot.picker.screen=="list")
     ui("a");deleteSelected()
     assert(not game.boot.hasContinue and not love.filesystem.getInfo("saves/firered/slot4.lua"))
-    print("PASS cold restart, independent trainers, F1/F2, Mystery Gift routing and confirmed deletion")
+    print("PASS cold restart, independent trainers, F1/F2 and confirmed deletion")
     newGameOptions()
     ui("a");ui("dpdown");ui("dpright");ui("b")
     assert(#Saves.listSlots("firered")==0)
@@ -202,10 +201,6 @@ return function(game)
         and not (game.boot.menuFade and game.boot.menuFade:fadeActive())
     end
     waitFor("title menu fade",ready,function() frames(2) end,100)
-    for _,saved in ipairs({false,true}) do
-      local choices=Boot.menuItems({hasContinue=saved})
-      assert(choices[#choices-1]=="COMBAT LAB" and choices[#choices]=="EXIT")
-    end
     love.math.setRandomSeed(1407)
     ui("dpdown")
     ui("a")
@@ -279,6 +274,21 @@ return function(game)
     assert(retry.lab.fighters[1].x==startX and retry.lab.fighters[1].y==startY)
     assert(retry.world.actors[4].labSkill=="passive")
     local sim=assert(love.filesystem.load("mods/kanto_field/kernel.lua"))().sim
+    do
+      local world=sim.new(retry.world.library)
+      world.walls={}
+      local attacker,defender=unpack(world.actors)
+      attacker.x,attacker.y,defender.x,defender.y=32,64,64,64
+      local key="004:MOVE_SCRATCH"
+      local cast={id=1,key=key,dx=1,dy=0,facing=2}
+      assert(sim.hit(world,attacker,defender,world.library.moves[key],64,64,cast))
+      local slide=assert(defender.knockback)
+      local frames=math.ceil(slide.duration*120)
+      for _=1,frames do sim.step(world,slide.duration/frames,{[defender.id]={my=1}}) end
+      local axis=slide.distance/math.sqrt(2)
+      assert(math.abs(defender.x-64-axis)<.001 and math.abs(defender.y-64-axis)<.001,
+        "Holding sideways should deflect the full shove by 45 degrees")
+    end
     local function verifyFinalFaint(battle,actor)
       -- Stretch the cry past the visual hold even on a muted verification machine.
       local cryPlaying=battle.audio.cryPlaying

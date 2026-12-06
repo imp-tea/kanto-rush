@@ -23,7 +23,7 @@
     },
     "MOVE_FRUSTRATION": {
       "cost": 20,
-      "description": "Lunge 12 px and shove the foe back 14 px. Power rises as friendship falls, up to 102.",
+      "description": "Lunge 12 px and shove the foe back 23 px plus any lunge distance left at impact. Power rises as friendship falls, up to 102.",
       "behavior": {
         "kind": "melee"
       },

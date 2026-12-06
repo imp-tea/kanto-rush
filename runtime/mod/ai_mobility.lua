@@ -63,7 +63,7 @@ return function(K,M)
  end
  function P.displace(w,a,o,d,x,y)
   local dx,dy=S.normalize(o.x+(o.hurtX or 0)-x-(a.emitterX or 0),o.y+(o.hurtY or 0)-y-(a.emitterY or 0))
-  return P.clip(w,{x=x,y=y,r=a.r},o,o.x,o.y,dx,dy,d.spatial=='toss' and 45 or d.tune.knockback or 0,true)
+  return P.clip(w,{x=x,y=y,r=a.r},o,o.x,o.y,dx,dy,B.pushDistance(d.spatial=='toss' and 45 or d.tune.knockback or 0,d.tune.fixed_knockback),true)
  end
  function P.value(w,a,o,d,descs,travel,reserve,settings,distance,site)
   local elapsed=w.time-o.at+travel+d.startup;local kind=d.spatial

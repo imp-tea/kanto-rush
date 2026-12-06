@@ -35,6 +35,8 @@ flowchart TD
 3. **Compare consequences.** It weighs damage and matchup, useful conditions, possible follow-ups, time exposed during startup, and the cost of reaching the spot. A guard can win if it prevents incoming damage. A setup move can win if another move can exploit its effect. The AI leaves a window for that follow-up before spending again on setup.
 4. **Choose and commit.** Several nearly equal plans can enter the final choice. Once selected, the fighter moves, aims, holds, releases or dodges through normal combat inputs. A wall, interrupt or change of opponent can invalidate the plan. A new form, typing, moveset or changed stats prompts a fresh evaluation.
 
+Classic and Tactical opponents can use directional influence when a hit pushes them. They hold sideways to escape repeated hits and can switch sides if a wall blocks their slide. Passive Combat Lab targets take the shove straight on.
+
 **Example.** Against an opponent that runs sideways at steady speed, a ranged fighter can lead a shot. Changing direction breaks the evidence for that prediction. A wall can make a shot unattractive even when the matchup is favorable. Against a repeated melee approach the AI can anticipate an opening and dodge early, leaving it exposed if the expected attack never comes. [Prediction](../../runtime/mod/ai_prediction.lua) · [Spatial evaluation](../../runtime/mod/ai_model.lua) · [Reactions](../../runtime/mod/ai_reactive.lua)
 
 ## Personalities and matchups

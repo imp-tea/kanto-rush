@@ -321,11 +321,22 @@ function M.sweepBody(world,a,dx,dy,voluntary)
  if voluntary and (x~=a.x or y~=a.y) then a.voluntaryMotion=true end
  return obstacle
 end
-local function advanceKnockback(world,a,dt)
+-- Steer from the incoming direction on every tick. Holding the stick cannot
+-- accumulate turn or change the distance of a shove.
+function M.knockbackDirection(dx,dy,mx,my)
+ local magnitude=math.max(1,length(mx,my))
+ local side=(dx*my-dy*mx)/magnitude
+ if side==0 then return dx,dy end
+ return Shapes.rotate(dx,dy,math.rad(45)*clamp(side,-1,1))
+end
+local function advanceKnockback(world,a,dt,input)
  local slide=a.knockback
  local remaining=math.max(0,slide.remaining-dt)
  -- Integrate a decelerating slide. Even a partial final tick lands at the authored distance.
  local travel=slide.distance*(slide.remaining^2-remaining^2)/slide.duration^2
+ if slide.launchDX then
+  slide.dx,slide.dy=M.knockbackDirection(slide.launchDX,slide.launchDY,input.mx or 0,input.my or 0)
+ end
  local obstacle=M.sweepBody(world,a,slide.dx*travel,slide.dy*travel,slide.voluntary==true)
  slide.remaining=remaining
  if obstacle=="wall" then a.hurt=a.hurt+slide.wallStun end
@@ -588,6 +599,8 @@ function M.hit(world,owner,target,recipe,x,y,attack,shot,hitDX,hitDY,contact)
  end
  if amount>0 and not attack.counterReply and world.boostDirectDamage then amount=world.boostDirectDamage(owner,target,attack,amount) end
  if world.deferHit and world.deferHit(owner,target,recipe,attack,amount)then return true end
+ local meleeHit=tune.kind=='melee' and not contact.shotObject
+ if meleeHit then attack.approachEligible=false end
  if amount>0 and world.reduceDirectHit then amount=world.reduceDirectHit(owner,target,recipe,attack,amount,contact) end
  local damage=math.min(target.hp,amount)
  if tune.nonlethal or target.statuses.endure then damage=math.min(damage,math.max(0,target.hp-1))end
@@ -625,10 +638,12 @@ function M.hit(world,owner,target,recipe,x,y,attack,shot,hitDX,hitDY,contact)
  local customPush=world.hitPush and world.hitPush(owner,target,recipe,attack,shot)
  local push=customPush or tune.knockback
  if tune.finisher_push and hitIndex==(tune.hit_count or 1)then push=tune.finisher_push end
+ if push and not tune.pull then push=B.pushDistance(push,tune.fixed_knockback) end
  if damage>0 and not armored and not target.toss and world.physicalPush then
   push=world.physicalPush(owner,recipe,attack,push,customPush==nil and not tune.finisher_push)
  end
- if push and push>0 and not absorbed and not armored and not target.toss then
+ local canDisplace=not tune.knockback_seconds or target.hp>0 and (damage>0 or tune.no_damage or tune.end_stun)
+ if push and push>0 and canDisplace and not absorbed and not armored and not target.toss then
   local dx=hitDX or attack.dx or M.dirs[attack.facing+1][1]
   local dy=hitDY or attack.dy or M.dirs[attack.facing+1][2]
    if tune.pull then
@@ -637,13 +652,23 @@ function M.hit(world,owner,target,recipe,x,y,attack,shot,hitDX,hitDY,contact)
     local rx,ry=M.normalize(target.x-owner.x,target.y-owner.y)
     if rx~=0 or ry~=0 then dx,dy=rx,ry end
    end
+  -- A continuing lunge would close this much of the gap opened by the shove.
+  -- Credit each foe once, even if another pulse connects during the same lunge.
+  if meleeHit and not tune.pull and (attack.remainingLunge or 0)>0
+   and not (attack.lungePushTargets and attack.lungePushTargets[target]) then
+   local forward=math.max(0,attack.dx*dx+attack.dy*dy)
+   push=push+attack.remainingLunge*forward
+   attack.lungePushTargets=attack.lungePushTargets or {}
+   attack.lungePushTargets[target]=true
+  end
   if tune.knockback_seconds then
-   if (damage>0 or tune.no_damage or tune.end_stun) and target.hp>0 then
-    if tune.spin_target then B.interrupt(target);target.dodge=nil end
-    target.knockback={dx=dx,dy=dy,distance=push,duration=tune.knockback_seconds,
-      spinFacing=tune.spin_target and target.facing,remaining=tune.knockback_seconds,wallStun=tune.wall_stun or 0,endStun=tune.end_stun,source=owner}
-   end
+   if tune.spin_target then B.interrupt(target);target.dodge=nil end
+   target.knockback={dx=dx,dy=dy,distance=push,duration=tune.knockback_seconds,
+     spinFacing=tune.spin_target and target.facing,remaining=tune.knockback_seconds,wallStun=tune.wall_stun or 0,endStun=tune.end_stun,source=owner}
+   if not tune.pull then target.knockback.launchDX,target.knockback.launchDY=dx,dy end
   else
+   local input=world.stepInputs and world.stepInputs[target.id]
+   if not tune.pull and input then dx,dy=M.knockbackDirection(dx,dy,input.mx or 0,input.my or 0) end
    M.sweepBody(world,target,dx*push,dy*push,false)
   end
  end
@@ -660,6 +685,7 @@ function M.hit(world,owner,target,recipe,x,y,attack,shot,hitDX,hitDY,contact)
  if tune.impact and tune.kind~='strike' then
   local effect=M.effect(world,tune.impact,x,y,attack.facing,(tune.pull or tune.revision=="poison" or tune.impact_follow) and target or nil,tune.impact_speed)
   if effect then
+   if tune.impact_on_miss then attack.playedImpact=true end
    effect.drawScale=tune.impact_scale
    if tune.revision=='fury_cutter' then effect.furyGlow=(attack.mistyNativePower or 10)/160 end
   end
@@ -728,6 +754,7 @@ local function melee(world,a,attack,recipe)
       and (not contact or subX*d[1]+subY*d[2]<=(target.x+target.hurtX-x)*d[1]+(target.y+target.hurtY-y)*d[2]) then
      if attack.nearMisses then attack.nearMisses[target]=false end
      world.damageSubstitute(a,sub,recipe,attack,1)
+     if p.kind=='melee' then attack.approachEligible=false end
      attack.hit[target.id]=true;contacted=true;contact=false;attack.hadHit=true
     end
    end
@@ -762,6 +789,7 @@ local function pullIntoGust(world,p,tune,dt,groundOffset)
  end
 end
 function M.step(world,dt,inputs)
+ world.stepInputs=inputs -- Instantaneous shoves use the defender's input from this tick.
  -- Resolve group hits as one simulation tick, so an area attack cannot end
  -- the battle before its remaining contacts solely because of actor order.
  local groupTick=#world.actors>2
@@ -784,7 +812,7 @@ function M.step(world,dt,inputs)
   if world.beforeActorStep then world.beforeActorStep(a,input,dt) end
   M.lockedTarget(world,a)
   if a.knockback then
-   advanceKnockback(world,a,dt)
+   advanceKnockback(world,a,dt,input)
   elseif a.hp>0 and not world.winner then
    if input.dodge then M.dodge(world,a,input.mx,input.my)end
    if not a.attack and not a.dodge and not B.blocked(a,"attack",input.attack) then
@@ -894,6 +922,7 @@ function M.step(world,dt,inputs)
     if lungeDistance and elapsed-dt<lungeSeconds then
      local used=math.max(0,math.min(elapsed,lungeSeconds)-math.max(0,elapsed-dt))
      local travel=lungeDistance/lungeSeconds*used
+     attack.remainingLunge=lungeDistance*math.max(0,1-elapsed/lungeSeconds)
      local fromX,fromY=a.x,a.y
      M.sweepBody(world,a,attack.dx*travel,attack.dy*travel,true)
      if attack.onLungeTravel and (fromX~=a.x or fromY~=a.y) then
@@ -1042,6 +1071,7 @@ function M.step(world,dt,inputs)
  for _,actor in ipairs(world.actors)do restorePhaseLock(world,actor);M.faceTarget(world,actor)end
  if world.afterStep then world.afterStep(dt) end
  if groupTick then M.endOutcome(world)end
+ world.stepInputs=nil
 end
 function M.ai(world,id)
  local a=world.actors[id];local target=M.target(world,a)

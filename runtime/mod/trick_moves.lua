@@ -99,7 +99,7 @@ return function(K)
    end
    if (B.config(r).revision~='toss' and not c.vitalThrowDistance) or S.startupArmored(w,b) or (b.attack and b.statuses.withdraw and b.attack==b.statuses.withdraw.cast) then return defer and defer(a,b,r,c,amount)end
    if b.toss then return true end
-   local t={owner=a,target=b,recipe=r,cast=c,damage=amount,age=0,duration=.22,dx=c.dx,dy=c.dy,distance=c.vitalThrowDistance or 45}
+   local t={owner=a,target=b,recipe=r,cast=c,damage=amount,age=0,duration=.22,dx=c.dx,dy=c.dy,distance=c.vitalThrowDistance or B.pushDistance(45)}
    if w.physicalPush then t.distance=w.physicalPush(a,r,c,t.distance) end
    b.toss=t;B.interrupt(b);b.dodge=nil;b.knockback=nil
    w.tosses[#w.tosses+1]=t;return true

@@ -68,12 +68,13 @@
     },
     "MOVE_ROAR": {
       "cost": 19,
-      "description": "Drive a foe backward and stun it when it stops.",
+      "description": "Drive a foe back up to 100 px and stun it when it stops.",
       "behavior": {
         "kind": "melee"
       },
       "tuning": {
-        "knockback": 64,
+        "knockback": 100,
+        "fixed_knockback": true,
         "knockback_seconds": 0.27,
         "cooldown": 2.6,
         "recovery": 0.22,

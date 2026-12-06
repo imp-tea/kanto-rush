@@ -281,9 +281,9 @@
     },
     "MOVE_PSYCHIC": {
       "cost": 27,
-      "description": "Grip a nearby foe, pull it closer and lower its Special Defense.",
+      "description": "Distort the field and strike in a 36 px radius around yourself. Hits lower Special Defense for five seconds.",
       "behavior": {
-        "kind": "melee",
+        "kind": "area",
         "status": null
       },
       "tuning": {
@@ -331,21 +331,21 @@
         "sure_hit": null,
         "radial_falloff": null,
         "weather": null,
-        "pull": true,
-        "range": 38,
-        "radius": 6,
+        "pull": null,
+        "range": 36,
+        "radius": 0,
         "damage": 22,
         "recovery": 0.22,
         "cooldown": 2.6,
         "revision": "s_psychic",
-        "knockback": 12,
-        "knockback_seconds": 0.16
+        "knockback": null,
+        "knockback_seconds": null,
+        "fixed_range": true,
+        "center_on_feet": true
       },
       "presentation": {},
       "assistance": {},
-      "deferred": [
-        "Native cosmetic background FX222 remains absent; two local procedural target ripples provide the readable Psychic impact."
-      ]
+      "deferred": []
     },
     "MOVE_SECRET_POWER": {
       "cost": 20,

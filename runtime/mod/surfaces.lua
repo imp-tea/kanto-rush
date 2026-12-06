@@ -827,7 +827,7 @@ return function(kernel,ground,Terrain)
       (c.sludge and not c.ice and not hasType(a,Types.ID.POISON) and not hasType(a,Types.ID.STEEL)))
   end
   function G:steer(a,input)
-    if not input or input.dodge or not grounded(a) then return end
+    if not input or input.dodge or (a.knockback and a.knockback.launchDX) or not grounded(a) then return end
     local c=self:at(a.x,a.y)
     if unsafe(a,c) then
       local best,bx,by=math.huge,0,0

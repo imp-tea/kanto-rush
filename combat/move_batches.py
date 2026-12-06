@@ -147,7 +147,7 @@ FX_ROLES = set(
 )
 FX_ROLES.update({"terrain_leaf_fx", "terrain_stone_fx", "terrain_water_fx"})
 BOOLEAN = set(
-    "startup_armor allow_body_fallback allow_fx_fallback blink body_stationary chain_stun channel cleanse emerge_attack expire_impact finish_body fixed_range ground_fx nonlethal preview_only procedural_beam projectile_fit_lifetime radial_push requires_sleep rest status_on_last_hit strict_range sure_hit track_target_on_release".split()
+    "startup_armor allow_body_fallback allow_fx_fallback blink body_stationary chain_stun channel cleanse emerge_attack expire_impact finish_body fixed_knockback fixed_range ground_fx nonlethal preview_only procedural_beam projectile_fit_lifetime radial_push requires_sleep rest status_on_last_hit strict_range sure_hit track_target_on_release".split()
 )
 STRINGS = set(
     "kind status body_policy damage_mode electric_kind phase_kind projectile_art projectile_variant release_variant weather status_cue".split()
@@ -159,6 +159,7 @@ NUMBERS = (
     | ASSISTANCE
 )
 NUMBERS.update({"end_stun", "regen_fraction", "strafe_power", "status_stages", "impact_scale"})
+BOOLEAN.update({"center_on_feet", "impact_on_miss"})
 BOOLEAN.update(
     {"breaks_startup_armor", "through_walls", "move_while_cast", "impact_follow", "no_damage", "pull"}
 )
