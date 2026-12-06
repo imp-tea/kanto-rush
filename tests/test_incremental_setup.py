@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -59,13 +60,12 @@ class IncrementalSetupTest(unittest.TestCase):
         runtime = self.root / "runtime"
         rule = self.root / "combat/rules/test.json"
         mod = runtime / "mod/field_dialogue.lua"
-        for name in ("play.py", "requirements.txt", "installer/love.py", "installer/receipt.py",
-                     "installer/transaction.py", *("runtime/" + name for name in receipt.MENU_FILES),
-                     *("runtime/kernel/" + name + ".lua" for name in receipt.KERNEL_MODULES)):
-            file = self.root / name
-            file.parent.mkdir(exist_ok=True, parents=True)
-            file.touch()
-        for file in (mod, rule):
+        # Use the real generator dependency graph, with isolated source edits.
+        for folder in ("combat", "installer", "runtime"):
+            shutil.copytree(play.ROOT / folder, self.root / folder, ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copyfile(play.ROOT / "requirements.txt", self.root / "requirements.txt")
+        driver = runtime / "verify.lua"
+        for file in (mod, rule, driver):
             file.parent.mkdir(exist_ok=True, parents=True)
             file.touch()
 
@@ -73,6 +73,8 @@ class IncrementalSetupTest(unittest.TestCase):
             return receipt.input_stamps(self.root, receipt.direct_sources(runtime))
 
         build, original = inputs()
+        driver.write_text("-- exercise a new Combat Lab option")
+        self.assertEqual(inputs(), (build, original))
         mod.write_text("return 2")
         (runtime / "kernel/sim.lua").write_text("return 3")
         (runtime / "kanto_new_game.lua").write_text("return 4")
@@ -86,7 +88,47 @@ class IncrementalSetupTest(unittest.TestCase):
                          {receipt.MOD + "/field_dialogue.lua", receipt.MOD + "/new.lua",
                           receipt.ENGINE + "/kanto_new_game.lua", receipt.KERNEL})
         rule.write_text("{}")
-        self.assertNotEqual(inputs()[0], build)
+        def invalidated():
+            current, _ = inputs()
+            return {group for group in build if build[group] != current[group]}
+        self.assertEqual(invalidated(), {"combat"})
+        rule.write_text("")
+        for path, groups in (
+            (runtime / "backdrop.json", {"backdrop"}),
+            (runtime / "audio_profiles.py", {"audio"}),
+            (runtime / "kanto_import_firered.lua", {"firered"}),
+            (runtime / "kanto_import_rescue.lua", {"rescue"}),
+            (self.root / "combat/shiny.py", {"shiny"}),
+            (runtime / "engine/story-start.patch", {"engine"}),
+        ):
+            with self.subTest(path=path):
+                original = path.read_bytes()
+                path.write_bytes(original + b"\n")
+                self.assertEqual(invalidated(), groups)
+                path.write_bytes(original)
+
+        order = self.root / "combat/rules/story-loadouts.json"
+        overrides = json.loads(order.read_text())
+        overrides["1"].reverse()
+        order.write_text(json.dumps(overrides))
+        self.assertEqual(invalidated(), {"loadouts"})
+        del overrides["1"]
+        order.write_text(json.dumps(overrides))
+        self.assertEqual(invalidated(), {"loadouts", "combat"})
+
+    def test_legacy_lab_receipts_reuse_only_matching_intact_assets(self):
+        equivalent = receipt.recorded_build(receipt.LEGACY_LAB_BUILDS[0])
+        for legacy in receipt.LEGACY_LAB_BUILDS:
+            receipt.write_receipt(self.profile, {**self.data, "build": legacy})
+            updated, refreshed = receipt.checked_receipt(self.profile, equivalent)
+            self.assertTrue(refreshed)
+            self.assertEqual(updated, {**self.data, "build": equivalent})
+            self.assertEqual(receipt.checked_receipt(self.profile, "changed assets"), (None, False))
+        for legacy in receipt.LEGACY_INTRO_BUILDS:
+            earlier = receipt.recorded_build(legacy)
+            self.assertEqual({k for k in earlier if earlier[k] != equivalent[k]}, {"engine"})
+        (self.profile / receipt.MOD / "library.lua").unlink()
+        self.assertEqual(receipt.checked_receipt(self.profile, equivalent), (None, False))
 
     def test_staged_check_failure_preserves_installation_and_save(self):
         source = self.root / "new.lua"

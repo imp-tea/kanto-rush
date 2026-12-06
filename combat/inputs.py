@@ -84,7 +84,7 @@ def recipes(dex, levels, machines, moves, selectors, starter_moves=()):
     }
 
 
-def make_inputs(fr, pmd, folder, effects, all_species=False):
+def make_inputs(fr, pmd, folder, effects, all_species=False, body_sheet=sheet):
     moves, evidence, keys, selectors = move_tables(pmd)
     categories, parents, teaching, rock_slide, sketches = firered_rules(fr, keys)
     parents = {child: parent for child, parent in parents.items() if parent <= 251}
@@ -104,7 +104,7 @@ def make_inputs(fr, pmd, folder, effects, all_species=False):
         if dex == 201 and mon != 201:
             suffix = {415: "emark", 416: "qmark"}.get(mon, chr(97 + mon - 201))
             key = "unown_" + suffix
-        raw = sheet(pmd, mon, dex, key, folder)
+        raw = body_sheet(pmd, mon, dex, key, folder)
         if key.startswith("unown_"):
             forms[key] = raw
             continue

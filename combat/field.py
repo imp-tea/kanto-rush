@@ -17,6 +17,7 @@ from sprite_fitting import Fitter
 from inheritance import Inheritance, add_field_teaching, add_rock_slide
 from pilot_rules import ARENA_RULES
 from serialize import lua
+from loadouts import equipped
 from sprites import POSTGAME, TICK
 import rescue_bodies
 
@@ -634,10 +635,7 @@ def build_field(target, library, inputs):
                 )
             ]
         preferred = story_loadouts.get(str(dex), list(dict.fromkeys(default_actions + actions)))
-        available = {row["key"] for row in pool}
-        pack["defaultFieldMoves"][str(dex)] = [
-            f"{dex:03}:MOVE_{move}" for move in preferred if f"{dex:03}:MOVE_{move}" in available
-        ]
+        pack["defaultFieldMoves"][str(dex)] = equipped(dex, preferred, pool)
         pack["bodies"][str(dex)] = body
         image(body["image"])
     pack["rescueScales"] = extra_scales

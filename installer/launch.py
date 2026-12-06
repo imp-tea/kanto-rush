@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import quote
 from urllib.request import urlopen
 
-from installer.receipt import RECEIPT, direct_sources, input_stamps
+from installer.receipt import RECEIPT, direct_sources, input_stamps, matches_build
 from play import ROOT, locked, profile_root
 
 
@@ -84,7 +84,7 @@ def needs_setup(identity):
     if not isinstance(receipt, dict) or receipt.get("format") != 2:
         return True
     build, gameplay = input_stamps(ROOT, direct_sources(ROOT / "runtime"))
-    return receipt.get("build") != build or receipt.get("gameplay") != gameplay
+    return not matches_build(receipt.get("build"), build) or receipt.get("gameplay") != gameplay
 
 
 def check_update(identity):

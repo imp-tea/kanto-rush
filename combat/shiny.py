@@ -101,15 +101,17 @@ def portrait_pairs(rom, species):
     return result
 
 
-def build_shinies(rom, folder, target):
+def build_shinies(rom, folder, target, names=None):
     species = {
         struct.unpack_from("<H", rom, 0x251FEE + (i - 1) * 2)[0]: i
         for i in range(1, 412)
         if not 252 <= i <= 276
     }
     dest = target / "assets/shiny"
-    dest.mkdir(parents=True)
-    for path in sorted((folder / "assets/body").glob("*.png")):
+    dest.mkdir(parents=True, exist_ok=True)
+    body = folder / "assets/body"
+    paths = body.glob("*.png") if names is None else (body / name for name in names)
+    for path in sorted(paths):
         dex = int(path.stem) if path.stem.isnumeric() else 201
         pairs = portrait_pairs(rom, species[dex])
         with Image.open(path) as sheet:

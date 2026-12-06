@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from installer import launch
+from installer.receipt import LEGACY_LAB_BUILDS, recorded_build
 
 
 class PlayUpdateTest(unittest.TestCase):
@@ -109,8 +110,9 @@ class PlayUpdateTest(unittest.TestCase):
         self.mock("profile_root", return_value=profiles)
         self.mock("direct_sources", return_value={})
         gameplay = {"mods/kanto_field/example.lua": "current script"}
-        self.mock("input_stamps", return_value=("current build", gameplay))
-        current = {"format": 2, "build": "current build", "gameplay": gameplay}
+        current_build = recorded_build(LEGACY_LAB_BUILDS[0])
+        self.mock("input_stamps", return_value=(current_build, gameplay))
+        current = {"format": 2, "build": current_build, "gameplay": gameplay}
         for identity in ("kanto-rush-dev", "kanto-rush"):
             (profiles / identity).mkdir(parents=True)
             (profiles / identity / launch.RECEIPT).write_text(json.dumps(current))
@@ -121,9 +123,10 @@ class PlayUpdateTest(unittest.TestCase):
                 launch.check_update("kanto-rush")
                 self.setup.assert_called_once_with("kanto-rush")
                 self.setup.reset_mock()
-        regular.write_text(json.dumps(current))
-        launch.check_update("kanto-rush")
-        self.setup.assert_not_called()
+        for build in (current_build, *LEGACY_LAB_BUILDS):
+            regular.write_text(json.dumps({**current, "build": build}))
+            launch.check_update("kanto-rush")
+            self.setup.assert_not_called()
         self.confirm.assert_not_called()
 
     def test_dirty_and_detached_checkouts_skip_network(self):

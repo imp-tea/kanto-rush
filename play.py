@@ -1,6 +1,7 @@
 """Build and play the Kanto Rush story demo using two local GBA files."""
 
 import argparse
+import errno
 import json
 import os
 import re
@@ -13,21 +14,18 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from combat.rom import FIRERED_SHA1, RESCUE_SHA1
+from installer.assets import combat_pack, generate, native_import
+from installer.generators import output_group
+from installer.engine import BASE, TREES, UPSTREAM, engine_checkout
 from installer.love import love_executable
 from installer.receipt import (
-    COMPONENTS, ENGINE, KERNEL, MENU_FILES, MOD, RECEIPT, checked_receipt, digest_file,
+    COMPONENTS, ENGINE, KERNEL, MOD, RECEIPT, checked_receipt, digest_file,
     direct_sources, file_record, input_stamps, inventory, write_receipt,
 )
 from installer.transaction import publish, recover
 
 ROOT = Path(__file__).resolve().parent
 RUNTIME = ROOT / "runtime"
-BASE = "d85a61768fd554c9fe7faa05a8fadab3ab783a63"
-UPSTREAM = "https://github.com/bryanthaboi/gen1recomp.git"
-TREES = {
-    "field-engine": "3cae18c8b6f0cc0d3b5a4ff4eda1175ca79534bc",
-    "ability-capsule": "500f520d65a63e502fbe41f0b94bf61ab773428a",
-}
 CREDIT = "Based on the Pokemon Gen 1 Recompilation Project by BOIS CLUB GAMES, LLC (https://github.com/bryanthaboi/gen1recomp)"
 
 
@@ -80,66 +78,6 @@ def profile_root():
     )
 
 
-def engine_checkout(source, work, engine):
-    def git(*args, **kwargs):
-        return subprocess.run(
-            ["git", "-c", "core.autocrlf=false", "-C", str(work), *args],
-            check=True,
-            **kwargs,
-        )
-
-    work.mkdir()
-    git("init", "-q")
-    git("fetch", "--quiet", "--no-tags", "--depth=1", source, BASE)
-    git("read-tree", BASE)
-    for name in (*TREES, "story-start"):
-        git(
-            "apply",
-            "--cached",
-            "--whitespace=nowarn",
-            str(RUNTIME / "engine" / (name + ".patch")),
-        )
-        if (
-            name in TREES
-            and git("write-tree", capture_output=True).stdout.decode().strip()
-            != TREES[name]
-        ):
-            raise ValueError(f"Unexpected engine tree after {name}")
-    reserved = {
-        "src/import/" + n + ".lua"
-        for n in (
-            "LauncherView",
-            "LauncherSettings",
-            "OnlinePanel",
-            "CartLabelArt",
-            "CartShape",
-            "RomImporter",
-        )
-    }
-    reserved.add("src/mods/LauncherMods.lua")
-    files = git("ls-files", "-z", capture_output=True).stdout.decode().split("\0")
-    files = [
-        p
-        for p in files
-        if (
-            p.startswith(("src/", "data/", "assets/", "native/"))
-            or p in {"main.lua", "conf.lua", "LICENSE.MD"}
-        )
-        and p not in reserved
-        and not p.startswith(("assets/launcher/", "assets/labels/"))
-    ]
-    engine.mkdir()
-    git(
-        "checkout-index",
-        "--stdin",
-        "-z",
-        "--prefix=" + engine.resolve().as_posix() + "/",
-        input=("\0".join(files) + "\0").encode(),
-    )
-    for name in ("kanto_setup.lua", *MENU_FILES):
-        shutil.copyfile(RUNTIME / name, engine / name)
-
-
 def run_love(executable, engine, identity, mode, timeout=None, **extra):
     env = {
         k: v for k, v in os.environ.items() if not k.startswith(("POKEPORT_", "KANTO_"))
@@ -178,58 +116,81 @@ def locked(profile):
         yield
 
 
-def gameplay_update(profile, executable, receipt, sources, gameplay, changed):
+def stage_tree(source, dest):
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if sys.platform == "darwin":
+        # APFS can clone a whole directory in one operation, including its children.
+        import ctypes
+        clone = ctypes.CDLL(None, use_errno=True).clonefile
+        clone.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint32]
+        if clone(os.fsencode(source), os.fsencode(dest), 0) == 0:
+            return
+        error = ctypes.get_errno()
+        if error not in (errno.ENOTSUP, errno.EXDEV, errno.EINVAL, errno.ENOSYS):
+            raise OSError(error, os.strerror(error), str(source))
+    shutil.copytree(source, dest)
+
+
+def gameplay_update(profile, executable, receipt, sources, gameplay, changed, *,
+                    groups=(), damaged=(), roms=None, engine_source=None):
+    changed = set(changed)
+    groups = set(groups)
     # This staging directory is also LÖVE's disposable save identity. The
     # engine may write caches while running, so copies must be independent.
     with tempfile.TemporaryDirectory(prefix="kanto-rush-verify-", dir=profile.parent) as folder:
         stage = Path(folder)
         engine = profile / ENGINE
         parts = COMPONENTS[:-1]
-        if any(name.startswith(ENGINE + "/") for name in changed):
+        if "engine" in groups or any(name.startswith(ENGINE + "/") for name in changed):
             engine = stage / ENGINE
             parts = COMPONENTS
         for name in parts:
             dest = stage / name
-            if sys.platform == "darwin":
-                # Apple's cp clones files on APFS and copies them on other volumes.
-                # Both paths isolate writes made by the staged game.
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                subprocess.run(["/bin/cp", "-cR", profile / name, dest], check=True)
-            else:
-                shutil.copytree(profile / name, dest)
+            if not (profile / name).exists():
+                dest.mkdir(parents=True)
+                continue
+            stage_tree(profile / name, dest)
 
         for name in changed:
             path = stage / name
             if name not in gameplay:
-                path.unlink()
+                path.unlink(missing_ok=True)
             elif name == KERNEL:
                 from assemble import build_kernel
-                build_kernel(stage / MOD)
+                if groups:
+                    groups.add("kernel")
+                else:
+                    build_kernel(stage / MOD)
             else:
+                path.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(sources[name], path)
                 if digest_file(path) != gameplay[name]:
                     raise ValueError("A gameplay source changed during Setup. Rerun Setup to install it.")
                 if name.endswith(".json"):
                     json.loads(path.read_text(encoding="utf-8"))
 
+        if groups:
+            generate(stage, receipt, groups, changed, damaged=damaged, root=ROOT, roms=roms,
+                     engine=engine, executable=executable, engine_source=engine_source, run_love=run_love)
         story_files = {ENGINE + "/" + name for name in ("kanto_profiles.lua", "kanto_roster.lua", "kanto_starters.lua")}
         if story_files.intersection(changed) or MOD + "/starter_balls.lua" in changed:
             print("Checking the story and save flows in a disposable profile…", flush=True)
             run_checks(engine, stage, executable, story_checks())
-        else:
+        elif changed:
             scripts = [name.removeprefix(ENGINE + "/") for name in changed if name in gameplay and name.endswith(".lua")]
             (stage / "setup-scripts.txt").write_text("\n".join(scripts), encoding="utf-8")
             run_checks(engine, stage, executable, [(ROOT / "tests/setup_smoke.lua", "setup-smoke-ok")])
 
         for name in changed:
-            if name in gameplay:
+            if (stage / name).is_file():
                 receipt["files"][name] = file_record(stage / name)
             else:
                 del receipt["files"][name]
         check_inputs(build=receipt["build"], gameplay=gameplay)
         receipt["gameplay"] = gameplay
         write_receipt(stage, receipt)
-        publish(stage, profile, (*changed, RECEIPT))
+        publish(stage, profile, (*sorted(changed), RECEIPT))
+        print(f"Installed {len(changed)} changed game file(s).", flush=True)
 
 
 def check_inputs(build, gameplay):
@@ -242,13 +203,20 @@ def setup(args, profile, executable):
     sources = direct_sources(RUNTIME)
     build, gameplay = input_stamps(ROOT, sources)
     sys.path[:0] = [str(RUNTIME), str(ROOT / "combat")]
+    source = str(Path(args.engine_source).resolve()) if args.engine_source else UPSTREAM
     if not args.force:
-        receipt, refreshed = checked_receipt(profile, build)
+        damaged = set()
+        receipt, refreshed = checked_receipt(profile, build, damaged)
         if receipt:
             previous = receipt["gameplay"]
-            changed = sorted(name for name in gameplay.keys() | previous.keys()
-                             if gameplay.get(name) != previous.get(name))
-            if not changed:
+            changed = {name for name in gameplay.keys() | previous.keys()
+                       if gameplay.get(name) != previous.get(name) or name in damaged}
+            groups = {name for name in build if build[name] != receipt["build"].get(name)}
+            groups.update(output_group(name) for name in damaged if name not in previous)
+            receipt["build"] = build
+            if "engine" in groups:
+                receipt.update(base=BASE, engine_tree=TREES["ability-capsule"])
+            if not changed and not groups:
                 if refreshed:
                     write_receipt(profile, receipt)
                 print(f"Already verified. Installed files match this checkout. Ready to play in {profile}")
@@ -256,12 +224,15 @@ def setup(args, profile, executable):
             # A new source file overlapping an existing installed file needs a
             # full assembly to resolve ownership and generator precedence.
             if all(name in previous or not (profile / name).exists() for name in changed):
-                print(f"Checking {len(changed)} changed gameplay file(s) against the installed assets…", flush=True)
-                gameplay_update(profile, executable, receipt, sources, gameplay, changed)
-                print(f"Gameplay update verified. Ready to play in {profile}")
+                if groups:
+                    print("Updating generated assets: " + ", ".join(sorted(groups)), flush=True)
+                if changed:
+                    print(f"Checking {len(changed)} changed gameplay file(s) against the installed assets…", flush=True)
+                gameplay_update(profile, executable, receipt, sources, gameplay, changed,
+                                groups=groups, damaged=damaged, roms=(fr, pmd), engine_source=source)
+                print(f"Update verified. Ready to play in {profile}")
                 return
     from assemble import assemble
-    source = str(Path(args.engine_source).resolve()) if args.engine_source else UPSTREAM
     identity = "kanto-rush-import-" + uuid.uuid4().hex
     stage = profile.parent / identity
     stage.mkdir()
@@ -272,34 +243,9 @@ def setup(args, profile, executable):
             print("Preparing the pinned engine", flush=True)
             engine_checkout(source, work / "git", engine)
             print("Importing FireRed and Red Rescue Team", flush=True)
-            receipt = work / "import.path"
-            run_love(
-                executable,
-                engine,
-                identity,
-                "import",
-                KANTO_IMPORT_RECEIPT=str(receipt),
-                KANTO_FIRERED=str(fr),
-                KANTO_RESCUE_TEAM=str(pmd),
-                POKEPORT_BACKGROUND="1",
-            )
-            if Path(receipt.read_text(encoding="utf-8")).resolve() != stage.resolve():
-                raise ValueError("LÖVE used an unexpected import directory.")
-            mod = stage / "mods/kanto_field"
-            subprocess.run(
-                [
-                    sys.executable,
-                    str(ROOT / "combat/build.py"),
-                    "--all-species",
-                    "--firered",
-                    str(fr),
-                    "--rescue-team",
-                    str(pmd),
-                    "--output",
-                    str(mod),
-                ],
-                check=True,
-            )
+            native_import(run_love, executable, engine, stage, "all", fr, pmd)
+            mod = stage / MOD
+            combat_pack(ROOT, mod, fr, pmd, shinies=True, cache=not args.force)
             print(
                 "Building the combat kernel, audio, maps and field graphics", flush=True
             )
@@ -339,9 +285,7 @@ def verify(profile, executable, *, encounters=False):
     scratch.mkdir()
     try:
         for name in ("firered", "asset_packs/pmd_red", "mods/kanto_field"):
-            shutil.copytree(
-                profile / name, scratch / name, copy_function=shutil.copyfile
-            )
+            stage_tree(profile / name, scratch / name)
         if encounters:
             checks = [(ROOT / "tests" / f"{name}.lua", f"{name}-verified.txt")
                       for name in ("wild_shuffle", "habitat_reports", "trainer_teams")]

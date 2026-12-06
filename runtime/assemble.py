@@ -12,7 +12,7 @@ sys.path.insert(0, str(HERE.parent / "combat"))
 from arena_sizes import measure_idle, size_catalog
 from audio_profiles import generate
 from compare import read_table
-from lab_assets import build_lab_assets
+from lab_assets import build_catalog, build_portraits
 from installer.receipt import KERNEL_MODULES
 
 
@@ -47,23 +47,15 @@ def build_kernel(mod):
     (mod / "kernel.lua").write_text("\n".join(lines) + "\nreturn modules\n", encoding="utf-8")
 
 
-def assemble(profile, mod, rescue_rom):
-    shutil.copytree(HERE / "mod", mod, dirs_exist_ok=True)
-    recipes, sizes = {}, []
+def build_scales(mod):
+    sizes = []
     for part in read_table(mod / "library.lua")["parts"]:
         if part.startswith("field-bodies-"):
             for body in read_table(mod / part)["bodies"].values():
                 if body["species_id"] <= 151:
                     sizes.append(measure_idle(body, mod))
-        elif part.startswith("field-moves-"):
-            for key, row in read_table(mod / part)["moves"].items():
-                move = key.split(":")[1]
-                if move not in recipes or key < recipes[move]["id"]:
-                    recipes[move] = {k: row[k] for k in ("id", "move_type", "adaptation")}
-    assert len(sizes) == 151 and recipes
-    size_data = size_catalog(sorted(sizes, key=lambda row: row["dex"]))
-    build_lab_assets(mod, rescue_rom.read_bytes())
-    scales = size_data["species"]
+    assert len(sizes) == 151
+    scales = size_catalog(sorted(sizes, key=lambda row: row["dex"]))["species"]
     scale_lua = (
         "return {\n"
         + "".join(
@@ -72,12 +64,25 @@ def assemble(profile, mod, rescue_rom):
         + "}\n"
     )
     (mod / "field-species-scales.lua").write_text(scale_lua, encoding="utf-8")
-    build_kernel(mod)
+
+
+def build_audio(profile, mod):
+    recipes = {}
+    for part in read_table(mod / "library.lua")["parts"]:
+        if part.startswith("field-moves-"):
+            for key, row in read_table(mod / part)["moves"].items():
+                move = key.split(":")[1]
+                if move not in recipes or key < recipes[move]["id"]:
+                    recipes[move] = {k: row[k] for k in ("id", "move_type", "adaptation")}
+    assert recipes
     generate(
         json.loads((profile / "kanto-audio-input.json").read_text(encoding="utf-8")),
         recipes,
         mod / "combat_audio_profiles.lua",
     )
+
+
+def build_backdrop(mod):
     backdrop = json.loads((HERE / "backdrop.json").read_text(encoding="utf-8"))
     tiles = backdrop.pop("tiles")
     backdrop["rows"] = ["".join(f"{tiles[cell]:04x}" for cell in row) for row in backdrop["rows"]]
@@ -85,8 +90,22 @@ def assemble(profile, mod, rescue_rom):
         len(row) == backdrop["width"] * 4 for row in backdrop["rows"]
     )
     (mod / "kanto-backdrop.json").write_text(json.dumps(backdrop, separators=(",", ":")), encoding="utf-8")
+
+
+def shiny_stars(profile, mod):
     shutil.copyfile(
         profile / "firered/data/generated/gba/pokemon/battle_anims/tags/GOLD_STARS.png",
         mod / "assets/shiny-stars.png",
     )
+
+
+def assemble(profile, mod, rescue_rom):
+    shutil.copytree(HERE / "mod", mod, dirs_exist_ok=True)
+    build_scales(mod)
+    build_kernel(mod)
+    build_catalog(mod, rescue_rom.read_bytes())
+    build_portraits(mod)
+    build_audio(profile, mod)
+    build_backdrop(mod)
+    shiny_stars(profile, mod)
     flight_shadow(mod)
