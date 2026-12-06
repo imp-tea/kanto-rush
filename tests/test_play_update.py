@@ -1,5 +1,6 @@
 """Exercise the Play updater against two real Git repositories, without network access."""
 
+import json
 import subprocess
 import tempfile
 import unittest
@@ -84,6 +85,46 @@ class PlayUpdateTest(unittest.TestCase):
         self.assertEqual(self.git(self.player, "rev-parse", "HEAD"), self.base)
         self.assertEqual(self.git(self.player, "rev-parse", "@{u}"), self.base)
         self.setup.assert_not_called()
+
+    def test_regular_play_updates_published_checkout_without_a_terminal(self):
+        # An interrupted Setup for the old revision must not hide a newer release.
+        pending = self.player / "build/pending-update-kanto-rush"
+        pending.write_text(self.base)
+        self.confirm.return_value = False
+        with (
+            patch("sys.argv", ["Play", "kanto-rush"]),
+            patch("sys.stdin.isatty", return_value=False),
+            patch("installer.launch.subprocess.call", return_value=0) as play,
+        ):
+            self.assertEqual(launch.main(), 0)
+        self.assertEqual(self.git(self.player, "rev-parse", "HEAD"), self.tip)
+        self.assertFalse(pending.exists())
+        self.setup.assert_called_once_with("kanto-rush")
+        self.confirm.assert_not_called()
+        self.assertEqual(play.call_args.args[0][-3:], ["--identity", "kanto-rush", "play"])
+
+    def test_already_at_published_tip_checks_the_regular_profiles_inputs(self):
+        self.git(self.player, "pull", "--ff-only")
+        profiles = self.player.parent / "profiles"
+        self.mock("profile_root", return_value=profiles)
+        self.mock("direct_sources", return_value={})
+        gameplay = {"mods/kanto_field/example.lua": "current script"}
+        self.mock("input_stamps", return_value=("current build", gameplay))
+        current = {"format": 2, "build": "current build", "gameplay": gameplay}
+        for identity in ("kanto-rush-dev", "kanto-rush"):
+            (profiles / identity).mkdir(parents=True)
+            (profiles / identity / launch.RECEIPT).write_text(json.dumps(current))
+        regular = profiles / "kanto-rush" / launch.RECEIPT
+        for change in ({"build": "old build"}, {"gameplay": {}}, {"format": 1}):
+            with self.subTest(change=change):
+                regular.write_text(json.dumps({**current, **change}))
+                launch.check_update("kanto-rush")
+                self.setup.assert_called_once_with("kanto-rush")
+                self.setup.reset_mock()
+        regular.write_text(json.dumps(current))
+        launch.check_update("kanto-rush")
+        self.setup.assert_not_called()
+        self.confirm.assert_not_called()
 
     def test_dirty_and_detached_checkouts_skip_network(self):
         (self.player / "scratch").touch()
