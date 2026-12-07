@@ -29,6 +29,8 @@ If the opening matchup stalls, hold **Back** on the controller or **R** on the k
 
 ## On foot
 
+Use the left stick or D-pad to navigate the title menu, the Start menu and the Combat Lab editor.
+
 | Action | Controller (Xbox labels) | Keyboard |
 |---|---|---|
 | Walk Red | Left stick or D-pad | WASD or arrow keys |

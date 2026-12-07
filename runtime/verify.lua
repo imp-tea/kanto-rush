@@ -9,6 +9,12 @@ return function(game)
     game:gamepadreleased(nil,button)
     frames(2)
   end
+  local function stick(axis,value,hold)
+    game:gamepadaxis(nil,axis,value)
+    frames(hold or 1)
+    game:gamepadaxis(nil,axis,0)
+    frames(2)
+  end
   local function waitFor(label, cond, step, limit)
     for _=1,limit do
       if cond() then return end
@@ -202,19 +208,21 @@ return function(game)
     end
     waitFor("title menu fade",ready,function() frames(2) end,100)
     love.math.setRandomSeed(1407)
-    ui("dpdown")
+    stick("lefty",1)
     ui("a")
     waitFor("Combat Lab editor",function() return game.kantoCombatLab.editing end,function() frames(2) end,100)
     assert(game.session.combatLab and game.session.map=="FR_COMBAT_LAB_1")
     local function taps(key,n) for i=1,n do ui(key) end end
     assert(game:saveGame()==false,"Saving in the Lab editor must be disabled")
     -- Choose a Lab-only player and assign a type passive and a compatible TM.
-    taps("dpdown",3);ui("a");ui("a") -- player, species #004
-    taps("rightshoulder",4);taps("dpright",4);ui("a") -- #152 Chikorita
-    ui("dpdown");ui("dpright")
+    stick("lefty",.2);stick("righty",1) -- drift and aim leave the selection alone
+    stick("lefty",1,21);frames(25) -- hold for two rows, then center to stop repeating
+    stick("lefty",1);ui("a");ui("a") -- player, species #004
+    taps("rightshoulder",4);taps("dpright",3);stick("leftx",1);ui("a") -- #152 Chikorita
+    stick("lefty",1);stick("leftx",1)
     ui("dpdown");ui("a");taps("leftshoulder",6);ui("a") -- first passive
     ui("dpdown");ui("a");ui("dpdown");ui("a") -- first held item
-    ui("dpdown");ui("a");taps("leftshoulder",6);ui("dpdown");ui("a") -- Attract (TM45)
+    ui("dpdown");ui("a");taps("leftshoulder",6);stick("lefty",1);ui("a") -- Attract (TM45)
     ui("b");taps("dpdown",2);ui("a") -- second enemy
     ui("a")
     for i=1,43 do game.kantoCombatLab.input("up") end -- first species in the grid
@@ -223,15 +231,15 @@ return function(game)
     ui("dpdown");ui("dpright") -- Boss AI
     taps("dpdown",8);ui("a");ui("rightshoulder");ui("a");ui("b") -- last move in slot 8
     ui("dpdown");ui("a") -- third enemy
-    taps("dpdown",3);taps("dpleft",2);ui("b") -- Trainer -> Wild -> Passive
-    taps("dpup",4) -- Arena
+    taps("dpdown",3);ui("dpleft");stick("leftx",-1);ui("b") -- Trainer -> Wild -> Passive
+    taps("dpup",3);stick("lefty",-1) -- Arena
     for i=1,4 do
       ui("dpright")
       assert(game.session.map=="FR_COMBAT_LAB_"..(i%4+1))
     end
     ui("dpup");ui("a");ui("a") -- position, grab player
     game:gamepadaxis(nil,"lefty",1);frames(30);game:gamepadaxis(nil,"lefty",0)
-    ui("a");ui("b");ui("dpup");ui("a")
+    ui("back") -- begin directly while positioning the player
     local s=assert(Stack.top().mod)
     local player=s.world.actors[1]
     assert(s.lab and #s.world.actors==4 and s.world.actors[3].labSkill=="gym")
@@ -269,6 +277,8 @@ return function(game)
     ui("start");local paused=s.world.time;frames(6);assert(s.world.time==paused);ui("start")
     ui("dpdown");paused=s.world.time;frames(5);assert(s.world.time==paused)
     ui("back");assert(game.kantoCombatLab.editing)
+    ui("dpup");ui("b");ui("b") -- snap from Return to title to Begin live combat
+    assert(game.kantoCombatLab.editing)
     ui("a");local retry=Stack.top().mod
     assert(retry.world~=s.world and retry.world.actors[1].hp==retry.world.actors[1].maxHP)
     assert(retry.lab.fighters[1].x==startX and retry.lab.fighters[1].y==startY)
@@ -302,8 +312,10 @@ return function(game)
       waitFor("editor after faint and cry",function() return game.kantoCombatLab.editing end,function() frames(2) end,900)
     end
     verifyFinalFaint(retry,retry.world.actors[1])
-    ui("a")
+    taps("dpdown",3);ui("a");ui("a") -- reopen the player's species picker
+    stick("leftx",1);ui("back") -- start with the confirmed species
     local group=Stack.top().mod
+    assert(group.lab and group.world.actors[1].species==152)
     for i=2,3 do
       group.world.actors[i].hp=0
       sim.finishRound(group.world)
@@ -436,6 +448,13 @@ return function(game)
     error("Walk timed out: "..Map.current.." at "..Player.cellX..","..Player.cellY.." to "..x..","..y)
   end
   frames(100)
+  local StartMenu=require("src.ui.game3.start_menu")
+  ui("start")
+  assert(StartMenu.isOpen())
+  local firstRow=StartMenu.cursor
+  stick("lefty",1);assert(StartMenu.cursor~=firstRow)
+  stick("lefty",-1);assert(StartMenu.cursor==firstRow)
+  ui("b")
   walk(10,2)
   waitFor("bedroom stairs",function() return Map.current=="FR_PLAYERS_HOUSE_1F" end,function() step("left") end,15)
   frames(60);walk(4,8)

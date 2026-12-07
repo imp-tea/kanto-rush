@@ -22,12 +22,11 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
   local config,roster
   local page,at,side,slot,choices,choiceTitle
   local cursorX,cursorY,carry,camX,camY
-  local gx,gy,axisX,axisY,held,gridHover
-  local repeatKey,repeatAfter
+  local axisX,axisY,held
+  local repeatKey,repeatSource,repeatAfter
   local stage,world
   local function go(dest,index)
     page,at=dest,index or 1
-    gridHover=false
     repeatKey=nil
   end
   local function fit(f,x,y)
@@ -142,7 +141,7 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
     elseif page=="fighter" then
       local f=config.fighters[side]
       add("Species   "..roster.species[tostring(f.dex)].name,function()
-        go("species",f.dex);gx,gy=0,0
+        go("species",f.dex)
       end)
       add("Level   "..f.level,function(delta) f.level=clamp(f.level+(delta or 1),1,100) end)
       add("Passive   "..roster.abilityName(f.passive),function() choose("Passive",roster.abilities(f.dex),f.passive) end)
@@ -170,16 +169,12 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
     end
     return result
   end
-  local function gridCursor()
-    gx=12+((at-1)%9)*24+12
-    gy=27+(math.floor((at-1)/9)%4)*24+12
-  end
   local function gridPage(delta)
     local p=(math.floor((at-1)/36)+delta)%math.ceil(251/36)
     at=math.min(251,p*36+(at-1)%36+1)
-    gridCursor()
   end
   function L.input(key)
+    if key=="begin" then begin();return end
     if page=="species" then
       if key=="cancel" then go("fighter");return end
       if key=="ok" then
@@ -189,7 +184,7 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
       end
       if key=="prev" or key=="next" then gridPage(key=="prev" and -1 or 1);return end
       local steps={up=-9,down=9,left=-1,right=1}
-      if steps[key] then at=clamp(at+steps[key],1,251);gridCursor() end
+      if steps[key] then at=clamp(at+steps[key],1,251) end
     elseif page=="choice" then
       if key=="cancel" then go("fighter",L.parentRow);return end
       if key=="ok" then
@@ -219,7 +214,7 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
       end
     else
       local list=rows()
-      if key=="cancel" and page=="setup" then at=#list
+      if key=="cancel" and page=="setup" then go("setup")
       elseif key=="cancel" and page=="fighter" then go("setup",side+3)
       elseif key=="up" or key=="down" then at=(at-1+(key=="up" and -1 or 1))%#list+1
       elseif key=="ok" then list[at].action()
@@ -229,50 +224,51 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
       end
     end
   end
-  local pad={dpup="up",dpdown="down",dpleft="left",dpright="right",a="ok",b="cancel",back="menu",
+  local pad={dpup="up",dpdown="down",dpleft="left",dpright="right",a="ok",b="cancel",back="begin",
     start="menu",leftshoulder="prev",rightshoulder="next"}
   local keys={up="up",down="down",left="left",right="right",w="up",s="down",a="left",d="right",
-    ["return"]="ok",space="ok",escape="cancel",backspace="cancel",r="menu",pageup="prev",pagedown="next"}
+    ["return"]="ok",space="ok",escape="cancel",backspace="cancel",r="begin",pageup="prev",pagedown="next"}
+  local function button(key,phase,source)
+    if phase=="pressed" then
+      L.input(key)
+      if page~="place" and (key=="up" or key=="down" or key=="left" or key=="right") then
+        repeatKey,repeatSource,repeatAfter=key,source,.32
+      end
+    elseif repeatKey==key and repeatSource==source then repeatKey=nil end
+  end
   function L.event(e,keyboard)
     if e.phase=="axis" then
-      if e.axis=="leftx" then axisX=e.value elseif e.axis=="lefty" then axisY=e.value end
+      if e.axis=="leftx" then axisX=e.value elseif e.axis=="lefty" then axisY=e.value else return true end
+      local events=game.input:stickAxisEvents(e.axis,e.value)
+      if events and page~="place" then
+        for _,event in ipairs(events) do
+          button(event.button:match("^leftstick_(%a+)$"),event.phase,"stick")
+        end
+      end
     else
       local key=keyboard and keys[e.key] or pad[e.button]
       if key then
         held[key]=e.phase=="pressed"
-        if e.phase=="pressed" then
-          L.input(key)
-          if page~="place" and (key=="up" or key=="down" or key=="left" or key=="right") then
-            repeatKey,repeatAfter=key,.32
-          end
-        elseif repeatKey==key then repeatKey=nil end
+        button(key,e.phase,e.key or e.button)
       end
     end
     return true
   end
   function L.update(dt)
+    if repeatSource=="stick" and repeatKey~=game.input.stickDir then repeatKey=nil end
     if repeatKey then
       repeatAfter=repeatAfter-dt
       if repeatAfter<=0 then L.input(repeatKey);repeatAfter=.09 end
     end
-    local dx,dy=axisX,axisY
-    if dx*dx+dy*dy<.18^2 then dx,dy=0,0 end
     if page=="place" then
+      local dx,dy=axisX,axisY
+      if dx*dx+dy*dy<.18^2 then dx,dy=0,0 end
       dx=dx+(held.right and 1 or 0)-(held.left and 1 or 0)
       dy=dy+(held.down and 1 or 0)-(held.up and 1 or 0)
       local speed=140/math.max(1,math.sqrt(dx*dx+dy*dy))
       cursorX=clamp(cursorX+dx*speed*dt,1,world.w-1)
       cursorY=clamp(cursorY+dy*speed*dt,1,world.h-1)
       if carry and fit(carry,cursorX,cursorY) then carry.x,carry.y=cursorX,cursorY end
-    elseif page=="species" and (dx~=0 or dy~=0) then
-      if not gridHover then gridCursor();gridHover=true end
-      gx,gy=clamp(gx+dx*110*dt,12,227.9),clamp(gy+dy*110*dt,27,122.9)
-      local p=math.floor((at-1)/36)
-      at=math.min(251,1+p*36+math.floor((gx-12)/24)+9*math.floor((gy-27)/24))
-      if L.edge then L.edge=math.max(0,L.edge-dt) end
-      if (not L.edge or L.edge==0) and ((gx<=12 and dx<-.5) or (gx>=227.9 and dx>.5)) then
-        gridPage(dx<0 and -1 or 1);gx=dx<0 and 226 or 14;L.edge=.35
-      end
     end
   end
   function L.fieldViewOptions(w,h)
@@ -325,7 +321,6 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
           g.setColor(1,1,1,1);g.draw(atlas,quads[dex],x,y)
         end
       end
-      if gridHover then g.setColor(1,.91,.35,1);g.circle("line",gx,gy,3) end
       text(("%03d  %s"):format(at,roster.species[tostring(at)].name),12,125)
       text("LB/RB: page    A: choose    B: back",12,141)
     else
@@ -339,7 +334,8 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
         if i==at then selected(8,y,176,12) end
         text(list[i].name,12,y-1)
       end
-      local hint=choosing and "LB/RB: page   A: choose   B: back" or "D-pad: edit   A: select   B: back"
+      local hint=page=="setup" and "A: choose   B: top   Select: fight" or
+        choosing and "LB/RB: page   A: choose   B: back" or "Stick/D-pad   A: choose   B: back"
       text(hint,10,141)
     end
     g.pop()
