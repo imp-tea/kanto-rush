@@ -4,11 +4,13 @@
   "moves": {
     "MOVE_FALSE_SWIPE": {
       "cost": 12,
-      "description": "Strike a foe while leaving at least one HP.",
+      "description": "Leave at least one HP without waking or thawing the target.",
       "behavior": {
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.085,
+        "hit_stun": 0.25,
         "revision": "false_swipe",
         "cooldown": 0.9,
         "knockback": 2,
@@ -25,6 +27,8 @@
         "kind": "ground"
       },
       "tuning": {
+        "min_hit_stop": 0.165,
+        "hit_stun": 0.41,
         "revision": "fissure",
         "cooldown": 7,
         "range": 96,

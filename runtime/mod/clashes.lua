@@ -174,9 +174,45 @@ return function(kernel,nativeMove,surfaces)
     for i=#list,1,-1 do if list[i].ended=="clash" then table.remove(list,i) end end
   end
 
+  -- A live Wide Slash can split one approaching shot in its contact sector.
+  -- Resolve melee clashes first. A cancelled swing gets no projectile guard.
+  local function cutShot(s,strike)
+    local w,a,c,t=s.world,strike.actor,strike.cast,strike.tune
+    if a.attack~=c or c.cutShot or not (strike.recipe.borrowedFrom or c.key):match(":MOVE_WIDE_SLASH$") then return end
+    local x,y=a.x+a.emitterX,a.y+a.emitterY
+    local index,nearest
+    for i,p in ipairs(w.projectiles) do
+      if not (p.ended or p.grounded or p.pWave) and S.hostile(a,p.caster or w.actors[p.owner])
+          and S.castCanHit(a,p.attack and p.attack.id) then
+        local r=w.library.moves[p.key]
+        local shot=S.config(r)
+        local dx,dy=p.x-x,p.y-y
+        local d=dx*dx+dy*dy
+        if shot.kind=="projectile" and dx*p.dx+dy*p.dy<0 and (not nearest or d<nearest)
+            and Shapes.touchesSector(dx,dy,c.dx,c.dy,c.contactReach or t.range,
+              math.rad(t.contact_half_angle),t.radius+(p.radius or shot.radius))
+            and power(shot,r,p.attack) and not S.wallTime(w,x,y,dx,dy,0,-a.emitterY) then
+          index,nearest=i,d
+        end
+      end
+    end
+    if not index then return end
+    local p=table.remove(w.projectiles,index)
+    local r=w.library.moves[p.key]
+    c.cutShot,c.hadHit=true,true
+    S.endProjectile(w,p,r,"clash")
+    feedback(s,p.x,p.y+S.projectileGroundOffset(w,p),"NORMAL",r.move_type,true,false,c.dx,c.dy)
+    if w.onShotCut then w.onShotCut(c,p.x,p.y) end
+  end
+
   function C.attach(s)
     s.world.clashGrace=.05
-    s.world.clashStrikes=function(list,windups) strikePairs(s,list,windups) end
+    s.world.clashStrikes=function(list,windups)
+      strikePairs(s,list,windups)
+      if #s.world.projectiles>0 then
+        for _,strike in ipairs(list) do cutShot(s,strike) end
+      end
+    end
     s.world.clashShots=function(paths,shotContact) shotPairs(s,paths,shotContact) end
   end
   return C

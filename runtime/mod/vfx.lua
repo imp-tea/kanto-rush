@@ -272,6 +272,11 @@ local function step(list,dt)
     if e.age>=e.life then list[i]=list[#list];list[#list]=nil end
   end
 end
+function V:hasMoveArt()
+  if #self.steel>0 or #self.dragon>0 then return true end
+  for _,name in ipairs(self.moveLayers) do if #self[name]>0 then return true end end
+  return false
+end
 function V:update(dt)
   if dt<=0 then return end
   local ps=self.particles
@@ -294,6 +299,11 @@ function V:update(dt)
         if p.kind=="leaf" then p.x=p.x+sin(p.age*9+p.phase)*10*dt end
       end
     end
+  end
+  if self.steel then step(self.steel,dt) end
+  if self.dragon then step(self.dragon,dt) end
+  if self.moveLayers then
+    for _,name in ipairs(self.moveLayers) do step(self[name],dt) end
   end
   step(self.splashes,dt)
   step(self.rings,dt);step(self.glows,dt);step(self.slashes,dt);step(self.decals,dt);step(self.bolts,dt)

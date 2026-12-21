@@ -107,7 +107,10 @@ return function(K,Stamina,Channel)
   end
   w.afterStatus=function(a,b,r,c,applied)
    local t=B.config(r)
-   if t.revision=='poison' and applied then S.effect(w,t.area_effect,b.x+b.hurtX,b.y+b.hurtY,c.facing,b,t.impact_speed) end
+   if t.revision=='poison' and applied then
+    local effect=S.effect(w,t.area_effect,b.x+b.hurtX,b.y+b.hurtY,c.facing,b,t.impact_speed)
+    if effect then effect.impactKey=c.key end
+   end
   end
   w.hitPush=function(a,b,r,c,shot)
    local t=B.config(r)

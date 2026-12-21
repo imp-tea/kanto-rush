@@ -20,7 +20,6 @@ return function(Bank,Pool,kernel,Profiles,Auto)
   chain(w,'onAttackReleased',function(a,c,r)
    local move=action(c.key,self.s.world.library)
    if move=='SCRATCH'then self:cue('scratch_swing',a,{gain=.24,pitch=1.15})
-   elseif move=='CUT'then self:cue('auto_se_121',a,{gain=.24})
    elseif move=='THUNDER_WAVE'then self:cue('wave_launch',a,{gain=.48})
    elseif move=='HYDRO_PUMP'then
     local p=c.hydroPower or 0
@@ -52,6 +51,18 @@ return function(Bank,Pool,kernel,Profiles,Auto)
   end)
   chain(w,'afterStatus',function(a,b,r,c,applied)
    if applied and action(c.key,self.s.world.library)=='THUNDER_WAVE'then self:cue('wave_hit',b,{gain=.40,priority=3})end
+  end)
+  -- One spatial cue per material burst, even when Cut takes several sections.
+  local coverSounds={stone='auto_se_124',ice='auto_se_235',hedge='scratch_hit',
+    melt='hydro_hit',burn='ember_hit'}
+  chain(w,'onCoverEvent',function(body,kind)
+   if kind=='rise' or kind=='expire' then return end
+   local cue=coverSounds[kind] or coverSounds[body.material]
+   if cue and w.time>=(self.cooldowns[cue] or 0) then
+    self.cooldowns[cue]=w.time+.08
+    local chip=kind=='chip'
+    self:cue(cue,body,{gain=chip and .15 or .25,pitch=chip and 1.32 or .86,role='impact',priority=2})
+   end
   end)
   if Auto then self.auto=Auto.new(self,Profiles,Bank,kernel)end
   return self

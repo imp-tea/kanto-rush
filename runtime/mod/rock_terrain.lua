@@ -13,6 +13,76 @@ function Terrain.markPoint(w,sim,owner,attack)
   return x,y
 end
 
+-- Temporary cover never moves a fighter. Check every site against the same
+-- snapshot so adjoining hedge sections are allowed, but a second cast cannot
+-- seal a gap between an existing obstacle and a wall or trainer.
+local function placeCover(w,sim,attack,tune,x,y,ox,oy)
+  local r,material=tune.obstacle_radius,tune.cover_material
+  local largest=0
+  for _,a in ipairs(w.actors) do
+    if a.hp>0 and not a.withdrawn then largest=math.max(largest,a.r) end
+  end
+  local clearance=r+2*largest+1
+  local dx,dy=x-ox,y-oy
+  local length=math.sqrt(dx*dx+dy*dy)
+  if length<.001 then dx,dy=attack.dx,attack.dy
+  else dx,dy=dx/length,dy/length end
+  local sites={}
+  local function occupied(px,py)
+    for _,a in ipairs(w.actors) do
+      if a.hp>0 and not a.withdrawn and (px-a.x)^2+(py-a.y)^2<(r+a.r+.1)^2 then return true end
+    end
+  end
+  local function site(along,across)
+    local px,py=x+dx*along-dy*across,y+dy*along+dx*across
+    if occupied(px,py) or sim.wallTime(w,ox,oy,px-ox,py-oy,0)
+       or sim.wallTime(w,px,py,0,0,clearance) then return end
+    for _,body in ipairs(w.solidBodies) do
+      if (px-body.x)^2+(py-body.y)^2<(clearance+body.r)^2 then return end
+    end
+    sites[#sites+1]={x=px,y=py,r=r,material=material,breakable=true,hp=2,maxHp=2,
+      life=tune.cover_seconds,remaining=tune.cover_seconds,expiresAt=w.time+tune.cover_seconds}
+  end
+  if material=="ice" then
+    -- Leave the block on an empty mark or cut off retreat behind the target.
+    site(occupied(x,y) and r+largest+4 or 0,0)
+  elseif material=="stone" then
+    local flank=r+largest+3
+    site(0,-flank)
+    site(0,flank)
+  elseif material=="hedge" then
+    for i=-1,1 do site(0,i*2*r) end
+  end
+  if #sites>0 then w.coverRevision=(w.coverRevision or 0)+1 end
+  for _,body in ipairs(sites) do
+    w.solidBodies[#w.solidBodies+1]=body
+    if w.onCoverEvent then w.onCoverEvent(body,"rise") end
+  end
+end
+
+local function response(rock,recipe,move,tune,attack,distance,reach)
+  local name=(recipe.borrowedFrom or recipe.id):match(":MOVE_(.+)$")
+  if name=="CRUNCH" then return 2 end
+  if rock.material then
+    local fire=move.type==Types.ID.FIRE and (tune.damage or 0)>0 and not tune.no_damage
+    if rock.material=="ice" then
+      if fire then return 2,"melt" end
+      if name=="HYPER_VOICE" or name=="IRON_TAIL" or name=="EARTHQUAKE" or name=="ROCK_SLIDE" or
+          (name=="MAGNITUDE" and attack.sChargeFraction==1) then return 2 end
+    elseif rock.material=="hedge" then
+      if fire then return 2,"burn" end
+      if name=="CUT" then return 2 end
+      if name=="RAZOR_LEAF" and distance and distance>=reach*tune.projectile_power_threshold then
+        return 2
+      end
+    end
+  end
+  if move.category=="physical" then
+    local smash=move.type==Types.ID.FIGHTING or tune.revision=="o_meteor" or tune.revision=="o_megahorn"
+    return smash and 2 or 1
+  end
+end
+
 function Terrain.bind(w,sim)
   w.groundMarks={}
   w.placeGround=function(owner,attack,recipe)
@@ -23,39 +93,66 @@ function Terrain.bind(w,sim)
     w.groundMarks[#w.groundMarks+1]={x=x,y=y,owner=owner,attack=attack,recipe=recipe,
       landsAt=w.time+tune.warning_seconds}
   end
-  w.breakObstacle=function(rock)
+  w.placeCover=function(attack,recipe,x,y,ox,oy)
+    if w.winner then return end
+    local tune=sim.config(recipe)
+    local blocked,obstacle=sim.wallTime(w,ox,oy,x-ox,y-oy,0)
+    if blocked and not obstacle then return end
+    if tune.cover_material=="stone" then
+      w.hitAreaObstacles(x,y,tune.radius,recipe,attack,nil,ox,oy)
+    end
+    if not blocked then placeCover(w,sim,attack,tune,x,y,ox,oy) end
+  end
+  w.breakObstacle=function(rock,kind)
     for i,body in ipairs(w.solidBodies) do
       if body==rock then
         table.remove(w.solidBodies,i)
-        sim.effect(w,rock.debris,rock.x,rock.y-5,0)
+        if rock.material then
+          if w.onCoverEvent then w.onCoverEvent(rock,kind or "break") end
+        else sim.effect(w,rock.debris,rock.x,rock.y-5,0) end
         return
       end
     end
   end
-  w.hitObstacle=function(rock,recipe,attack,shot)
-    local move=Moves.get(nativeMove(recipe))
-    if move.category~="physical" then return false end
+  w.hitObstacle=function(rock,recipe,attack,shot,distance,reach)
+    local move=Moves.get(nativeMove(w.library.moves[recipe.borrowedFrom] or recipe))
+    local damage,kind=response(rock,recipe,move,sim.config(recipe),attack,distance,reach)
+    if not damage then return false end
     -- A contact window is sampled every simulation tick. Count its impact once,
     -- while allowing each strike of a multihit or shot of a volley to connect.
     attack.obstacleHits=attack.obstacleHits or {}
     local pulse=shot or attack.pulse or 0
     if attack.obstacleHits[rock]==pulse then return false end
     attack.obstacleHits[rock]=pulse
-    rock.hp=rock.hp-(move.type==Types.ID.FIGHTING and 2 or 1)
-    if rock.hp<=0 then w.breakObstacle(rock)
+    rock.hp=math.max(0,rock.hp-damage)
+    if rock.hp==0 then w.breakObstacle(rock,kind)
+    elseif rock.material then
+      if w.onCoverEvent then w.onCoverEvent(rock,"chip") end
     else sim.effect(w,rock.debris,rock.x,rock.y-5,0) end
     return true
   end
-  w.hitAreaObstacles=function(x,y,radius,recipe,attack)
-    local connected=false
-    for i=#w.solidBodies,1,-1 do
-      local rock=w.solidBodies[i]
+  w.hitAreaObstacles=function(x,y,radius,recipe,attack,inner,ox,oy,inShape)
+    -- Snapshot visibility before breaking anything. A single pulse cannot hit
+    -- a second obstacle through the first just because of list order.
+    ox,oy=ox or x,oy or y
+    local targets
+    for _,rock in ipairs(w.solidBodies) do
       if rock.breakable then
-        local dx,dy=rock.x-x,rock.y-y
-        local blocked,obstacle=sim.wallTime(w,x,y,dx,dy,0)
-        if dx*dx+dy*dy<=(radius+rock.r)^2 and (not blocked or obstacle==rock) then
-          connected=w.hitObstacle(rock,recipe,attack) or connected
+        local d2=(rock.x-x)^2+(rock.y-y)^2
+        if d2<=(radius+rock.r)^2 and (not inner or d2>=math.max(0,inner-rock.r)^2)
+           and (not inShape or inShape(rock)) then
+          local blocked,obstacle=sim.wallTime(w,ox,oy,rock.x-ox,rock.y-oy,0)
+          if not blocked or obstacle==rock then
+            targets=targets or {}
+            targets[#targets+1]=rock
+          end
         end
+      end
+    end
+    local connected=false
+    if targets then
+      for _,rock in ipairs(targets) do
+        connected=w.hitObstacle(rock,recipe,attack) or connected
       end
     end
     return connected
@@ -90,15 +187,24 @@ local function solidify(w,sim,mark,tune)
     end
   end
   for i,spot in pairs(shifts) do w.actors[i].x,w.actors[i].y=spot.x,spot.y end
+  w.coverRevision=(w.coverRevision or 0)+1
   w.solidBodies[#w.solidBodies+1]={x=mark.x,y=mark.y,r=r,breakable=true,
     sprite=tune.stone_fx,debris=tune.debris_fx,hp=2}
 end
 
 function Terrain.step(w,sim)
+  for i=#w.solidBodies,1,-1 do
+    local body=w.solidBodies[i]
+    if body.material and body.expiresAt then
+      body.remaining=math.max(0,body.expiresAt-w.time)
+      if body.remaining<=1e-8 then w.breakObstacle(body,"expire") end
+    end
+  end
   for i=#w.groundMarks,1,-1 do
     local mark=w.groundMarks[i]
     if w.time+1e-8>=mark.landsAt then
       table.remove(w.groundMarks,i)
+      if w.onTombLanded then w.onTombLanded(mark) end
       local tune=sim.config(mark.recipe)
       sim.effect(w,tune.debris_fx,mark.x,mark.y-5,0)
       for _,target in ipairs(w.actors)do if target~=mark.owner and target.hp>0 then

@@ -61,7 +61,7 @@ You’ll need a **Windows, Mac or Linux computer**, internet for setup and your 
 
 **Start the story.** Select **New Game**. Leave all four options on **No** for the classic opening, or randomize starters, wild encounters or trainer teams.
 
-**Jump straight into battle.** Choose **[Combat Lab](docs/guide/combat-lab.md) → Begin live combat**. Try any of the 251 Pokémon against up to three opponents in four arenas.
+**Jump straight into battle.** Choose **[Combat Lab](docs/guide/combat-lab.md) → Begin live combat**. Try any of the 251 Pokémon in four arenas. Choose **Fill to 8 vs 8** for a team battle, or add allies and enemies one at a time.
 
 <p align="center">
   <img src="docs/images/randomizer.png" width="49%" alt="New Game options with randomized starters, wild encounters and trainer teams enabled.">

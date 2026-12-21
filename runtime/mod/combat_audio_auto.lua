@@ -1,6 +1,16 @@
 -- Provisional native-sound bindings. Events, rather than native animation
 -- delays, own playback. The five pilot moves bypass this layer completely.
 local Auto={};Auto.__index=Auto
+-- Keep the original cues but separate simultaneous voices and give the
+-- last blow of the rampage a lower, heavier note.
+local dragonPitches={DRAGON_CLAW=.81,DRAGONBREATH=1.18,DRAGON_RAGE=.8,TWISTER=.9}
+local outragePitches={1.13,1,.72}
+local kickPitches={DOUBLE_KICK={1.1,.84},TRIPLE_KICK={1.18,1,.79}}
+local comboPitches={COMET_PUNCH={1.05,1.23,.72},FURY_SWIPES={1.22,1.08,.84},
+ FURY_ATTACK={.97,1.16,.81},DOUBLESLAP={1.24,1.44,.91}}
+local callPitches={GROWL=.91,SNORE=.69,HYPER_VOICE=.8,UPROAR=.95,
+ WIDE_SLASH=.8,VICEGRIP=.74,DIZZY_PUNCH=1.32,FALSE_SWIPE=1.27}
+local replyPitches={SING=1.26,SUPERSONIC=.74,SCREECH=.78,SNORE=.86,HYPER_VOICE=.74}
 local function chain(w,key,fn)
  local prior=w[key]
  w[key]=function(...)if prior then prior(...)end;fn(...)end
@@ -43,7 +53,13 @@ end
 function Auto:release(a,c,p)
  local st=self:state(c);if st.released then return end
  st.released=true
- self.audio:cue(p.release,a,{gain=p.release_gain,maxAge=p.channel and .20 or 1.2,role='release'})
+ local r=self.s.world.library.moves[c.key]
+ local name=(r.borrowedFrom or c.key):match('MOVE_(.+)$')
+ if name=='ROAR' then
+  self.audio:cue(self.bank.cryName(a.species,0),a,{gain=.27,pitch=.78,maxAge=.85,role='release'})
+ else
+  self.audio:cue(p.release,a,{gain=p.release_gain,pitch=callPitches[name],maxAge=p.channel and .20 or 1.2,role='release'})
+ end
 end
 function Auto:impact(a,b,r,c)
  local p=self:profile(c.key);if not p or not p.impact then return end
@@ -53,7 +69,19 @@ function Auto:impact(a,b,r,c)
  local interval=p.channel and .32 or .12
  if now<(st.hits[b.id]or -math.huge)+interval then return end
  st.hits[b.id]=now
- self.audio:limited(p.impact,b,interval,{gain=p.channel and .10 or p.impact_gain,priority=3,maxAge=.8,role='impact'})
+ local pitch
+ if r and r.move_type=="DRAGON" then
+  local name=(r.borrowedFrom or r.id):match(":MOVE_(.+)$")
+  pitch=name=="OUTRAGE" and outragePitches[(c.pulse or 0)+1] or dragonPitches[name]
+ elseif r and r.move_type=="NORMAL" then
+  local name=(r.borrowedFrom or r.id):match(":MOVE_(.+)$")
+  local pitches=comboPitches[name]
+  pitch=pitches and pitches[(c.pulse or 0)+1] or replyPitches[name]
+ elseif r and r.move_type=="FIGHTING" then
+  local pitches=kickPitches[(r.borrowedFrom or r.id):match(":MOVE_(.+)$")]
+  if pitches then pitch=pitches[(c.pulse or 0)+1] end
+ end
+ self.audio:limited(p.impact,b,interval,{gain=p.channel and .10 or p.impact_gain,pitch=pitch,priority=3,maxAge=.8,role='impact'})
 end
 function Auto:prepare(key)
  if self.prepared[key]then return end;self.prepared[key]=true

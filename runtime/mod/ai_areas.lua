@@ -57,7 +57,8 @@ return function(K,M)
    local wall=S.wallTime(w,ox,oy,dx*reach,dy*reach,0,-(a.emitterY or 0))
    if wall then reach=kind=='future' and reach*math.max(0,wall-.001) or math.max(0,reach*wall-1)end
    return {kind=kind,x=ox+dx*reach,y=oy+dy*reach,emitterY=a.emitterY or 0,radius=d.tune.radius,
-    starts=kind=='future' and 1.2 or 0,duration=kind=='future' and 1.2 or 7}
+    starts=kind=='future' and d.tune.warning_seconds or 0,
+    duration=kind=='future' and d.tune.warning_seconds+d.tune.ground_seconds or 7}
   elseif kind=='fissure' then
    local wall=S.wallTime(w,x,y,dx*d.tune.range,dy*d.tune.range,0)
    return {kind=kind,x=x,y=y,dx=dx,dy=dy,length=d.tune.range*(wall or 1),radius=d.tune.radius,starts=0,duration=math.huge}
@@ -88,6 +89,13 @@ return function(K,M)
   return hit
  end
  function A.center(w,f,time)
+  if f.kind=='future' and f.vx then
+   -- Extrapolate a short stretch of visible drift, never the next random turn.
+   local dt=clamp(time,0,.35)
+   local stop=S.wallTime(w,f.x,f.y,f.vx*dt,f.vy*dt,0,-f.emitterY)
+   if stop then dt=dt*math.max(0,stop-.001) end
+   return f.x+f.vx*dt,f.y+f.vy*dt
+  end
   if f.kind~='twister' then return f.x,f.y end
   local distance=(f.speed or 36/.7)*clamp(time-(f.starts or 0),0,f.duration-(f.starts or 0))
   local stop=S.wallTime(w,f.x,f.y,f.dx*distance,f.dy*distance,0)
@@ -129,7 +137,15 @@ return function(K,M)
    o.areas[#o.areas+1]=out
   end
   if not actorOnly then
-  for _,f in ipairs(w.futureStrikes or {})do if not f.resolved then add(f,'future',{starts=f.delay-f.age,duration=f.delay-f.age})end end
+  for _,f in ipairs(w.futureStrikes or {})do if not f.resolved then
+   if f.focus then
+    local at=math.max(0,f.focus.start+f.capture-f.age)
+    add(f,'future',{x=f.focus.x,y=f.focus.y,starts=at,duration=at,hostile=S.hostile(a,f.owner)})
+   else
+    add(f,'future',{starts=math.max(0,f.delay-f.age),duration=f.delay+f.duration-f.age,
+     vx=f.vx,vy=f.vy,hostile=S.hostile(a,f.owner)})
+   end
+  end end
   for _,f in ipairs(w.fissures or {})do if not f.openAge then add(f,'fissure',{length=f.length,starts=0,duration=math.huge})end end
   for _,f in ipairs(w.tFlow and w.tFlow.vortices or {})do
    add(f,'twister',{radius=24,speed=36/.7,starts=0,duration=math.max(0,.7-f.age),attempted=not not f.seen[a],admitted=not not f.admitted[a]})
@@ -177,8 +193,8 @@ return function(K,M)
     local cx,cy=A.center(w,f,elapsed+when);local sight=copy(f);sight.x,sight.y=cx,cy
     if at and visible(w,sight,px,py,a)then
      local partial=phased(when)
-     -- Fissure waits through an intangible phase; shields/dodges still open it.
-     local suspended=f.kind=='fissure' and (partial or a.toss and a.toss.duration-a.toss.age>when)
+     -- Traps wait through an intangible phase. Shields and dodges can set them off.
+     local suspended=(f.kind=='fissure' or f.kind=='future') and (partial or a.toss and a.toss.duration-a.toss.age>when)
      if not v.attempted and not suspended then
       if f.kind~='scent' then v.attempted=true end
       local susceptible=f.kind=='scent' or (f.neutralFor or 0)>elapsed+when or Types.effectiveness(Types.ID[f.type],a.battler.type1,a.battler.type2)>0
@@ -219,7 +235,7 @@ return function(K,M)
    end
    return value
   end
-  local f=A.placement(w,a,o,d,x,y);local future=travel+d.startup+(kind=='future' and 1.2 or 0)
+  local f=A.placement(w,a,o,d,x,y);local future=travel+d.startup+f.starts
   local elapsed=w.time-o.at+future
   if kind~='scent' and M.matchup(d,o,a,future,w.time)==0 then return nil,'Observed area immunity' end
   local target={x=o.x,y=o.y,r=o.r or 8,hurtRadius=o.hurtRadius or 8,hurtX=o.hurtX or 0,hurtY=o.hurtY or 0}
@@ -246,7 +262,7 @@ return function(K,M)
     if A.touch(w,old,target,o.x,o.y,o.x,o.y,old.starts,old.starts)then return nil,'Existing delayed footprint already covers this opening' end
    end end
   end
-  local chance=confidence(o,w.time-o.at+travel, d.startup+(kind=='future' and 1.2 or 0),f.radius)
+  local chance=confidence(o,w.time-o.at+travel,d.startup+f.starts,f.radius)
   chance=chance*M.control.accuracy(w,a,o,d,future,travel+d.startup)
   local amount=d.damage/10*math.min(2,M.matchup(d,o,a,future,w.time))
   if kind=='quake' or kind=='magnitude' then amount=amount/(1+math.min(1,M.distance(x,y,o.x,o.y)/d.reach))end

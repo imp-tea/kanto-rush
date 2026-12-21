@@ -55,6 +55,7 @@ return function(K)
   local applied=w.afterStatus
   w.afterStatus=function(a,b,r,c,ok)
    if applied then applied(a,b,r,c,ok)end
+   if ok and B.config(r).revision=='screech' then b.statuses.reflect=nil end
    if ok and B.config(r).revision=='bind' and b.statuses.bound then
     local victim=b.statuses.bound;M.clearBind(w,a);M.clearBind(w,b);b.statuses.bound=victim
     local duration=victim.remaining

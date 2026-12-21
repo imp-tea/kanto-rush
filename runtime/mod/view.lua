@@ -8,7 +8,7 @@ local OwSprites = require("src.core.game3.ow_sprites")
 local BattleUI = require("src.core.game3.battle.ui")
 local g = love.graphics
 
-return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndicator,vines,electric,emitters,attackIndicator,spriteFitting,setupMoves,zoneMoves,trickMoves,finisherMoves,combatControls,complexMoves,mistyStats,statusTiming,battleFlow,shotMoves,groundZones,water,highlight,vermilion,finale,confusionView,towerGhost,safariView,safariPilot,flames)
+return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndicator,vines,electric,emitters,attackIndicator,spriteFitting,setupMoves,zoneMoves,trickMoves,finisherMoves,combatControls,complexMoves,mistyStats,statusTiming,battleFlow,shotMoves,groundZones,water,highlight,vermilion,finale,confusionView,towerGhost,safariView,safariPilot,flames,steelMoves,dragonMoves,moveArt)
   local waterMoves=water.Moves
   local electricMoves=electric.Moves
   local clips, images, quads = {}, {}, {}
@@ -21,7 +21,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
   for _,clip in pairs(lib.effects) do register(clip) end
 
   local frostShader
-  local function drawClip(clip,facing,age,x,y,loop,alpha,offsetScale,shiny,form,frost)
+  local function drawClip(clip,facing,age,x,y,loop,alpha,offsetScale,shiny,form,frost,steelCast)
     if not clip then return end
     if clip.id=='body.050.00' or clip.id=='body.051.00' then facing=2 end
     local frame=kernel.poses.frameAt(clip,facing,age,lib.timebase.seconds_per_tick,loop)
@@ -45,6 +45,15 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     offsetScale=offsetScale or 1
     local px,py=math.floor(x+frame.offset[1]*offsetScale-frame.origin[1]),math.floor(y+frame.offset[2]*offsetScale-frame.origin[2])
     g.draw(image,quads[key],px,py)
+    if steelCast then
+      local previous=g.getShader()
+      local shine=steelMoves.sheen(steelCast,frame,image)
+      if shine then
+        g.setColor(1,1,1,(alpha or 1)*shine)
+        g.draw(image,quads[key],px,py)
+        g.setShader(previous)
+      end
+    end
     if frost and frost>0 then
       if not frostShader then
         frostShader=g.newShader([[
@@ -167,6 +176,10 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     local ball=s.ball
     local throwAge=ball and s.age-ball.start
     local ballVisible=ball and (not s.page or ball.target)
+    local captured=ballVisible and throwAge>=.36 and not ball.broken and (ball.actor or w.actors[2])
+    local function visible(actor)
+      return actor~=captured and not actor.withdrawn and not actor.teleport and not (s.safari and actor.id==1)
+    end
     local trainerProgress=math.min(1,s.age/(s.ground.retreatDuration or .82))*(1-cinematic.returnProgress(s.cut))
     local function trainerPosition(body)
       if not body.path then return body.x,body.y end
@@ -269,18 +282,21 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       end)
       return
     end
-    for _,patch in ipairs(w.rosterSpikes or {}) do
-      local floor=add(patch.x,patch.y,function(x,y)
-        for i=0,2 do
-          local px=x+(i-1)*4
-          local py=y+(i==1 and -2 or 1)
-          g.setColor(.20,.21,.26,.9)
-          g.polygon('fill',px-2,py+2,px+1,py-4,px+2,py+2)
-          g.setColor(.84,.85,.91,.95)
-          g.rectangle('fill',px,py-1,1,2)
-        end
-      end,-math.huge)
-      floor.kind='combat_ground'
+    local fx=s.vfx and s.vfx.enabled and s.vfx
+    if not fx then
+      for _,patch in ipairs(w.rosterSpikes or {}) do
+        local floor=add(patch.x,patch.y,function(x,y)
+          for i=0,2 do
+            local px=x+(i-1)*4
+            local py=y+(i==1 and -2 or 1)
+            g.setColor(.20,.21,.26,.9)
+            g.polygon('fill',px-2,py+2,px+1,py-4,px+2,py+2)
+            g.setColor(.84,.85,.91,.95)
+            g.rectangle('fill',px,py-1,1,2)
+          end
+        end,-math.huge)
+        floor.kind='combat_ground'
+      end
     end
     if s.ground.barriers then
       for _,wall in ipairs(s.ground.barriers)do
@@ -293,7 +309,6 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       drawArenaGate(add,s.ground.arenaGate,closure)
     end
     local player=s.preview or w.actors[s.unionSeat or 1]
-    local fx=s.vfx and s.vfx.enabled and s.vfx
     if fx then
       -- Ground scars sit under every other combat floor layer.
       local decals=add(0,0,function(x,y)fx:drawFloor(x,y)end,-math.huge)
@@ -305,6 +320,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       local surfaces=add(0,0,function(x,y)s.surfaces:draw(x,y)end,-math.huge)
       surfaces.kind='combat_ground';surfaces.fixedPriority,surfaces.priority,surfaces.subpriority=true,2,math.huge
     end
+    if fx then moveArt.GROUND.floorWaves(fx,add) end
     if not s.cut then
       for _,actor in ipairs(w.actors)do if actor.hp>0 and not actor.withdrawn then
         local sub=actor.substitute
@@ -345,12 +361,12 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
           end,p.y-.1)
         end
       end end
-      for _,p in ipairs(w.qSporePatches or {})do
+      for _,p in ipairs(not fx and w.qSporePatches or {})do
         local floor=add(p.x,p.y,function(x,y)statusTiming.drawPatch(p,x,y)end,-math.huge)
         floor.kind='combat_ground';floor.fixedPriority,floor.priority,floor.subpriority=true,2,math.huge
         if p.effect then add(p.x,p.y,function(x,y)drawClip(lib.effects[tostring(p.effect)],p.facing,p.age,x,y,true,.5)end)end
       end
-      for _,f in ipairs(w.futureStrikes or {})do
+      for _,f in ipairs(not fx and w.futureStrikes or {})do
         local floor=add(f.x,f.y-f.emitterY,function(x,y)complexMoves.drawFuture(f,x,y)end,-math.huge)
         floor.kind='combat_ground';floor.fixedPriority,floor.priority,floor.subpriority=true,2,math.huge
       end
@@ -370,7 +386,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         add(actor.x,actor.y,function(x,y)complexMoves.drawActor(w,actor,x,y);statusTiming.drawActor(w,actor,x,y);shotMoves.drawActor(w,actor,x,y,emitters.offset)end,actor.y+1)
       end end
       for _,f in ipairs(w.finishers or {})do
-        if not (fx and flames.isRing(f)) then
+        if not (fx and (flames.isRing(f) or f.kind=='frenzy')) then
           add(f.x,f.y-f.emitterY,function(x,y)finisherMoves.draw(w,f,x,y)end)
         end
       end
@@ -444,7 +460,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       end
     end
     if showEffects then
-      for _,v in ipairs(w.vines or {}) do
+      for _,v in ipairs(not fx and w.vines or {}) do
         if v.actor.hp>0 and not v.actor.withdrawn then
           add(v.x,v.y,function(x,y) vines.draw(v,x,y) end,v.actor.y-.1)
         end
@@ -456,10 +472,13 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         if c and not c.released and(r=='flow_mean'or r=='flow_trick')then add(a.x,a.y,function(x,y)battleFlow.drawMarker(s,'lane',{actor=a,cast=c},x,y)end,a.y-.01)end
       end
       for _,v in ipairs(s.tFlow.vortices)do
-        add(v.x,v.y,function(x,y)
-          drawClip(lib.effects[tostring(kernel.sim.config(v.recipe).area_effect)],v.cast.facing,v.age,x,y,true,1,0)
-          battleFlow.drawMarker(s,'vortex',v,x,y)
-        end,v.y+.01)
+        if fx then dragonMoves.vortex(v,add)
+        else
+          add(v.x,v.y,function(x,y)
+            drawClip(lib.effects[tostring(kernel.sim.config(v.recipe).area_effect)],v.cast.facing,v.age,x,y,true,1,0)
+            battleFlow.drawMarker(s,'vortex',v,x,y)
+          end,v.y+.01)
+        end
       end
       for _,p in pairs(s.tFlow.reticles)do add(p.x,p.y,function(x,y)battleFlow.drawMarker(s,'reticle',p,x,y)end,-w.h)end
       for _,p in ipairs(s.tFlow.tricks)do
@@ -474,6 +493,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     if groundZones and showEffects then
       for _,f in ipairs(w.sGroundFields or {})do
         add(f.x,f.y,function(x,y)
+          if fx and (f.kind=="gas" or f.kind=="smog" or f.kind=="sandstorm") then return end
           groundZones.draw(w,f,x,y)
           if fx and f.kind=="water" then waterMoves.pool(w,f,x,y) end
           if f.kind=='gas'or f.kind=='smog'then
@@ -484,11 +504,11 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       end
       for _,f in ipairs(w.sGroundFX or {})do
         local target=f.target;local px,py=target and target.x or f.x,target and target.y or f.y
-        if (not target or not target.withdrawn) and not(fx and f.kind=='quake') then add(px,py,function(x,y)groundZones.draw(w,f,x,y)end,py+.01)end
+        if (not target or not target.withdrawn) and not(fx and (f.kind=='quake' or f.kind=='psychic')) then add(px,py,function(x,y)groundZones.draw(w,f,x,y)end,py+.01)end
       end
       for _,a in ipairs(w.actors)do
         local c=a.attack
-        if c and c.sMagnitude and not c.released then
+        if not fx and c and c.sMagnitude and not c.released then
           local _,radius=groundZones.magnitude(c.sChargeFraction)
           add(a.x,a.y,function(x,y)
             g.setColor(.85,.73,.43,.55);g.circle('line',x,y,radius)
@@ -520,15 +540,16 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       else tick=finish+(track.duration_ticks-finish)*math.min(1,(f.age-holdEnd)/.5) end
       return tick*lib.timebase.seconds_per_tick
     end
-    for _,f in ipairs(w.mistClouds or {})do
-      add(f.x,f.y-8,function(x,y)drawClip(lib.effects[tostring(f.effect)],f.facing,mistAge(f),x,y,false,1,0)end,-w.h)
+    if not fx then
+      for _,f in ipairs(w.mistClouds or {})do
+        add(f.x,f.y-8,function(x,y)drawClip(lib.effects[tostring(f.effect)],f.facing,mistAge(f),x,y,false,1,0)end,-w.h)
+      end
     end
     for _,actor in ipairs(w.actors) do
       local actor=actor.id==s.unionSeat and player or actor
       local drawX,drawY,leap,buried,fishingWet=cinematic.fishingPose(s,actor)
       add(drawX,drawY,function(x,y)
-        if actor==(ball and ball.actor or w.actors[2])and ballVisible and throwAge>=.36 and not ball.broken then return end
-        if actor.withdrawn or actor.teleport or s.safari and actor.id==1 then return end
+        if not visible(actor) then return end
         local moving=s.transfer and s.transfer.actor==actor and s.transfer
         local material=moving and transfer.pose(moving)
         local alpha=s.cut and actor==(s.cut.actor or w.actors[2])and cinematic.enemyAlpha(s.cut)or 1
@@ -566,7 +587,9 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         if phase>0 then
           g.push()
           g.translate(x-actor.x,y-actor.y)
-          kernel.combat_feedback.phaseMarker(actor,phase,w.time)
+          if not (fx and actor.attack.phaseKind=='sky' and moveArt.FLYING.replaces(actor.attack.key)) then
+            kernel.combat_feedback.phaseMarker(actor,phase,w.time)
+          end
           g.pop()
           if phase>=1 then return end
         end
@@ -590,6 +613,13 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         end
         local dodging=kernel.sim.dodgeInvulnerable(w,actor) and math.floor(actor.dodge.age/.045)%2==0
         local tint,dx,dy=impact.pose(actor,s.age)
+        if fx and actor.attack and not material then
+          local facing,lift=moveArt.NORMAL.tailPose(actor,clip)
+          if facing then
+            clip,age,loop,dir=clips[string.format("body.%03d.07",actor.species)],actor.attack.age,true,facing
+            dy=dy-lift
+          end
+        end
         if actor.statuses.withdraw then
           local hit=actor.statuses.withdraw.lastHit
           if hit and w.time-hit<.12 then g.setColor(.85,.97,1,1) else g.setColor(.45,.85,1,.65) end
@@ -618,6 +648,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
           dx,dy=dx+qx,dy+qy
           cx,cy=cx+qx,cy+qy
           drawCharge=function()
+          if solar and fx then return end
           for i=1,8 do
             local angle=i*math.pi/4+time*3
             local radius=3+12*(1-(time*1.4+i/8)%1)
@@ -670,12 +701,17 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         end
         local offsetScale=kernel.poses.bodyOffsetScale(pose,lib,clip,dir or actor.facing)
         local fitX,fitY=0,0
-        if not material then fitX,fitY=spriteFitting.offset(w,pose,clip,dir or actor.facing,age)end
+        -- Lick extends its tongue from the mouth. Keep the body at its feet.
+        if not material and not (fx and actor.attack and (moveArt.GHOST.skipFit(actor.attack.key) or moveArt.DARK.skipFit(actor.attack.key) or moveArt.FLYING.skipFit(actor.attack.key))) then
+          fitX,fitY=spriteFitting.offset(w,pose,clip,dir or actor.facing,age)
+        end
         local fade=actor.tTrickFade;local fraction=fade and math.max(0,math.min(1,fade.remaining/.18))or 0
         if fade then drawClip(clip,dir or actor.facing,age,x+fade.x-actor.x,y+fade.y-actor.y,loop,alpha*fraction,offsetScale,actor.shiny,actor.unownForm)end
-        local frame,px,py,drawnClip=drawClip(clip,dir or actor.facing,age,x+dx+fitX,y+dy+fitY,loop,(dodging and .35 or 1)*alpha*(1-phase)*(1-fraction),offsetScale,actor.shiny,actor.unownForm,actor.icePlate and not material and (1-tint))
+        local frame,px,py,drawnClip=drawClip(clip,dir or actor.facing,age,x+dx+fitX,y+dy+fitY,loop,(dodging and .35 or 1)*alpha*(1-phase)*(1-fraction),offsetScale,actor.shiny,actor.unownForm,actor.icePlate and not material and (1-tint),
+          fx and not material and tint==0 and actor.attack)
         s.hud:body(drawnClip,frame,px,py)
         if tint>0 then g.setShader(previousShader) end
+        if fx and not material and actor.attack and frame then moveArt.ROCK.roll(w,actor,frame,px,py) end
         g.pop()
         if wet>0 and phase<1 then water.wave(x,waterline,body.idle_width,w.time,alpha*wet*(1-phase))end
         if drawCharge and not material then drawCharge() end
@@ -727,7 +763,16 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
             end
           end
         end
-        if actor.id==s.unionSeat then
+        if s.lab and s.group and actor.hp>0 and kernel.behaviors.trackable(actor) then
+          local left,top=math.floor(x)-7,math.floor(y)+2
+          g.setColor(.04,.08,.13,.95)
+          g.rectangle("fill",left,top,14,4)
+          if actor.id==1 then g.setColor(1,.84,.24,1)
+          elseif actor.team==1 then g.setColor(.32,.94,1,1)
+          else g.setColor(1,.32,.28,1) end
+          g.rectangle("fill",left+1,top+1,math.ceil(12*actor.hp/actor.maxHP),2)
+        end
+        if actor.id==s.unionSeat or s.lab and s.group and actor==(s.watchedAlly or player) and actor.hp>0 then
           local top=y-lib.bodies[tostring(actor.species)].idle_height-6
           g.setColor(.24,.15,.08,1)
           g.polygon("fill",x-5,top-4,x+5,top-4,x,top+2)
@@ -783,9 +828,12 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     end
     for _,number in ipairs(s.healthNumbers) do
       if not number.actor.withdrawn then
-        add(number.x,number.y-18*number.age,function(x,y)
+        local popup=add(number.x,number.y-18*number.age,function(x,y)
           impact.drawPopup(number.text,x,y,number.age,number.healing,number.effectiveness)
         end,w.h+1)
+        if fx and fx:hasMoveArt() then
+          popup.fixedPriority,popup.priority,popup.subpriority=true,2,0
+        end
       end
     end
     if fx then
@@ -796,7 +844,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     end
     if not showEffects then return end
     for _,a in ipairs(w.actors)do
-      if a.attack and not a.attack.released and kernel.sim.config(lib.moves[a.attack.key]).ice_charge then
+      if not fx and a.attack and not a.attack.released and kernel.sim.config(lib.moves[a.attack.key]).ice_charge then
         local cast=a.attack
         add(a.x+a.emitterX,a.y+a.emitterY,function(x,y)
           local q=math.min(1,cast.age/math.max(.01,cast.release))
@@ -816,8 +864,10 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       end
     end
     for _,f in ipairs(w.mistyStatFX or {})do
-      local floor=add(f.x,f.y,function(x,y)mistyStats.drawFX(w,f,x,y)end,-math.huge)
-      floor.kind='combat_ground';floor.fixedPriority,floor.priority,floor.subpriority=true,2,math.huge
+      if not (fx and f.kind=="haze") then
+        local floor=add(f.x,f.y,function(x,y)mistyStats.drawFX(w,f,x,y)end,-math.huge)
+        floor.kind='combat_ground';floor.fixedPriority,floor.priority,floor.subpriority=true,2,math.huge
+      end
     end
     for _,actor in ipairs(w.actors)do
       if actor.hp>0 and not actor.withdrawn and actor.statuses.reflect then
@@ -829,7 +879,10 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         local c=actor.attack
         if c and actor.hp>0 and not actor.withdrawn then
           local r=w.library.moves[c.key]
-          add(actor.x,actor.y,function(x,y)w.oContactMoves.drawCast(w,actor,c,r,x,y,drawClip)end,actor.y+2)
+          local revision=kernel.sim.config(r).revision
+          if not (fx and (revision=="o_meteor" or revision=="o_megahorn" or revision=="o_roll")) then
+            add(actor.x,actor.y,function(x,y)w.oContactMoves.drawCast(w,actor,c,r,x,y,drawClip)end,actor.y+2)
+          end
         end
       end
       for _,e in ipairs(w.oContactFX or{})do
@@ -839,12 +892,16 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       end
     end
     for _,f in ipairs(w.pShotFX or {})do
-      add(f.x,f.y,function(x,y)
+      if not (fx and f.kind=="voice") then add(f.x,f.y,function(x,y)
         if fx and f.kind=="water" then waterMoves.pulse(f,x,y)
         else shotMoves.drawFX(w,f,x,y,drawClip,lib.effects[tostring(f.effect)],lib.timebase.seconds_per_tick) end
-      end)
+      end) end
     end
-    for _,f in ipairs(w.trickFX or {})do add(f.x,f.y,function(x,y)trickMoves.drawFX(f,x,y)end)end
+    for _,f in ipairs(w.trickFX or {})do
+      if not (fx and (f.kind=="silver" or f.kind=="silver_return")) then
+        add(f.x,f.y,function(x,y)trickMoves.drawFX(f,x,y)end)
+      end
+    end
     if w.weather then
       local left,top,width,height=0,0,w.w,w.h
       local camera=s.lastCamera
@@ -856,7 +913,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         if w.weather.name=='sun' then
           g.setColor(1,.84,.45,.055)
           g.rectangle('fill',x,y,width,height)
-        elseif w.weather.name=='hail' then
+        elseif not fx and w.weather.name=='hail' then
           g.setColor(.85,.94,1,.72)
           for i=1,65 do
             local px=(i*73-w.time*48-left)%width
@@ -876,39 +933,44 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     for _,link in ipairs(w.bindLinks or(w.bindLink and {w.bindLink}or{}))do
       add(link.owner.x,link.owner.y+link.owner.hurtY,function(x,y)setupMoves.drawLink(w,link,x,y)end,w.h)
     end
-    for _,fx in ipairs(w.setupFX or {})do
-      local x,y=fx.x,fx.y
-      if fx.target then x,y=fx.target.x+fx.target.hurtX,fx.target.y+fx.target.hurtY end
-      add(x,y,function(px,py)setupMoves.drawFX(fx,px,py)end)
+    for _,effect in ipairs(w.setupFX or {})do
+      if not (fx and (effect.kind=='sound' or effect.kind=='powder' and effect.sleep)) then
+        local x,y=effect.x,effect.y
+        if effect.target then x,y=effect.target.x+effect.target.hurtX,effect.target.y+effect.target.hurtY end
+        add(x,y,function(px,py)setupMoves.drawFX(effect,px,py)end)
+      end
     end
-    for _,fx in ipairs(w.earlyFX or {})do
-      local x,y=fx.x,fx.y
-      if fx.kind=='chop' then x,y=fx.target.x+fx.target.hurtX,fx.target.y+fx.target.hurtY end
+    for _,early in ipairs(w.earlyFX or {})do
+      local x,y=early.x,early.y
+      if early.kind=='chop' then x,y=early.target.x+early.target.hurtX,early.target.y+early.target.hurtY end
       add(x,y,function(px,py)
-        local t=fx.age/fx.duration
-        if fx.kind=='psychic' then
+        local t=early.age/early.duration
+        if early.kind=='psychic' then
+          if fx then return end
           g.setColor(.9,.5,1,(1-t)*.8);g.setLineWidth(2)
-          g.arc('line','open',px,py,math.max(2,fx.range*t),fx.angle-.45,fx.angle+.45)
+          g.arc('line','open',px,py,math.max(2,early.range*t),early.angle-.45,early.angle+.45)
           g.setColor(1,.85,1,(1-t)*.9);g.setLineWidth(1)
-          g.arc('line','open',px,py,math.max(2,fx.range*t*.65),fx.angle-.35,fx.angle+.35)
-        elseif fx.kind=='chop' then
+          g.arc('line','open',px,py,math.max(2,early.range*t*.65),early.angle-.35,early.angle+.35)
+        elseif early.kind=='chop' then
           g.setColor(1,1,.8,1-t);g.setLineWidth(2)
           g.line(px-5,py+6,px+5,py-6)
-        elseif fx.kind=='seed' then
-          local dx,dy=fx.target.x+fx.target.hurtX-fx.x,fx.target.y+fx.target.hurtY-fx.y
+        elseif early.kind=='seed' then
+          local dx,dy=early.target.x+early.target.hurtX-early.x,early.target.y+early.target.hurtY-early.y
           g.setColor(.45,1,.4,1-t*.5)
           g.rectangle('fill',math.floor(px+dx*t),math.floor(py+dy*t-math.sin(t*math.pi)*5),2,2)
         end
       end)
     end
-    for _,f in ipairs(w.mistClouds or {})do
-      add(f.x,f.y-8,function(x,y)drawClip(lib.effects[tostring(f.effect)],f.facing,mistAge(f),x,y,false,.5,0)end,w.h)
+    if not fx then
+      for _,f in ipairs(w.mistClouds or {})do
+        add(f.x,f.y-8,function(x,y)drawClip(lib.effects[tostring(f.effect)],f.facing,mistAge(f),x,y,false,.5,0)end,w.h)
+      end
     end
     for _,link in pairs(w.links or {})do
       local a=link.owner;local x,y=a.x+a.emitterX,a.y+a.emitterY
       local tx,ty=x+link.dx*link.length,y+link.dy*link.length
       if link.target then tx,ty=link.target.x+link.target.hurtX,link.target.y+link.target.hurtY end
-      if link.kind~='drain' or link.target then
+      if (link.kind~='drain' or link.target) and not (fx and link.kind=='aurora') then
         add(x,y,function(px,py)
           local dx,dy=tx-x,ty-y
           if link.kind=='aurora' and link.sector and math.abs(link.delta or 0)>1e-6 then
@@ -927,26 +989,31 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         end)
       end
     end
-    for _,mark in ipairs(w.groundMarks) do
-      local tune=kernel.sim.config(mark.recipe)
-      local left=math.max(0,(mark.landsAt-w.time)/tune.warning_seconds)
-      add(mark.x,mark.y,function(x,y)
-        g.setColor(.20,.13,.07,.35)
-        g.ellipse("fill",x,y,tune.radius,6)
-        if mark.owner.id~=1 then
-          g.setColor(1,.78,.29,.9)
-          g.circle("line",x,y,tune.radius)
-        end
-        boulder(tune.stone_fx,x,y,26*left,2)
-      end)
-    end
-    for _,rock in ipairs(w.solidBodies) do
-      if rock.breakable then
-        add(rock.x,rock.y,function(x,y)
-          g.setColor(.14,.10,.06,.55)
-          g.ellipse("fill",x,y,rock.r,4)
-          boulder(rock.sprite,x,y,0,rock.hp)
+    if not fx then
+      for _,mark in ipairs(w.groundMarks) do
+        local tune=kernel.sim.config(mark.recipe)
+        local left=math.max(0,(mark.landsAt-w.time)/tune.warning_seconds)
+        add(mark.x,mark.y,function(x,y)
+          g.setColor(.20,.13,.07,.35)
+          g.ellipse("fill",x,y,tune.radius,6)
+          if mark.owner.id~=1 then
+            g.setColor(1,.78,.29,.9)
+            g.circle("line",x,y,tune.radius)
+          end
+          boulder(tune.stone_fx,x,y,26*left,2)
         end)
+      end
+    end
+    if not fx then
+      for _,rock in ipairs(w.solidBodies) do
+        if rock.breakable then
+          add(rock.x,rock.y,function(x,y)
+            if rock.material then return moveArt.ROCK.draw(rock,x,y) end
+            g.setColor(.14,.10,.06,.55)
+            g.ellipse("fill",x,y,rock.r,4)
+            boulder(rock.sprite,x,y,0,rock.hp)
+          end)
+        end
       end
     end
     for _,field in ipairs(w.electric or {}) do
@@ -954,18 +1021,22 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       add(field.x,field.y,function(x,y) draw(field,x,y) end)
     end
     for _,beam in ipairs(w.beams) do
-      local tune=kernel.sim.config(lib.moves[beam.key])
+      local recipe=lib.moves[beam.key]
+      local art=fx and moveArt[recipe.move_type]
+      local tune=kernel.sim.config(recipe)
       local clip=lib.effects[tostring(tune.beam)]
-      if tune.revision=='p_hyper'then
+      if fx and dragonMoves.isBreath(beam) then
+        dragonMoves.beam(beam,w.actors[beam.owner],add)
+      elseif tune.revision=='p_hyper'then
         add(beam.x,beam.y,function(x,y)shotMoves.drawBeam(beam,x,y,drawClip,clip,lib.timebase.seconds_per_tick,emitters.offset)end)
       elseif tune.revision=='cannon' then
         add(beam.x,beam.y,function(x,y)
           if fx then waterMoves.cannon(beam,w.actors[beam.owner],x,y)
           else finisherMoves.cannon(beam,x,y,drawClip,clip,lib.timebase.seconds_per_tick) end
         end)
-      elseif tune.revision=='solar' then
+      elseif not fx and tune.revision=='solar' then
         add(beam.x,beam.y,function(x,y)trickMoves.solar(beam,x,y)end)
-      elseif clip then
+      elseif not (art and art.beam and art.beam(s,beam,add)) and clip then
         local speed=tune.range/((tune.stream_seconds or .85)*.65)
         local muzzle=w.actors[beam.owner].emitterForward
         local spacing=tune.beam_spacing or 14
@@ -1001,6 +1072,9 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       flames.collect(s,add)
       waterMoves.collect(s,add)
       electricMoves.collect(w,add)
+      steelMoves.collect(s,add)
+      dragonMoves.collect(s,add)
+      for _,kind in ipairs(moveArt.order) do moveArt[kind].collect(s,add,visible,drawClip,clips) end
     end
     for _,p in ipairs(w.projectiles) do
       local recipe=lib.moves[p.key]
@@ -1008,10 +1082,13 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       local px,py,progress,arc=emitters.projectilePosition(w,p,t,kernel.sim)
       p.fxX,p.fxY=px,py
       add(px,py+arc,function(x,y)
+        local art=fx and moveArt[recipe.move_type]
+        if art and art.shot(s,p,x,y-arc,progress) then return end
         if p.shockwave then
           g.setColor(1,.95,.65,.9);g.setLineWidth(2);local angle=math.atan2(p.dy,p.dx)
           g.arc('line','open',x,y,7,angle-1,angle+1);return
         end
+        if fx and recipe.move_type=="DRAGON" and dragonMoves.shot(fx,p,x,y-arc) then return end
         if fx and recipe.move_type=="ELECTRIC" and electricMoves.projectile(p,x,y-arc) then return end
         local shot=fx and waterMoves.projectile(p)
         if shot then waterMoves.drawShot(p,shot,x,y-arc,progress);return end
@@ -1075,7 +1152,14 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     end
     for _,e in ipairs(w.effects) do
       local age=battleFlow.blastVisualAge(e)
-      if age and not (fx and flames.isImpact(e)) then
+      local key=e.precastKey or e.impactKey or e.releaseKey
+      if e.contactKey and moveArt.NORMAL.replacesContact(e.contactKey) then key=e.contactKey end
+      if e.statusKey and (moveArt.PSYCHIC.replaces(e.statusKey) or moveArt.NORMAL.replaces(e.statusKey)) then key=e.statusKey end
+      if not key and e.chargeKey and (moveArt.FLYING.replaces(e.chargeKey) or moveArt.FIGHTING.replaces(e.chargeKey)) then key=e.chargeKey end
+      local recipe=key and lib.moves[key]
+      local art=recipe and moveArt[recipe.move_type]
+      if age and not (fx and (art and art.replaces(key) or flames.isImpact(e) or steelMoves.replaces(e.precastKey or e.impactKey)
+        or dragonMoves.replaces(key))) then
         local ex,ey=emitters.offset(e.emission,0)
         add(e.x+ex,e.y+ey,function(x,y)
           if fx and (waterMoves.effect(e,x,y) or electricMoves.effect(e,x,y)) then return end
@@ -1130,7 +1214,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     if s.safari and (s.returnPan and s.returnPan.atField or not s.returnPan and s.returnedToField) then return {} end
     local x,y=cinematic.camera(s,width,height,ground)
     s.lastCamera={x=x,y=y,width=width,height=height}
-    local t=math.min(1,s.age/.95)
+    local t=s.lab and s.group and 1 or math.min(1,s.age/.95)
     if s.practice and s.returnPan then
       return {cameraX=x,cameraY=y,cameraBlend=t*t*(3-2*t),collectActors=function(list) actors(s,list) end}
     end
@@ -1198,6 +1282,10 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       -- them. Dialogue draws afterward so it keeps input/visual priority.
       s.hud:begin(width,height,viewport,pw,ph,scale)
       if not s.safari then s.portraits:draw(width,height,0) end
+      if s.lab and s.group and s.world.winner then
+        local result=({[0]="Draw","Your team wins!","Enemy team wins!"})[s.world.winner]
+        text(result,math.floor((width-Font.measure(result,{small=true}))/2),height-14)
+      end
       s.hud:finish()
       if message then
         local fit=math.min(pw/240,ph/160)
@@ -1219,6 +1307,13 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       elseif s.towerGhost=='hidden' then
         local hint=s.notice and s.age<(s.noticeUntil or 0) and s.notice or 'Hold Back / R to run away'
         text(hint,math.floor((width-Font.measure(hint,{small=true}))/2),height-17)
+      elseif s.watchedAlly then
+        local name=s.world.library.bodies[tostring(s.watchedAlly.species)].name
+        local label="Watching "..name
+        s.hud:mark(4,height-19,Font.measure(label,{small=true})+6,16)
+        g.setColor(.06,.11,.13,.86)
+        g.rectangle("fill",4,height-19,Font.measure(label,{small=true})+6,16,2)
+        text(label,7,height-18)
       else
         outOfRange=battleFlow.outOfTrainerRange(s,a)
         controls(s,a,width,height,outOfRange)

@@ -11,6 +11,7 @@
         "hit_count": null
       },
       "tuning": {
+        "min_hit_stop": 0.083,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,
@@ -34,7 +35,7 @@
         "sure_hit": null,
         "min_range": null,
         "interrupt_stun": null,
-        "hit_stun": null,
+        "hit_stun": 0.275,
         "status_on_last_hit": null,
         "radius": 6,
         "recovery": 0.22,
@@ -115,6 +116,7 @@
         "hit_count": null
       },
       "tuning": {
+        "min_hit_stop": 0.13,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,
@@ -138,7 +140,7 @@
         "sure_hit": null,
         "min_range": 22,
         "interrupt_stun": null,
-        "hit_stun": null,
+        "hit_stun": 0.34,
         "status_on_last_hit": null,
         "range": 40,
         "radius": 10,
@@ -162,6 +164,7 @@
         "hit_count": null
       },
       "tuning": {
+        "min_hit_stop": 0.075,
         "status_duration": 4,
         "status_chance": 0.25,
         "status_multiplier": 0.7,
@@ -185,7 +188,7 @@
         "sure_hit": null,
         "min_range": null,
         "interrupt_stun": null,
-        "hit_stun": null,
+        "hit_stun": 0.26,
         "status_on_last_hit": null,
         "radius": 6,
         "recovery": 0.22,
@@ -200,13 +203,14 @@
     },
     "MOVE_CRUNCH": {
       "cost": 22,
-      "description": "Bite with extended reach, pushing the foe and lowering Defense for six seconds.",
+      "description": "Crush breakable cover in one hit. Against a foe, shove it back and lower Defense for six seconds.",
       "behavior": {
         "kind": "melee",
         "status": "exposed",
         "hit_count": null
       },
       "tuning": {
+        "min_hit_stop": 0.145,
         "status_duration": 6,
         "status_chance": 1,
         "status_multiplier": 1,
@@ -230,7 +234,7 @@
         "sure_hit": null,
         "min_range": null,
         "interrupt_stun": null,
-        "hit_stun": null,
+        "hit_stun": 0.365,
         "status_on_last_hit": null,
         "radius": 6,
         "recovery": 0.22,
@@ -245,7 +249,7 @@
     },
     "MOVE_IRON_TAIL": {
       "cost": 27,
-      "description": "Sweep a heavy tail with a chance to lower the foe\u2019s Defense.",
+      "description": "Shatter ice in your swing. A hit may lower Defense for six seconds.",
       "behavior": {
         "kind": "melee",
         "status": "exposed",
@@ -275,7 +279,8 @@
         "sure_hit": null,
         "min_range": null,
         "interrupt_stun": null,
-        "hit_stun": null,
+        "min_hit_stop": 0.125,
+        "hit_stun": 0.35,
         "status_on_last_hit": null,
         "range": 22,
         "radius": 6,

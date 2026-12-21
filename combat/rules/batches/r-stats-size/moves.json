@@ -116,7 +116,7 @@
     },
     "MOVE_DRAGON_DANCE": {
       "cost": 25.0,
-      "description": "Dance to raise physical attack and movement speed.",
+      "description": "Gain one Attack stage and move 20% faster for seven seconds.",
       "behavior": {
         "kind": "self",
         "status": null

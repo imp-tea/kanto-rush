@@ -47,6 +47,8 @@
         "kind": "projectile"
       },
       "tuning": {
+        "min_hit_stop": 0.085,
+        "hit_stun": 0.255,
         "revision": "bonemerang",
         "range": 80,
         "radius": 4,
@@ -68,6 +70,10 @@
         "kind": "projectile"
       },
       "tuning": {
+        "min_hit_stop": 0.05,
+        "hit_stun": 0.19,
+        "finisher_hit_stop": 0.105,
+        "finisher_hit_stun": 0.3,
         "range": 74,
         "speed": 170,
         "radius": 3,
@@ -104,6 +110,8 @@
         "kind": "area"
       },
       "tuning": {
+        "min_hit_stop": 0.11,
+        "hit_stun": 0.32,
         "range": 40,
         "radius": 0,
         "cooldown": 2.4
@@ -119,6 +127,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.13,
+        "hit_stun": 0.32,
         "range": 37,
         "radius": 7,
         "requires_sleep": true,
@@ -136,6 +146,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.1,
+        "hit_stun": 0.3,
         "range": 27,
         "radius": 6,
         "lunge_distance": 8,

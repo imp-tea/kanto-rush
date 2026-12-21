@@ -14,14 +14,14 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 |---|---|---|---|---|
 | <a name="move-absorb"></a>**Absorb** | Grass · Special | 12 | 1.6 | Drain a nearby foe, healing half the HP you take. |
 | <a name="move-acid"></a>**Acid** | Poison · Special | 17 | 2.1 | Spit acid that softens a foe for the next physical hit. The splash leaves a small toxic patch. |
-| <a name="move-acid-armor"></a>**Acid Armor** | Poison · Status | 24 | 10 | Coat yourself in liquid armor to take 40% less physical damage for seven seconds. Leave a toxic patch where you cast. |
+| <a name="move-acid-armor"></a>**Acid Armor** | Poison · Status | 24 | 10 | Take 40% less physical damage and stand safely on sludge for seven seconds. Leave a toxic patch where you cast. |
 | <a name="move-aerial-ace"></a>**Aerial Ace** | Flying · Physical | 17 | 1.2 | Make a precise crossing cut that ignores accuracy loss. |
-| <a name="move-aeroblast"></a>**Aeroblast** | Flying · Special | 28 | 5.25 | Fire a powerful lance of compressed air that blows its target back. |
+| <a name="move-aeroblast"></a>**Aeroblast** | Flying · Special | 28 | 5.25 | Fire a compressed air lance that pushes clouds, fans fire and blows foes back. |
 | <a name="move-agility"></a>**Agility** | Psychic · Status | 20 | 6 | Accelerate briefly to open or close a gap. |
 | <a name="move-air-cutter"></a>**Air Cutter** | Flying · Special | 20 | 2.7 | Launch a crescent that bends gently toward a strafing foe. |
 | <a name="move-amnesia"></a>**Amnesia** | Psychic · Status | 18 | 6 | Clear your mind to sharply raise Special Defense for eight seconds. |
 | <a name="move-ancientpower"></a>**Ancientpower** | Rock · Special | 24 | 5 | Drive stone into a foe and gain a five-second ward that halves the next direct hit. |
-| <a name="move-aromatherapy"></a>**Aromatherapy** | Grass · Status | 30 | 9 | Quickly cleanse your ailments with falling petals. |
+| <a name="move-aromatherapy"></a>**Aromatherapy** | Grass · Status | 30 | 9 | Quickly cleanse your ailments and clear exposed sludge within 40 px. |
 | <a name="move-astonish"></a>**Astonish** | Ghost · Physical | 14 | 2.5 | Startle a nearby foe, interrupting even armored startups with an extra stagger. |
 | <a name="move-attract"></a>**Attract** | Normal · Status | 19 | 6 | Send a heart that makes an opponent hesitate before attacking. |
 | <a name="move-aurora-beam"></a>**Aurora Beam** | Ice · Special | 2 per 0.15 s | 3.6 | Hold and sweep an instant laser that deals damage and builds a stacking slow. |
@@ -41,11 +41,11 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-blizzard"></a>**Blizzard** | Ice · Special | 1.4 per 0.06 s | 6 | Hold to spray snow in a widening fan. Each flake spends stamina and can freeze a foe. |
 | <a name="move-block"></a>**Block** | Normal · Status | 18 | 5 | Bar a nearby foe’s escape, rooting it for two seconds. |
 | <a name="move-body-slam"></a>**Body Slam** | Normal · Physical | 24 | 2 | Drop your weight into a broad hit that can numb a foe. |
-| <a name="move-bone-club"></a>**Bone Club** | Ground · Physical | 17 | 1.5 | Swing a heavy bone that knocks foes back and can stun them. |
+| <a name="move-bone-club"></a>**Bone Club** | Ground · Physical | 17 | 1.5 | Knock foes back with a 30% chance to stun for 0.45 s. The stun is guaranteed on slippery ice. |
 | <a name="move-bone-rush"></a>**Bone Rush** | Ground · Physical | 21 | 2.775 | Fire three bones 0.18 seconds apart. Each flies up to 74 px and deals a separate physical hit. |
 | <a name="move-bonemerang"></a>**Bonemerang** | Ground · Physical | 22 | 3 | The bone flies 80 px and retraces its path. Each foe can be struck once each way. Solid terrain stops the throw. |
 | <a name="move-bounce"></a>**Bounce** | Flying · Physical | 22 | 4 | Leap out of reach, steer in the air, then stagger foes where you land. |
-| <a name="move-brick-break"></a>**Brick Break** | Fighting · Physical | 22 | 0.6 | Stagger a nearby foe with a heavy chopping blow. |
+| <a name="move-brick-break"></a>**Brick Break** | Fighting · Physical | 22 | 0.6 | Shatter Reflect and Light Screen after a damaging hit. |
 | <a name="move-bubble"></a>**Bubble** | Water · Special | 11 | 1.5 | Scatter small bubbles that slow foes and leave puddles where they burst. |
 | <a name="move-bubblebeam"></a>**Bubblebeam** | Water · Special | 1.5 per 0.08 s | 3.15 | Hold to stream slowing bubbles. Aim freely while spending stamina. |
 | <a name="move-bulk-up"></a>**Bulk Up** | Fighting · Status | 22 | 7 | Brace your body to raise Attack and Defense for eight seconds. |
@@ -72,9 +72,9 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-covet"></a>**Covet** | Normal · Physical | 15 | 2.4 | Strike and briefly suppress the target’s held item. |
 | <a name="move-crabhammer"></a>**Crabhammer** | Water · Physical | 23 | 3 | Slam a heavy claw down and knock the target away. |
 | <a name="move-cross-chop"></a>**Cross Chop** | Fighting · Physical | 27 | 2.1 | Deliver a heavy crossing chop that staggers the foe. |
-| <a name="move-crunch"></a>**Crunch** | Dark · Physical | 22 | 1.7 | Bite with extended reach, pushing the foe and lowering Defense for six seconds. |
+| <a name="move-crunch"></a>**Crunch** | Dark · Physical | 22 | 1.7 | Crush breakable cover in one hit. Against a foe, shove it back and lower Defense for six seconds. |
 | <a name="move-curse"></a>**Curse** | Normal · Status | 27 | 7 | Trade speed for Attack and Defense, or spend HP to haunt a foe as a Ghost. |
-| <a name="move-cut"></a>**Cut** | Normal · Physical | 14 | 1.2 | Sweep in a full circle, striking foes and clearing cultivated cover. |
+| <a name="move-cut"></a>**Cut** | Normal · Physical | 14 | 1.2 | Sweep in a circle to hit foes, slice webs and clear planted cover. |
 
 ## D
 
@@ -83,7 +83,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-defense-curl"></a>**Defense Curl** | Normal · Status | 15 | 4 | Curl up to raise your physical Defense for seven seconds. |
 | <a name="move-destiny-bond"></a>**Destiny Bond** | Ghost · Status | 25 | 12 | For 3 seconds, a direct knockout takes the attacker down with you. Poison, terrain and recoil cannot trigger the bond. |
 | <a name="move-detect"></a>**Detect** | Fighting · Status | 18 | 5 | For one second, slip past the first incoming attack with an automatic dodge. |
-| <a name="move-dig"></a>**Dig** | Ground · Physical | 30 | 5.5 | Burrow beneath attacks and erupt where you steer. |
+| <a name="move-dig"></a>**Dig** | Ground · Physical | 30 | 5.5 | Burrow beneath attacks. Erupt where you steer, shattering ice around you. |
 | <a name="move-disable"></a>**Disable** | Normal · Status | 23 | 7 | Seal the last move your foe released for five seconds. |
 | <a name="move-dive"></a>**Dive** | Water · Physical | 24 | 5 | Dive out of reach and steer toward a foe before bursting back to the surface. |
 | <a name="move-dizzy-punch"></a>**Dizzy Punch** | Normal · Physical | 18 | 2.8 | Punch with a chance to leave the foe confused. |
@@ -91,10 +91,10 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-double-team"></a>**Double Team** | Normal · Status | 20 | 6 | Create two decoys for five seconds. Each hit may destroy a copy instead of hurting you. |
 | <a name="move-double-edge"></a>**Double-Edge** | Normal · Physical | 28 | 2.2 | Make a powerful rushing strike with extended hit stun, taking recoil damage. |
 | <a name="move-doubleslap"></a>**Doubleslap** | Normal · Physical | 18 | 1.6 | Slap three times, briefly holding the foe between connected hits. |
-| <a name="move-dragon-claw"></a>**Dragon Claw** | Dragon · Physical | 20 | 2.5 | Rake a wide arc with your claws and drive the foe back. |
-| <a name="move-dragon-dance"></a>**Dragon Dance** | Dragon · Status | 25 | 7 | Dance to raise physical attack and movement speed. |
-| <a name="move-dragon-rage"></a>**Dragon Rage** | Dragon · Special | 28 | 5.7 | Fire a homing dragon shot for fixed damage. The cap scales with the foe's maximum HP. |
-| <a name="move-dragonbreath"></a>**Dragonbreath** | Dragon · Special | 22 | 3 | Breathe a thin line of draconic energy that may numb a foe. |
+| <a name="move-dragon-claw"></a>**Dragon Claw** | Dragon · Physical | 20 | 2.5 | Rake a wide arc and push foes back. The swing uproots exposed seeds and planted grass, even on a miss. |
+| <a name="move-dragon-dance"></a>**Dragon Dance** | Dragon · Status | 25 | 7 | Gain one Attack stage and move 20% faster for seven seconds. |
+| <a name="move-dragon-rage"></a>**Dragon Rage** | Dragon · Special | 28 | 5.7 | Launch a homing shot for 40 HP, capped at 40% of the foe’s maximum HP before battle scaling. |
+| <a name="move-dragonbreath"></a>**Dragonbreath** | Dragon · Special | 22 | 3 | A beam with a 25% chance to numb for four seconds. A grounded target on [conductive water](terrain.md#reading-the-ground) has a 100% chance unless protected. |
 | <a name="move-dream-eater"></a>**Dream Eater** | Psychic · Special | 23 | 3 | Strike a sleeping foe within reach and heal for half the HP actually removed. An awake foe takes no damage. |
 | <a name="move-drill-peck"></a>**Drill Peck** | Flying · Physical | 23 | 1.5 | Drive your beak through half of a temporary physical defense bonus. |
 | <a name="move-dynamicpunch"></a>**Dynamicpunch** | Fighting · Physical | 25 | 3 | Brace for a heavy punch that confuses the foe for five seconds. |
@@ -103,7 +103,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 
 | Move | Type · category | Stamina | Cooldown (s) | What it does |
 |---|---|---|---|---|
-| <a name="move-earthquake"></a>**Earthquake** | Ground · Physical | 36 | 6.75 | Shake the ground around you, hitting hardest up close. |
+| <a name="move-earthquake"></a>**Earthquake** | Ground · Physical | 36 | 6.75 | Shake the ground and shatter ice within 100 px. Hits hardest up close. |
 | <a name="move-egg-bomb"></a>**Egg Bomb** | Normal · Physical | 23 | 4.8 | Lob an explosive egg that knocks its target back. |
 | <a name="move-ember"></a>**Ember** | Fire · Special | 24 | 1.5 | Fan out six embers that settle at different distances and can ignite grass. |
 | <a name="move-encore"></a>**Encore** | Normal · Status | 19 | 5 | For five seconds, repeating the last move costs less. Changing moves costs extra. |
@@ -120,7 +120,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-faint-attack"></a>**Faint Attack** | Dark · Physical | 19 | 1.6 | Sidestep into a strike that ignores accuracy and evasion. |
 | <a name="move-fake-out"></a>**Fake Out** | Normal · Physical | 15 | 3 | Stagger a foe by striking within a quarter-second after finishing a dodge. |
 | <a name="move-fake-tears"></a>**Fake Tears** | Dark · Status | 16 | 4 | Feign distress to sharply lower a nearby foe’s Special Defense. |
-| <a name="move-false-swipe"></a>**False Swipe** | Normal · Physical | 12 | 0.9 | Strike a foe while leaving at least one HP. |
+| <a name="move-false-swipe"></a>**False Swipe** | Normal · Physical | 12 | 0.9 | Leave at least one HP without waking or thawing the target. |
 | <a name="move-featherdance"></a>**Featherdance** | Flying · Status | 22 | 4 | Surround a foe with feathers, lowering its Attack two stages for six seconds. |
 | <a name="move-fire-blast"></a>**Fire Blast** | Fire · Special | 34 | 5.25 | Hurl a blazing star that may leave a foe burned. |
 | <a name="move-fire-punch"></a>**Fire Punch** | Fire · Physical | 20 | 1.6 | Strike with a fiery fist that may leave a lasting burn. |
@@ -133,15 +133,15 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-flatter"></a>**Flatter** | Dark · Status | 17 | 4.5 | Disorient a foe at the risk of strengthening its special attacks. |
 | <a name="move-fly"></a>**Fly** | Flying · Physical | 26 | 5.5 | Take flight for 1.2 seconds, steer while aloft, then strike foes within 28 px of landing. Takeoff and descent are vulnerable. |
 | <a name="move-focus-energy"></a>**Focus Energy** | Normal · Status | 19 | 6 | For seven seconds, your next centered attack gains 35% damage. Held attacks are excluded. |
-| <a name="move-focus-punch"></a>**Focus Punch** | Fighting · Physical | 27 | 4 | Commit to a vulnerable windup, then deliver a punishing straight punch. |
+| <a name="move-focus-punch"></a>**Focus Punch** | Fighting · Physical | 27 | 4 | Risk a long windup to punch through a foe’s startup armor. |
 | <a name="move-follow-me"></a>**Follow Me** | Normal · Status | 16 | 5 | Draw a foe’s next assisted shot onto a point you can leave behind. |
 | <a name="move-foresight"></a>**Foresight** | Normal · Status | 14 | 4 | Mark one foe for 10 seconds so your attacks ignore its type resistances and immunities. |
-| <a name="move-frenzy-plant"></a>**Frenzy Plant** | Grass · Special | 43 | 9 | Send four root eruptions forward, damaging and rooting the first foe struck for one second. |
+| <a name="move-frenzy-plant"></a>**Frenzy Plant** | Grass · Special | 43 | 9 | Send four roots forward to hurt and pin a foe for 1s. The last eruption grows a breakable hedge for 7s. |
 | <a name="move-frustration"></a>**Frustration** | Normal · Physical | 20 | 2.1 | Lunge 12 px and shove the foe back 23 px plus any lunge distance left at impact. Power rises as friendship falls, up to 102. |
 | <a name="move-fury-attack"></a>**Fury Attack** | Normal · Physical | 16 | 1.6 | Chain three thrusts, holding the foe in hit stun between connected strikes. |
-| <a name="move-fury-cutter"></a>**Fury Cutter** | Bug · Physical | 13 | 1.2 | Chain clean cuts within four seconds to double their power, up to 80. |
+| <a name="move-fury-cutter"></a>**Fury Cutter** | Bug · Physical | 13 | 1.2 | Slice through webs. Chain hits within four seconds to double power, up to 80. |
 | <a name="move-fury-swipes"></a>**Fury Swipes** | Normal · Physical | 17 | 1.7 | Rake a foe three times along a committed heading. |
-| <a name="move-future-sight"></a>**Future Sight** | Psychic · Special | 29 | 7.5 | Mark a spot for a powerful psychic explosion 1.2 seconds later. |
+| <a name="move-future-sight"></a>**Future Sight** | Psychic · Special | 29 | 7.5 | After 1 second, the eye roams for 5 seconds. It stuns the first foe for 0.2 seconds and centers on them before bursting. |
 
 ## G
 
@@ -153,7 +153,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-growth"></a>**Growth** | Normal · Status | 20 | 6 | Raise Special Attack for seven seconds. Sunshine also raises Attack. |
 | <a name="move-grudge"></a>**Grudge** | Ghost · Status | 21 | 6 | For 3.5 s, the next move that damages you gets 3 s of extra cooldown. |
 | <a name="move-guillotine"></a>**Guillotine** | Normal · Physical | 32 | 7 | Snap your pincers after a heavy windup to carve away a chunk of the target’s health. |
-| <a name="move-gust"></a>**Gust** | Flying · Special | 22 | 5.4 | Send a moving vortex that draws nearby foes toward its core and hits the first foe it catches. |
+| <a name="move-gust"></a>**Gust** | Flying · Special | 22 | 3.6 | Send a moving vortex that draws nearby foes toward its core and hits the first foe it catches. |
 
 ## H
 
@@ -173,7 +173,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-hydro-pump"></a>**Hydro Pump** | Water · Special | 20/s while charging | 4.8 | Hold to store a charge. Tap to send out a widening wave that pushes foes back and breaks up on contact. |
 | <a name="move-hyper-beam"></a>**Hyper Beam** | Normal · Special | 40 | 8.25 | Fire a devastating straight beam, then endure a long recovery. |
 | <a name="move-hyper-fang"></a>**Hyper Fang** | Normal · Physical | 23 | 1.7 | Bite down hard and briefly root a foe that is retreating from you. |
-| <a name="move-hyper-voice"></a>**Hyper Voice** | Normal · Special | 28 | 4.5 | Project a widening shout that catches foes across your front. |
+| <a name="move-hyper-voice"></a>**Hyper Voice** | Normal · Special | 28 | 4.5 | Project a widening shout that shatters exposed ice blocks. Foes behind the ice stay safe from that shout. |
 | <a name="move-hypnosis"></a>**Hypnosis** | Psychic · Status | 25 | 7.5 | Send a slow hypnotic pulse that puts its target to sleep. |
 
 ## I
@@ -183,11 +183,11 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-ice-beam"></a>**Ice Beam** | Ice · Special | 28 | 7.5 | Freeze a foe for two seconds with an ice beam. It deals no damage. |
 | <a name="move-ice-punch"></a>**Ice Punch** | Ice · Physical | 20 | 1.6 | Slow a foe with an icy punch. Freeze one already slowed. |
 | <a name="move-icicle-spear"></a>**Icicle Spear** | Ice · Physical | 17 | 2.7 | Scatter three icicles through a narrow fan. |
-| <a name="move-icy-wind"></a>**Icy Wind** | Ice · Special | 19 | 3.3 | Send a cold gust that slows a foe on contact. |
+| <a name="move-icy-wind"></a>**Icy Wind** | Ice · Special | 19 | 3.3 | Slow a foe with a cold gust. Push clouds forward and snuff flames along its path. |
 | <a name="move-imprison"></a>**Imprison** | Psychic · Status | 26 | 8 | Seal shared equipped moves for 5 s. If all match, spare the cheapest. |
 | <a name="move-ingrain"></a>**Ingrain** | Grass · Status | 24 | 10 | Root yourself for 1.5 seconds and regrow a quarter of your HP over six. Immediately grow allied cover at your feet. |
 | <a name="move-iron-defense"></a>**Iron Defense** | Steel · Status | 17 | 6 | Harden your armor to gain two Defense stages for eight seconds. |
-| <a name="move-iron-tail"></a>**Iron Tail** | Steel · Physical | 27 | 2 | Sweep a heavy tail with a chance to lower the foe’s Defense. |
+| <a name="move-iron-tail"></a>**Iron Tail** | Steel · Physical | 27 | 2 | Shatter surface ice in your swing. A hit has a 25% chance to lower Defense for six seconds. |
 
 ## J
 
@@ -222,17 +222,17 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 |---|---|---|---|---|
 | <a name="move-mach-punch"></a>**Mach Punch** | Fighting · Physical | 12 | 1.3 | Burst forward with a quick, light punch. |
 | <a name="move-magical-leaf"></a>**Magical Leaf** | Grass · Special | 22 | 3.6 | Send a guided leaf that ignores accuracy penalties. |
-| <a name="move-magnitude"></a>**Magnitude** | Ground · Physical | 26 | 5.25 | Hold a rumbling tremor, then release a larger and stronger quake. |
+| <a name="move-magnitude"></a>**Magnitude** | Ground · Physical | 26 | 5.25 | Hold to build a wider, stronger quake. A full charge shatters ice within 64 px. |
 | <a name="move-mean-look"></a>**Mean Look** | Normal · Status | 20 | 7.5 | Hold a visible foe in battle, preventing escape or voluntary swaps. |
 | <a name="move-meditate"></a>**Meditate** | Psychic · Status | 18 | 6 | Focus to raise Attack by one stage for eight seconds. |
 | <a name="move-mega-drain"></a>**Mega Drain** | Grass · Special | 2 per 0.2 s | 2 | Hold to drain a foe within 60 pixels through a mobile healing tether. |
 | <a name="move-mega-kick"></a>**Mega Kick** | Normal · Physical | 30 | 2.2 | Hold to charge, then release a lunging kick and spring back to where you started. |
 | <a name="move-mega-punch"></a>**Mega Punch** | Normal · Physical | 22 | 1.5 | Hold to charge, then release a punch that hits harder and stuns longer. |
-| <a name="move-megahorn"></a>**Megahorn** | Bug · Physical | 33 | 3 | Lower your horn and charge through a narrow lane. |
+| <a name="move-megahorn"></a>**Megahorn** | Bug · Physical | 33 | 3 | Charge through a narrow lane. Break a Rock Tomb boulder in one hit. |
 | <a name="move-memento"></a>**Memento** | Dark · Status | 24 | 12 | Sacrifice a quarter of your maximum HP to sharply lower nearby foes’ Attack and Special Attack. |
-| <a name="move-metal-claw"></a>**Metal Claw** | Steel · Physical | 18 | 0.6 | Rake a nearby foe with steel claws. |
-| <a name="move-metal-sound"></a>**Metal Sound** | Steel · Status | 20 | 4 | Pierce a foe with harsh sound, sharply lowering Special Defense for five seconds. |
-| <a name="move-meteor-mash"></a>**Meteor Mash** | Steel · Physical | 29 | 2.8 | Rush with a meteor-bright fist. Hitting attack recovery briefly raises Attack. |
+| <a name="move-metal-claw"></a>**Metal Claw** | Steel · Physical | 18 | 0.6 | Rake a nearby foe and cut through webs in your swing, even on a miss. |
+| <a name="move-metal-sound"></a>**Metal Sound** | Steel · Status | 20 | 4 | Send a burst of sound that lowers Special Defense by two stages for five seconds. A purple down arrow marks the effect. |
+| <a name="move-meteor-mash"></a>**Meteor Mash** | Steel · Physical | 29 | 2.8 | Punch through a Rock Tomb boulder in one hit. Catch a foe in attack recovery to gain one Attack stage for six seconds. |
 | <a name="move-metronome"></a>**Metronome** | Normal · Status | 23 | 5 | Reveal a surprise attack, then launch it after a brief, aimable windup. |
 | <a name="move-mimic"></a>**Mimic** | Normal · Status | 20 | 7 | Borrow the foe's last direct shot or beam for eight seconds at 80% damage. |
 | <a name="move-mind-reader"></a>**Mind Reader** | Normal · Status | 14 | 5 | Read the foe and ignore accuracy and evasion penalties for five seconds. |
@@ -259,7 +259,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 |---|---|---|---|---|
 | <a name="move-octazooka"></a>**Octazooka** | Water · Special | 18 | 3.6 | Fire a glob of ink that spoils the target’s aim for five seconds. |
 | <a name="move-odor-sleuth"></a>**Odor Sleuth** | Normal · Status | 13 | 4 | For 5 seconds your attacks ignore type resistances and immunities. |
-| <a name="move-outrage"></a>**Outrage** | Dragon · Physical | 32 | 4 | Rampage through three strikes, then become briefly confused. |
+| <a name="move-outrage"></a>**Outrage** | Dragon · Physical | 32 | 4 | Strike three times. The last blow knocks the foe back and staggers them longer. You become confused for 1.5 seconds, even if you miss. |
 | <a name="move-overheat"></a>**Overheat** | Fire · Special | 29 | 6 | Vent a searing burst around you at the cost of two Special Attack stages. |
 
 ## P
@@ -272,18 +272,18 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-perish-song"></a>**Perish Song** | Normal · Status | 32 | 16.5 | Mark nearby foes and yourself with a three-second countdown to heavy damage. Switch to escape it. |
 | <a name="move-petal-dance"></a>**Petal Dance** | Grass · Special | 30 | 3.6 | Steer three sweeping petal strikes, then become briefly confused. |
 | <a name="move-pin-missile"></a>**Pin Missile** | Bug · Physical | 17 | 2.7 | Rapidly fire nine individual pins. The final pin pushes the target back. |
-| <a name="move-poison-fang"></a>**Poison Fang** | Poison · Physical | 18 | 1.5 | Bite deeply for a chance to inflict worsening poison. |
+| <a name="move-poison-fang"></a>**Poison Fang** | Poison · Physical | 18 | 1.5 | Bite with a 25% chance to inflict worsening poison. The chance rises to 75% against a foe exposed to sludge. |
 | <a name="move-poison-gas"></a>**Poison Gas** | Poison · Status | 25 | 7.5 | Leave a poison cloud behind to discourage pursuit. |
-| <a name="move-poison-sting"></a>**Poison Sting** | Poison · Physical | 9 | 1.5 | Fire an economical needle that may poison a foe. |
+| <a name="move-poison-sting"></a>**Poison Sting** | Poison · Physical | 9 | 1.5 | Fire a needle with a 25% chance to poison. The chance rises to 75% against a foe exposed to sludge. |
 | <a name="move-poisonpowder"></a>**Poisonpowder** | Poison · Status | 21 | 6.75 | Quickly poison nearby foes with a wider dust burst that clings to those hit. |
 | <a name="move-pound"></a>**Pound** | Normal · Physical | 10 | 0.65 | Deliver a quick, economical close-range blow. |
-| <a name="move-powder-snow"></a>**Powder Snow** | Ice · Special | 18 | 2.6 | Scatter snow around yourself, chilling nearby foes and frosting the ground. |
+| <a name="move-powder-snow"></a>**Powder Snow** | Ice · Special | 18 | 2.6 | Chill nearby foes and frost the ground. The outer burst also freezes puddles, mud and open water. |
 | <a name="move-present"></a>**Present** | Normal · Physical | 16 | 1.5 | Toss a gift that bursts on contact. |
 | <a name="move-protect"></a>**Protect** | Normal · Status | 30 | 5 | Briefly shield yourself from incoming hits. |
 | <a name="move-psybeam"></a>**Psybeam** | Psychic · Special | 22 | 3 | Fire a prismatic shot that may disorient a foe. |
 | <a name="move-psych-up"></a>**Psych Up** | Normal · Status | 20 | 6 | Copy stronger temporary stat boosts from a nearby locked foe. |
-| <a name="move-psychic"></a>**Psychic** | Psychic · Special | 27 | 2.6 | Distort the field and strike in a 36 px radius around yourself. Hits lower Special Defense for five seconds. |
-| <a name="move-psywave"></a>**Psywave** | Psychic · Special | 17 | 3.75 | Send a wavering psychic pulse with variable level-based damage. |
+| <a name="move-psychic"></a>**Psychic** | Psychic · Special | 27 | 2.6 | Strike within 36 px and lift away enemy Spikes in clear view. Hits lower Special Defense for five seconds. |
+| <a name="move-psywave"></a>**Psywave** | Psychic · Special | 17 | 3.75 | Fire a wave with variable level-based damage. It rolls maximum power against a confused foe. |
 | <a name="move-pursuit"></a>**Pursuit** | Dark · Physical | 18 | 2.4 | Lunge after a foe. Deal double power if they are retreating. |
 
 ## Q
@@ -299,7 +299,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-rage"></a>**Rage** | Normal · Physical | 16 | 6 | For seven seconds, taking direct hits raises Attack, up to two stages. |
 | <a name="move-rain-dance"></a>**Rain Dance** | Water · Status | 28 | 10 | Call ten seconds of rain: Water damage rises by 25%, while Fire damage falls by 20%. |
 | <a name="move-rapid-spin"></a>**Rapid Spin** | Normal · Physical | 17 | 1.5 | Spin to strike nearby foes and clear Leech Seed, roots and Bind. |
-| <a name="move-razor-leaf"></a>**Razor Leaf** | Grass · Physical | 17 | 2.025 | Throw a leaf that grows stronger in the outer half of its flight. |
+| <a name="move-razor-leaf"></a>**Razor Leaf** | Grass · Physical | 17 | 2.025 | The leaf gains power halfway through its flight. From there it cuts webs and slices through a hedge section in one hit. |
 | <a name="move-recover"></a>**Recover** | Normal · Status | 32 | 10 | Concentrate briefly, then restore forty percent of your maximum HP. |
 | <a name="move-recycle"></a>**Recycle** | Normal · Status | 18 | 8 | Recover half the HP restored by your last Potion, up to 15% of max HP. |
 | <a name="move-reflect"></a>**Reflect** | Psychic · Status | 26 | 10 | Raise a moving screen that halves incoming physical damage. |
@@ -310,13 +310,13 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-reversal"></a>**Reversal** | Fighting · Physical | 17 | 2.5 | Drive forward with a strike that gets stronger as your HP falls. |
 | <a name="move-roar"></a>**Roar** | Normal · Status | 19 | 2.6 | Drive a foe back up to 100 px and stun it when it stops. |
 | <a name="move-rock-blast"></a>**Rock Blast** | Rock · Physical | 23 | 3.45 | Hurl three stones down the same narrow lane. |
-| <a name="move-rock-slide"></a>**Rock Slide** | Rock · Physical | 25 | 4.5 | Drop rocks onto a wide patch ahead, knocking back foes caught beneath them. |
+| <a name="move-rock-slide"></a>**Rock Slide** | Rock · Physical | 25 | 4.5 | Knock foes back and shatter ice. Leave two flanking boulders for 4s. |
 | <a name="move-rock-smash"></a>**Rock Smash** | Fighting · Physical | 14 | 1.3 | Smash ice in front of you and leave a struck foe’s defenses exposed. |
 | <a name="move-rock-throw"></a>**Rock Throw** | Rock · Physical | 14 | 1.8 | Hurl a stone that knocks its target back. |
 | <a name="move-rock-tomb"></a>**Rock Tomb** | Rock · Physical | 26 | 9 | Drop a boulder that stays as breakable cover. |
 | <a name="move-role-play"></a>**Role Play** | Psychic · Status | 20 | 7 | Borrow a visible foe's strongest attack stat for seven seconds, up to thirty percent. |
 | <a name="move-rolling-kick"></a>**Rolling Kick** | Fighting · Physical | 18 | 2.5 | Pivot into a kick that briefly stuns its target. |
-| <a name="move-rollout"></a>**Rollout** | Rock · Physical | 8 | 1.25 | Commit to five rolls. Each use doubles in power, even on a miss. |
+| <a name="move-rollout"></a>**Rollout** | Rock · Physical | 8 | 1.25 | Commit to five rolls. Each doubles in power, even on a miss. Roll over dry sand to spread it beneath a foe you hit. |
 
 ## S
 
@@ -329,17 +329,17 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-sandstorm"></a>**Sandstorm** | Rock · Status | 30 | 10 | Whip up a storm that leaves loose sand. Rock, Ground and Steel types resist the storm damage. |
 | <a name="move-scary-face"></a>**Scary Face** | Normal · Status | 18 | 7 | Hold a frightening gaze on a foe to slow them by 45% for five seconds. |
 | <a name="move-scratch"></a>**Scratch** | Normal · Physical | 12 | 0.55 | Swipe quickly at a nearby foe. |
-| <a name="move-screech"></a>**Screech** | Normal · Status | 18 | 4.5 | Unleash a piercing cry that lowers a nearby foe's Defense two stages for five seconds. |
+| <a name="move-screech"></a>**Screech** | Normal · Status | 18 | 4.5 | Lower Defense by two stages for five seconds. A successful drop also breaks Reflect. |
 | <a name="move-secret-power"></a>**Secret Power** | Normal · Physical | 20 | 2.2 | Strike with a bonus effect drawn from the ground beneath you. |
 | <a name="move-seismic-toss"></a>**Seismic Toss** | Fighting · Physical | 24 | 2.4 | Grab and throw a nearby foe. Landing deals damage equal to your level. |
 | <a name="move-selfdestruct"></a>**Selfdestruct** | Normal · Physical | 32 | 15 | Sacrifice yourself in a quick, close-range explosion. |
-| <a name="move-shadow-ball"></a>**Shadow Ball** | Ghost · Special | 25 | 3.9 | Fire a shadow orb with a 25% chance to lower Special Defense for 6 s. |
+| <a name="move-shadow-ball"></a>**Shadow Ball** | Ghost · Special | 25 | 3.9 | Fire an orb with a 25% chance to lower Special Defense for six seconds. The chance rises to 100% against confused foes. |
 | <a name="move-shadow-punch"></a>**Shadow Punch** | Ghost · Physical | 16 | 1.35 | Close 8 px and punch through accuracy and evasion penalties. The target can still dodge or move out of reach. |
 | <a name="move-sharpen"></a>**Sharpen** | Normal · Status | 16 | 6 | For 8 s, your next physical hit in the outer half of its reach deals 40% more damage. |
-| <a name="move-sheer-cold"></a>**Sheer Cold** | Ice · Special | 32 | 7.5 | Call a chilling strike that takes a chunk of the target’s HP after a visible windup. |
+| <a name="move-sheer-cold"></a>**Sheer Cold** | Ice · Special | 32 | 7.5 | Strike after a windup for a chunk of HP. Leave a breakable ice block for 6s. |
 | <a name="move-shock-wave"></a>**Shock Wave** | Electric · Special | 21 | 3.3 | Fire a pulse that homes briefly, then accelerates straight ahead. |
 | <a name="move-signal-beam"></a>**Signal Beam** | Bug · Special | 23 | 3.6 | Flash a patterned beam that may disorient a foe. |
-| <a name="move-silver-wind"></a>**Silver Wind** | Bug · Special | 24 | 5.7 | Pulse silver wind around you. An outer-edge hit grants 20% movement speed for six seconds. |
+| <a name="move-silver-wind"></a>**Silver Wind** | Bug · Special | 24 | 5.7 | Clear webs in a 42 px circle. An outer-edge hit grants 20% movement speed for six seconds. |
 | <a name="move-sing"></a>**Sing** | Normal · Status | 22 | 7.5 | Send a slow musical note that puts its target to sleep for a short time. |
 | <a name="move-skill-swap"></a>**Skill Swap** | Psychic · Status | 21 | 7 | Exchange your offensive specialty with the target, borrowing its Attack and Special Attack for six seconds. |
 | <a name="move-skull-bash"></a>**Skull Bash** | Normal · Physical | 28 | 3 | Brace without flinching, track your foe, then lunge headfirst into a heavy strike. |
@@ -366,9 +366,9 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-spite"></a>**Spite** | Ghost · Status | 18 | 5.5 | Add 3 seconds of cooldown to the foe’s last released move. Requires a previous move and respects Safeguard. |
 | <a name="move-splash"></a>**Splash** | Normal · Status | 5 | 1.5 | Hop a short distance in your movement direction. The hop does not evade hits. |
 | <a name="move-spore"></a>**Spore** | Grass · Status | 32 | 12 | Leave a patch of spores that lulls lingering foes to sleep. |
-| <a name="move-steel-wing"></a>**Steel Wing** | Steel · Physical | 20 | 0.6 | Strike a nearby foe with a hardened wing. |
+| <a name="move-steel-wing"></a>**Steel Wing** | Steel · Physical | 20 | 0.6 | Brace through the windup, then strike with a hardened wing. The swing cuts webs even on a miss. |
 | <a name="move-stockpile"></a>**Stockpile** | Normal · Status | 12 | 2 | Store up to three charges for Spit Up or Swallow. |
-| <a name="move-stomp"></a>**Stomp** | Normal · Physical | 18 | 1.5 | Stamp down on a nearby foe and leave it briefly staggered. |
+| <a name="move-stomp"></a>**Stomp** | Normal · Physical | 18 | 1.5 | Stagger a nearby foe and break surface ice in front of you. |
 | <a name="move-strength"></a>**Strength** | Normal · Physical | 22 | 2 | Drive a foe back up to 50 px with a heavy blow. |
 | <a name="move-string-shot"></a>**String Shot** | Bug · Status | 14 | 3.75 | Spit a strand that slows a foe on contact. |
 | <a name="move-stun-spore"></a>**Stun Spore** | Grass · Status | 22 | 6.75 | Scatter spores that slow nearby foes and halve their stamina recovery for five seconds. |
@@ -391,12 +391,12 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 
 | Move | Type · category | Stamina | Cooldown (s) | What it does |
 |---|---|---|---|---|
-| <a name="move-tackle"></a>**Tackle** | Normal · Physical | 12 | 0.55 | Rush into a foe and knock it back. |
+| <a name="move-tackle"></a>**Tackle** | Normal · Physical | 12 | 0.55 | Rush forward up to 9 px and knock the foe back. |
 | <a name="move-tail-whip"></a>**Tail Whip** | Normal · Status | 12 | 2.5 | Sweep your tail to lower nearby foes' physical Defense for six seconds. |
 | <a name="move-take-down"></a>**Take Down** | Normal · Physical | 22 | 1.8 | Lunge into the foe with extended hit stun, taking recoil from the damage dealt. |
 | <a name="move-taunt"></a>**Taunt** | Dark · Status | 18 | 7 | For 5 seconds, the foe cannot start Status moves. Physical and Special moves remain available. |
 | <a name="move-teleport"></a>**Teleport** | Psychic · Status | 24 | 4 | Blink in your movement direction, or release the stick to appear behind a foe. |
-| <a name="move-thief"></a>**Thief** | Dark · Physical | 16 | 2.2 | Swipe stamina from a foe as your strike connects. |
+| <a name="move-thief"></a>**Thief** | Dark · Physical | 16 | 2.2 | Steal up to 8 stamina, or 16 if the foe is taunted. You need space in your own stamina bar. |
 | <a name="move-thrash"></a>**Thrash** | Normal · Physical | 27 | 3.6 | Commit to three heavy swings with limited turning, then become briefly disoriented. |
 | <a name="move-thunder"></a>**Thunder** | Electric · Special | 32 | 4.5 | Call down powerful lightning that numbs movement and stamina recovery. |
 | <a name="move-thunder-wave"></a>**Thunder Wave** | Electric · Status | 20 | 6 | Send a widening electric wave that stuns, then slows foes. |
@@ -409,9 +409,9 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-transform"></a>**Transform** | Normal · Status | 22 | 8 | Take the target’s shape and fighting moves until you leave the field. |
 | <a name="move-tri-attack"></a>**Tri Attack** | Normal · Special | 26 | 4.2 | Fire three bolts that can burn, freeze, or numb on contact. |
 | <a name="move-trick"></a>**Trick** | Psychic · Status | 22 | 7.5 | Tag a foe, then trade places if both landing spots remain safe. |
-| <a name="move-triple-kick"></a>**Triple Kick** | Fighting · Physical | 19 | 2.8 | Strike with three rapid kicks, the third dealing the most damage. |
+| <a name="move-triple-kick"></a>**Triple Kick** | Fighting · Physical | 19 | 2.8 | Kick three times at rising power, even if an earlier kick misses. |
 | <a name="move-twineedle"></a>**Twineedle** | Bug · Physical | 17 | 2.25 | Fire two stings. The second may poison a foe for six seconds. |
-| <a name="move-twister"></a>**Twister** | Dragon · Special | 19 | 3.15 | Send a small whirlwind forward to damage once and draw foes inward. |
+| <a name="move-twister"></a>**Twister** | Dragon · Special | 19 | 3.15 | Send a moving whirlwind that pulls in foes and nearby clouds, tears up webs and damages each foe once. |
 
 ## U
 
@@ -423,7 +423,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 
 | Move | Type · category | Stamina | Cooldown (s) | What it does |
 |---|---|---|---|---|
-| <a name="move-vacuum-cut"></a>**Vacuum-Cut** | Flying · Special | 20 | 3.75 | Cut the air in a circle to hit surrounding foes with a Flying attack. |
+| <a name="move-vacuum-cut"></a>**Vacuum-Cut** | Flying · Special | 20 | 3.75 | Slice the air in a circle, cutting webs and striking foes in reach. |
 | <a name="move-vicegrip"></a>**Vicegrip** | Normal · Physical | 14 | 1.9 | Catch the foe between your claws and briefly pin it. |
 | <a name="move-vine-whip"></a>**Vine Whip** | Grass · Physical | 13 | 1.3 | Snap two vines without flinching during startup. Their meeting point hits harder and stuns. |
 | <a name="move-vital-throw"></a>**Vital Throw** | Fighting · Physical | 24 | 3.5 | Catch a close physical strike, halve its damage and throw the attacker behind you. |
@@ -438,7 +438,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-water-sport"></a>**Water Sport** | Water · Status | 20 | 6 | Wet the ground to halve direct Fire damage for anyone inside. |
 | <a name="move-waterfall"></a>**Waterfall** | Water · Physical | 21 | 2.6 | Rush forward and bring water crashing down on the foe, shoving them back. |
 | <a name="move-whirlwind"></a>**Whirlwind** | Normal · Status | 24 | 2.25 | Sweep a wide arc, blowing foes back up to 100 px. They spin during the slide and stay stunned for half a second when they stop. |
-| <a name="move-wide-slash"></a>**Wide Slash** | Normal · Physical | 17 | 2.1 | Slash across a broad arc to catch several nearby foes. |
+| <a name="move-wide-slash"></a>**Wide Slash** | Normal · Physical | 17 | 2.1 | Sweep a broad arc to hit nearby foes and cut down one incoming shot. |
 | <a name="move-will-o-wisp"></a>**Will-O-Wisp** | Fire · Status | 20 | 6 | Send a strongly homing ghost flame through obstacles to burn a foe. |
 | <a name="move-wing-attack"></a>**Wing Attack** | Flying · Physical | 16 | 1.1 | Sweep a wing through a broad forward arc to strike once. |
 | <a name="move-wish"></a>**Wish** | Normal · Status | 24 | 8 | Make a wish that heals the fighter in your field position two seconds later. |

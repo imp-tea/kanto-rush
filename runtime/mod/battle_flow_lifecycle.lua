@@ -5,12 +5,14 @@ return function(T)
   local w=s.world
   -- Identity is the stable battle-party Pokemon TABLE, never a species number,
   -- selected HUD slot or not-yet-instantiated reserve actor.
+  local function identity(a)
+   return a.labMon or a.id==1 and s.team[s.slot] or s.opponents[a.groupSlot or s.enemySlot]
+  end
   T.attach(s,{
-   identity=function(a)return a.id==1 and s.team[s.slot]or s.opponents[a.groupSlot or s.enemySlot]end,
+   identity=identity,
    healthy=function(mon)
     for _,a in ipairs(w.actors)do
-     local current=a.id==1 and s.team[s.slot]or s.opponents[a.groupSlot or s.enemySlot]
-     if current==mon then return a.hp>0 end
+     if identity(a)==mon then return a.hp>0 end
     end
     return (mon.hp or 0)>0
    end,

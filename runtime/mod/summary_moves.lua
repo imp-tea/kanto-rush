@@ -133,6 +133,17 @@ return function(lib,loadout,usingKeys,summaries,nativeMove,pushDistance)
       elseif t.revision=="hydro" or t.revision=="solar" then stat("Charging","20 stamina/s, up to 2 s")
       else stat("Stamina",tostring(loadout.cost(recipe.id))) end
       stat("Cooldown",number(t.cooldown).." s")
+      if t.min_hit_stop then stat("Minimum hit stop",number(t.min_hit_stop*1000).." ms") end
+      if t.hit_stun then stat("Hit stun",number(t.hit_stun*1000).." ms") end
+      if t.revision=="future" then
+        stat("Arms after",number(t.warning_seconds).." s")
+        stat("Active for",number(t.ground_seconds).." s")
+        stat("Trap radius",number(t.radius).." px")
+        stat("Roam range",number(t.roam_range).." px")
+        stat("Capture stun",number(t.capture_seconds*1000).." ms")
+      end
+      if t.finisher_hit_stop then stat("Final hit stop",number(t.finisher_hit_stop*1000).." ms") end
+      if t.finisher_hit_stun then stat("Final hit stun",number(t.finisher_hit_stun*1000).." ms") end
       if t.revision=="mega_punch" or t.revision=="mega_kick" then
         stat("Full charge","1.25 s");stat("Damage","25% to 125%")
       end

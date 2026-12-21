@@ -117,6 +117,8 @@
         "kind": "projectile"
       },
       "tuning": {
+        "min_hit_stop": 0.065,
+        "hit_stun": 0.245,
         "knockback": 0,
         "cooldown": 1.2,
         "recovery": 0.25,
@@ -137,6 +139,8 @@
         "kind": "ground"
       },
       "tuning": {
+        "min_hit_stop": 0.075,
+        "hit_stun": 0.25,
         "knockback": 0,
         "range": 64,
         "radius": 32,

@@ -192,8 +192,8 @@ function M.hostile(a,b)
 end
 function M.target(world,a)
  local chosen=world.actors[a.lockTarget or a.selectedTarget or 0]
- if M.hostile(a,chosen) and B.trackable(chosen)then return chosen end
- for _,b in ipairs(world.actors)do if M.hostile(a,b)and B.trackable(b)then return b end end
+ if M.hostile(a,chosen) and not chosen.withdrawn and B.trackable(chosen)then return chosen end
+ for _,b in ipairs(world.actors)do if M.hostile(a,b) and not b.withdrawn and B.trackable(b)then return b end end
  -- Keep a stable endpoint during knockout presentation; callers check trackability.
  for _,b in ipairs(world.actors)do if M.hostile(a,b)then return b end end
 end
@@ -454,7 +454,7 @@ function M.attack(world,a,key,aimx,aimy,input)
  end
  if tune.lunge_return_seconds then a.attack.originX,a.attack.originY=a.x,a.y end
  if tune.tracking_commit and not a.manualAim then
-  local foe=target or (a.id~=1 and world.actors[1])
+  local foe=target or (a.id~=1 and M.target(world,a))
   if foe and B.trackable(foe) then
    a.attack.assistTarget=foe.id
    local tx,ty=foe.x+foe.hurtX-a.x-a.emitterX,foe.y+foe.hurtY-a.y-a.emitterY
@@ -538,7 +538,9 @@ function M.startupArmored(world,a)
  -- Vines remain in startup while extending, until the first contact/retraction.
  return (t.startup_armor==true or compacted==true) and c.age<c.release+(t.kind=='vines' and (t.vine_extend or 0)or 0)
 end
-function M.hit(world,owner,target,recipe,x,y,attack,shot,hitDX,hitDY,contact)
+-- A delayed impact can test contact now and confirm it at impact. Recheck
+-- defenses at both times, but roll accuracy and notify contact only once.
+function M.hitConnects(world,owner,target,recipe,attack,shot,contact)
  if not M.castCanHit(target,attack.id) then return false end
  if world.winner or target.withdrawn or target.hp<=0 or (target.invulnerable>0 and target.rapidCast~=attack) or B.phaseAmount(target)>=1 then return false end
  if world.revivalProtected and world.revivalProtected(target) then return false end
@@ -547,16 +549,16 @@ function M.hit(world,owner,target,recipe,x,y,attack,shot,hitDX,hitDY,contact)
   return false
  end
  local tune=B.config(recipe)
- if world.beforeHit and world.beforeHit(owner,target,recipe,attack,shot) == false then return false end
- local hitIndex=tune.kind=='projectile'and(shot or 1)or((attack.pulse or 0)+1)
+ local confirmed=contact and contact.confirmed
+ if not confirmed and world.beforeHit and world.beforeHit(owner,target,recipe,attack,shot) == false then return false end
  if target.statuses.protect or(tune.requires_sleep and target.sleep<=0)then return false end
  local distance=length(target.x+target.hurtX-owner.x-owner.emitterX,target.y+target.hurtY-owner.y-owner.emitterY)
  local overlap=tune.kind=='strike' and not tune.strict_range and target.hurtRadius or 0
  if tune.min_range and distance+overlap+1e-7<tune.min_range then return false end
  if tune.strict_range and distance-1e-7>tune.range then return false end
- if world.onContact then world.onContact(owner,target,recipe)end
+ if not confirmed and world.onContact then world.onContact(owner,target,recipe)end
  local guided=contact and contact.shotObject and attack.guidedTarget==target and target.battler==attack.guidedBattler
- if not guided and not B.accurate(world,owner,target,tune,attack.mudMiss,attack)then
+ if not confirmed and not guided and not B.accurate(world,owner,target,tune,attack.mudMiss,attack)then
   M.event(world,'miss',owner,'Miss',target.x,target.y)
   if world.onAccuracyMiss then world.onAccuracyMiss(owner,target,recipe,attack) end
   return false
@@ -569,6 +571,13 @@ function M.hit(world,owner,target,recipe,x,y,attack,shot,hitDX,hitDY,contact)
   M.event(world,'evade',target,'Detected • evade')
   return false
  end
+ return true,distance
+end
+function M.hit(world,owner,target,recipe,x,y,attack,shot,hitDX,hitDY,contact)
+ local connected,distance=M.hitConnects(world,owner,target,recipe,attack,shot,contact)
+ if not connected then return false end
+ local tune=B.config(recipe)
+ local hitIndex=tune.kind=='projectile'and(shot or 1)or((attack.pulse or 0)+1)
  if attack.nearMisses then attack.nearMisses[target]=false end
  local amount
  contact=contact or {}
@@ -619,22 +628,26 @@ function M.hit(world,owner,target,recipe,x,y,attack,shot,hitDX,hitDY,contact)
  end
  -- The hit that creates Freeze keeps it. A later damaging contact breaks it
  -- and cannot immediately reapply Freeze, even through a secondary status.
- local thawed=damage>0 and target.statuses.freeze and world.rules.combat.freeze_break_on_hit
+ local gentle=tune.revision=='false_swipe'
+ local thawed=damage>0 and not gentle and target.statuses.freeze and world.rules.combat.freeze_break_on_hit
  attack.thawedOnContact=thawed
  if thawed then target.statuses.freeze=nil end
  local confusedBefore=target.statuses.confuse
  local armored=M.startupArmored(world,target)and not tune.breaks_startup_armor
  if damage>0 then
   local interrupted=not armored and tune.interrupt_stun and target.attack and target.attack.age<target.attack.release
-  target.hp=target.hp-damage;target.invulnerable=world.rules.combat.invulnerability_seconds;B.wakeOnHit(target);target.dodge=nil
+  target.hp=target.hp-damage;target.invulnerable=world.rules.combat.invulnerability_seconds;target.dodge=nil
+  if not gentle then B.wakeOnHit(target) end
   if not armored then target.hurt=world.rules.combat.hurt_seconds;target.age=0;B.interrupt(target) end
   if target.onHealthChange then target.onHealthChange(target,-damage,attack) end
-  if not armored and tune.hit_stun then target.hurt=math.max(target.hurt,tune.hit_stun)end
+  local stun=hitIndex==tune.hit_count and tune.finisher_hit_stun or tune.hit_stun
+  if not armored and stun then target.hurt=math.max(target.hurt,stun)end
   if not armored and tune.chain_stun and (attack.pulse or 0)<(tune.hit_count or 1)-1 then target.hurt=math.max(target.hurt,tune.hit_interval+.025)end
-  if world.onDamageHit then world.onDamageHit(target,attack,damage,recipe,armored)end
+  if world.onDamageHit then world.onDamageHit(target,attack,damage,recipe,armored,hitIndex)end
   if interrupted then target.hurt=target.hurt+tune.interrupt_stun end
   if not armored and contact.stun then target.hurt=math.max(target.hurt,contact.stun) end
-  M.effect(world,owner.hitEffect,target.x+target.hurtX,target.y+target.hurtY,attack.facing,nil,tune.impact_speed)
+  local flash=M.effect(world,owner.hitEffect,target.x+target.hurtX,target.y+target.hurtY,attack.facing,nil,tune.impact_speed)
+  if flash then flash.contactKey=attack.key end
  end
  if world.afterHit then world.afterHit(owner,target,recipe,attack,damage,shot) end
  local customPush=world.hitPush and world.hitPush(owner,target,recipe,attack,shot)
@@ -693,7 +706,10 @@ function M.hit(world,owner,target,recipe,x,y,attack,shot,hitDX,hitDY,contact)
    if tune.revision=='fury_cutter' then effect.furyGlow=(attack.mistyNativePower or 10)/160 end
   end
  end
- if applied then M.effect(world,tune.status_effect,x,y,attack.facing,tune.impact_follow and target or nil,tune.impact_speed)end
+ if applied then
+  local effect=M.effect(world,tune.status_effect,x,y,attack.facing,tune.impact_follow and target or nil,tune.impact_speed)
+  if effect then effect.statusKey=attack.key end
+ end
  local healed=B.heal(owner,damage*(tune.drain_fraction or 0))
  M.event(world,damage>0 and 'hit' or 'status',owner,recipe.name..(damage>0 and '  -'..damage or ': '..(tune.status or 'contact'))..(healed>0 and ' / +'..healed or ''),target.x,target.y-20)
  if tune.recoil_fraction and damage>0 then
@@ -1056,7 +1072,7 @@ function M.step(world,dt,inputs)
   end
  end
  if strikes then
-  if #strikes>1 or windups then world.clashStrikes(strikes,windups) end
+  if #strikes>1 or windups or #world.projectiles>0 then world.clashStrikes(strikes,windups) end
   for _,strike in ipairs(strikes)do
    local a=strike.actor
    if a.hp>0 and a.attack==strike.cast and not world.winner then melee(world,a,strike.cast,strike.recipe) end
@@ -1084,7 +1100,9 @@ function M.step(world,dt,inputs)
    local fraction=hitTime or 1
    p:onTravel(dx*fraction,dy*fraction,travel*fraction,reach,groundOffset)
   end
-  p.age=p.age+dt;p.distance=p.distance+travel
+  -- Stop distance at the swept contact too. Damage, cover, floor effects and
+  -- art must agree when a projectile crosses a power threshold mid-tick.
+  p.age=p.age+dt;p.distance=p.distance+travel*(hitTime or 1)
   if hitTime then
    p.x=p.x+dx*hitTime;p.y=p.y+dy*hitTime
    local connected,reflected=false,false
@@ -1093,17 +1111,18 @@ function M.step(world,dt,inputs)
     connected=true
    elseif victim then
     connected,reflected=M.hit(world,p.caster or world.actors[p.owner],victim,recipe,p.x,p.y,p.attack,p.shot,p.dx,p.dy,
-     {distance=p.distance-travel+travel*hitTime,range=reach,projectile=true,shotObject=p})
+     {distance=p.distance,range=reach,projectile=true,shotObject=p})
     if not connected and not reflected and tune.expire_impact then M.effect(world,tune.impact,p.x,p.y,p.facing,nil,tune.impact_speed) end
    else
-    if obstacle and world.hitObstacle then world.hitObstacle(obstacle,recipe,p.attack,p.shot) end
+    if obstacle and world.hitObstacle then
+     world.hitObstacle(obstacle,recipe,p.attack,p.shot,p.distance,reach)
+    end
     local fx=M.effect(world,tune.impact,p.x,p.y,p.facing,nil,tune.impact_speed)
     if fx then fx.impactKey=p.key end
     M.event(world,'blocked',world.actors[p.owner],'Blocked')
    end
    if not reflected and p.legHits and (victim or decoy) then
     p.legHits[victim or decoy]=true
-    p.distance=p.distance-travel*(1-hitTime)
     p.hitOnFlight=p.hitOnFlight or connected
    elseif not reflected then
     M.endProjectile(world,p,recipe,(victim or decoy) and 'contact'or 'terrain',victim,connected,obstacle)

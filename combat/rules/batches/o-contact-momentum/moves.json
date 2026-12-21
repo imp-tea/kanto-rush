@@ -183,12 +183,14 @@
     },
     "MOVE_MEGAHORN": {
       "cost": 33.0,
-      "description": "Lower your horn and charge through a narrow lane.",
+      "description": "Charge through a narrow lane. Break a Rock Tomb boulder in one hit.",
       "behavior": {
         "kind": "melee",
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.15,
+        "hit_stun": 0.4,
         "revision": "o_megahorn",
         "range": 15,
         "radius": 6,
@@ -248,13 +250,15 @@
     },
     "MOVE_METEOR_MASH": {
       "cost": 29.0,
-      "description": "Rush with a meteor-bright fist; hitting attack recovery briefly raises Attack.",
+      "description": "Smash a Rock Tomb boulder in one punch. Hit a recovering foe to raise Attack for six seconds.",
       "behavior": {
         "kind": "melee",
         "status": null
       },
       "tuning": {
         "revision": "o_meteor",
+        "min_hit_stop": 0.15,
+        "hit_stun": 0.4,
         "range": 16,
         "radius": 7,
         "cooldown": 2.8,
@@ -372,12 +376,16 @@
     },
     "MOVE_THIEF": {
       "cost": 16.0,
-      "description": "Swipe stamina from a foe as your strike connects.",
+      "description": "Steal up to 8 stamina, or 16 if the foe is taunted. You need space in your own stamina bar.",
       "behavior": {
         "kind": "melee",
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.085,
+        "hit_stun": 0.265,
+        "steal_stamina": 8,
+        "taunt_steal": 16,
         "revision": "o_thief",
         "range": 22,
         "radius": 6,
@@ -433,12 +441,14 @@
     },
     "MOVE_ROLLOUT": {
       "cost": 8.0,
-      "description": "Commit to five rolls. Each use doubles in power, even on a miss.",
+      "description": "Commit to five rolls. Each doubles in power, even on a miss. Roll over dry sand to spread it beneath a foe you hit.",
       "behavior": {
         "kind": "melee",
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.08,
+        "hit_stun": 0.265,
         "revision": "o_roll",
         "range": 22,
         "radius": 6,

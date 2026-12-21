@@ -128,12 +128,19 @@ return function(K)
    for i=#w.combatZones,1,-1 do
     local f=w.combatZones[i];local prior=f.reach;local used=math.min(dt,f.duration-f.age)
     f.age=f.age+used
-    if f.kind=='heat_ring' then
-     f.reach=math.min(f.tune.range,f.age*f.tune.wave_speed)
-     if w.surfaces then w.surfaces:heatRing(f.x,f.y-f.emitterY,math.max(0,prior-f.radius),f.reach+f.radius,f.owner,f.cast) end
-    elseif f.kind=='fire_ring' and w.surfaces and not f.surfaceLit then
-     w.surfaces:heatRing(f.x,f.y-f.emitterY,math.max(0,f.radius-2.5),f.radius+2.5,f.owner,f.cast)
-     f.surfaceLit=true
+    if f.kind=='heat_ring' or f.kind=='fire_ring' then
+     local inner,outer
+     if f.kind=='heat_ring' then
+      f.reach=math.min(f.tune.range,f.age*f.tune.wave_speed)
+      inner,outer=math.max(0,prior-f.radius),f.reach+f.radius
+     else
+      inner,outer=math.max(0,f.radius-2.5),f.radius+2.5
+     end
+     if w.surfaces and not f.surfaceLit then
+      w.surfaces:heatRing(f.x,f.y-f.emitterY,inner,outer,f.owner,f.cast)
+      f.surfaceLit=f.kind=='fire_ring'
+     end
+     if w.hitAreaObstacles then w.hitAreaObstacles(f.x,f.y-f.emitterY,outer,f.recipe,f.cast,inner) end
     end
     for _,b in ipairs(w.actors)do if b.id~=f.owner.id and S.castCanHit(b,f.cast.id) and b.hp>0 and not b.withdrawn then
      local x,y=b.x+b.hurtX-f.x,b.y+b.hurtY-f.y;local d=math.sqrt(x*x+y*y)

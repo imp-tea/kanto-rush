@@ -61,7 +61,8 @@ return function(s, options)
     for _, actor in ipairs(s.world.actors) do
       local cast = actor.attack
       if actor.hp > 0 and not actor.withdrawn and cast and s.world.library.moves[cast.key].tuning.revision == 's_psychic' then
-        status = {elapsed = cast.age, remaining = math.huge}
+        local finish = math.max(cast.bodyEnd or 0, cast.release + s.world.library.moves[cast.key].tuning.recovery)
+        status = {elapsed = cast.age, remaining = math.max(0, finish - cast.age)}
         break
       end
     end

@@ -7,9 +7,11 @@ E.anchors={
  ['body.130.03']={{0,-28},{11,-31},{14,-36},{12,-41},{0,-42},{-12,-41},{-14,-36},{-11,-31}},
  ['body.130.11']={{0,-3},{25,-11},{38,-30},{23,-35},{0,-37},{-23,-35},{-38,-30},{-25,-11}},
 }
+local steelixBreath={{0,-26},{9,-28},{12,-33},{11,-34},{0,-35},{-11,-34},{-12,-33},{-9,-28}}
 function E.capture(world,a,cast,recipe)
  if recipe.adaptation.species~=a.species then return end -- Mirror uses the copying actor's own emitter.
  local anchors=E.anchors[recipe.body_clip]
+ if recipe.body_clip=="body.208.03" and recipe.id:match(":MOVE_DRAGONBREATH$") then anchors=steelixBreath end
  local kind=recipe.adaptation.kind
  if not anchors or (kind~='beam' and kind~='projectile') then return end
  local native=anchors[cast.facing+1];local size=a.mistyScale or 1

@@ -287,6 +287,7 @@ return function(K)
      local travel=36/.70*used;local stop=S.wallTime(w,v.x,v.y,v.dx*travel,v.dy*travel,0)
      local fraction=stop and math.max(0,stop-.001)or 1;v.x,v.y=v.x+v.dx*travel*fraction,v.y+v.dy*travel*fraction
      if stop then v.dx,v.dy=0,0 end
+     if s.surfaces then s.surfaces:twister(v,used) end
      for _,b in ipairs(w.actors)do if b.id~=v.owner.id and active(w,b)then
       local dx,dy=b.x-v.x,b.y-v.y;local inside=dx*dx+dy*dy<=(24+b.hurtRadius)^2 and not S.wallTime(w,v.x,v.y,dx,dy,0)
       if inside and not v.seen[b]then

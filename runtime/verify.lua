@@ -351,6 +351,79 @@ return function(game)
     ui("start");ui("start") -- resume after cycling the item selector
     verifyFinalFaint(solo,player)
     print("PASS player, final group opponent and solo faints finish their animation and cry before editing")
+    do
+      -- Add a boss ally in the empty arena. No hostile target exists yet.
+      taps("dpdown",5);ui("a");taps("dpdown",3);ui("dpright");ui("back")
+      local practice=Stack.top().mod
+      assert(practice.world.practice and practice.world.actors[3].team==1)
+      assert(practice.world.actors[3].labSkill=="gym")
+      ui("b");frames(6)
+      assert(not practice.world.actors[1].lockTarget and not practice.brains[3].target)
+      ui("back")
+      -- Top up without overwriting the manually edited player or ally.
+      taps("dpup",2);ui("a")
+      taps("dpdown",2)
+      for i=1,4 do ui("dpright") end
+      ui("back")
+      local battle=Stack.top().mod
+      local w=battle.world
+      assert(#w.actors==16 and #battle.opponents==8 and #battle.lab.allies==7)
+      assert(w.actors[1].species==152 and w.actors[10].labSkill=="gym")
+      assert(#battle.team==1 and not battle.selectedSlot and not w.practice)
+      for i,a in ipairs(w.actors)do
+        assert(a.id==i and a.team==((i==1 or i>9) and 1 or 2))
+        assert(not sim.wallTime(w,a.x,a.y,0,0,a.r))
+        for j=1,i-1 do
+          local b=w.actors[j]
+          assert((a.x-b.x)^2+(a.y-b.y)^2>=(a.r+b.r)^2)
+        end
+      end
+      waitFor("both teams planning",function()return w.time>.55 end,function()frames(2)end,240)
+      local sawAlly=false
+      for i=2,16 do
+        local a,b=w.actors[i],battle.brains[i]
+        assert(b.target and sim.hostile(a,b.target) and b.target.id==a.selectedTarget)
+        assert(b.observed and b.observed.at<w.time)
+        if a.team==2 and b.target.id>9 then sawAlly=true end
+      end
+      assert(sawAlly,"Every enemy ignored the allies")
+      waitFor("moves from both teams",function()
+        local casts={0,0}
+        for i,brain in pairs(battle.brains)do
+          local team=w.actors[i].team
+          casts[team]=casts[team]+brain.casts
+        end
+        return casts[1]>0 and casts[2]>0
+      end,function()frames(2)end,300)
+      ui("back");ui("a")
+      battle=Stack.top().mod
+      w=battle.world
+      for i=1,8 do
+        game:gamepadpressed(nil,"b");game:gamepadreleased(nil,"b")
+        assert(battle.targetId==2+i%8 and w.actors[1].lockTarget==battle.targetId)
+      end
+      local ally=w.actors[10]
+      local victim=battle.brains[10].target
+      victim.hp=0;w.actors[1].hp=0
+      sim.finishRound(w)
+      waitFor("ally fights on",function()return battle.watchedAlly and battle.brains[10].target~=victim end,function()frames(1)end,120)
+      assert(not w.winner and battle.watchedAlly==ally and sim.hostile(ally,battle.brains[10].target))
+      for i=2,9 do assert(battle.brains[i].target~=w.actors[1] or w.actors[i].hp<=0) end
+      ui("start");paused=w.time;frames(4);assert(w.time==paused);ui("start")
+      for i=2,9 do w.actors[i].hp=0 end
+      sim.finishRound(w)
+      assert(w.winner==1)
+      waitFor("team victory",function()return game.kantoCombatLab.editing end,function()frames(2)end,900)
+      -- Eight is a shortcut, not a simulation limit.
+      taps("dpup",3);ui("a");ui("back")
+      battle=Stack.top().mod
+      assert(#battle.world.actors==17 and #battle.opponents==9)
+      for _,a in ipairs(battle.world.actors)do if a.team==1 then a.hp=0 end end
+      sim.finishRound(battle.world)
+      assert(battle.world.winner==2)
+      ui("back")
+      print("PASS Combat Lab 8 vs 8, ally AI, hostile locks, retargeting, spectating and asymmetric teams")
+    end
     -- Reproduce a previous release's single flat checkpoint in this disposable identity.
     local Schema=require("src.core.game3.save_schema_firered")
     local legacy=Schema.newGame({name="LEAF",money=1234})

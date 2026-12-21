@@ -204,13 +204,20 @@ return function(K)
     return true
    elseif t.revision=='p_voice'then
     local x,y=a.x+a.emitterX,a.y+a.emitterY
+    local half=math.rad(t.cone_degrees/2)
     w.pShotFX[#w.pShotFX+1]={kind='voice',owner=a,x=x,y=y,dx=c.dx,dy=c.dy,emitterY=a.emitterY,
-     radius=80,facing=c.facing,age=0,duration=.4,effect=t.area_effect}
+     radius=t.range,half=half,facing=c.facing,age=0,duration=.4,effect=t.area_effect}
     for _,b in ipairs(w.actors)do if b.id~=a.id and b.hp>0 and B.trackable(b)then
      local dx,dy=b.x+b.hurtX-x,b.y+b.hurtY-y
-     if Shapes.touchesSector(dx,dy,c.dx,c.dy,80,math.rad(35),b.hurtRadius)
+     if Shapes.touchesSector(dx,dy,c.dx,c.dy,t.range,half,b.hurtRadius)
        and not S.wallTime(w,x,y,dx,dy,0,-a.emitterY)then S.hit(w,a,b,r,b.x+b.hurtX,b.y+b.hurtY,c)end
     end end
+    -- Resolve fighters first. Even a block that shatters shields the foe behind it.
+    if w.hitAreaObstacles then
+     w.hitAreaObstacles(x,a.y,t.range,r,c,nil,nil,nil,function(rock)
+      return rock.material=='ice' and Shapes.touchesSector(rock.x-x,rock.y-a.y,c.dx,c.dy,t.range,half,rock.r)
+     end)
+    end
     return true
    end
    return release and release(a,c,r)
@@ -259,7 +266,7 @@ return function(K)
  function P.voiceMask(w,f)
   local runs={};local reach=f.radius or 80;local bound=math.ceil(reach)
   local cover=S.coverQuery(w,f.x,f.y,reach,-f.emitterY)
-  local cosine=math.cos(math.rad(35))
+  local cosine=math.cos(f.half or math.rad(35))
   for iy=-bound,bound-1 do
    local start
    for ix=-bound,bound do
@@ -298,8 +305,8 @@ return function(K)
     if right>left and bottom>top then
      g.setScissor(left,top,right-left,bottom-top)
      for i=1,3 do
-      local radius=80*((fraction+(i-1)/3)%1)
-      g.setColor(.9,.85,1,.7*(1-fraction));g.arc('line','open',x,y,radius,angle-math.rad(35),angle+math.rad(35))
+      local radius=f.radius*((fraction+(i-1)/3)%1)
+      g.setColor(.9,.85,1,.7*(1-fraction));g.arc('line','open',x,y,radius,angle-f.half,angle+f.half)
       if clip then drawClip(clip,f.facing,f.age,x+f.dx*radius,y+f.dy*radius,false,.5*(1-fraction),0)end
      end
     end

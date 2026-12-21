@@ -302,7 +302,7 @@ return function(game)
   local function shot(owner,key,x,dir)
     local p={key=key,x=a.x+x,y=a.y-6,dx=dir,dy=0,age=0,distance=0,
       speed=2400,range=120,radius=3,owner=owner.id,caster=owner,groundOffset=6,
-      attack={id=w.nextAttack,key=key},shot=1,facing=0}
+      attack={id=w.nextAttack,key=key,facing=S.facing(dir,0),dx=dir,dy=0},shot=1,facing=S.facing(dir,0)}
     w.nextAttack=w.nextAttack+1
     w.projectiles[#w.projectiles+1]=p
     return p
@@ -333,6 +333,1204 @@ return function(game)
   S.step(w,dt,{})
   assert(p.ended=="clash" and not q.ended and w.projectiles[1]==q)
   print("PASS swept ranged clashes, volley survival, steam, power and cover priority")
+
+  -- Make damage a small fraction of max HP so the authored stop wins.
+  -- Exercise the real release, collision, surface and presentation hooks.
+  do
+    local hp,maxHP=b.hp,b.maxHP
+    local function steel(key,gap)
+      reset(gap)
+      a.statuses,b.statuses={},{}
+      b.hp,b.maxHP=1000,1000
+      S.setSpecies(w,a,tonumber(key:sub(1,3)))
+      s.vfx.steel={}
+      return cast(a,key,1)
+    end
+    local claw,wing,tail,mash="004:MOVE_METAL_CLAW","227:MOVE_STEEL_WING","025:MOVE_IRON_TAIL","035:MOVE_METEOR_MASH"
+    for _,row in ipairs({{claw,.075,.275},{wing,.1,.3},{tail,.125,.35},{mash,.15,.4}}) do
+      steel(row[1],22)
+      S.step(w,dt,{})
+      assert(b.hp<1000 and s.hitLag==row[2] and b.hurt==row[3],row[1])
+      assert(#s.vfx.steel==2 and s.vfx.steel[2].contact)
+      steel(row[1],100)
+      S.step(w,dt,{})
+      assert(b.hp==1000 and s.hitLag==0 and b.hurt==0 and #s.vfx.steel==1)
+    end
+    steel(tail,22)
+    b.statuses.protect={remaining=1}
+    S.step(w,dt,{})
+    assert(s.hitLag==0 and b.hurt==0 and b.hp==1000 and #s.vfx.steel==1)
+
+    local surface=s.surfaces
+    local x,y=surface:center(surface:index(a.x+18,a.y))
+    for _,key in ipairs({claw,wing,tail}) do
+      steel(key,100)
+      surface:webPatch(x,y,1)
+      surface:wet(x,y,1)
+      surface:freeze(x,y,1,a)
+      assert(surface:at(x,y).web and surface:iceAt(x,y))
+      w.walls={{x=a.x+10,y=a.y-20,w=2,h=40}}
+      S.step(w,dt,{})
+      assert(surface:at(x,y).web and surface:iceAt(x,y))
+      steel(key,100)
+      S.step(w,dt,{})
+      local cell=surface:at(x,y)
+      if key==tail then
+        assert(cell.web and cell.wet and not cell.ice and not cell.frostUntil)
+      else
+        assert(not cell.web and cell.ice)
+      end
+    end
+    surface:clearWeb(x,y,1)
+    local rock={x=x,y=y,r=8,hp=2,breakable=true,debris=352}
+    w.solidBodies={rock}
+    steel(claw,100)
+    S.step(w,dt,{})
+    assert(rock.hp==1 and #w.solidBodies==1)
+    rock.hp=2
+    steel(mash,100)
+    S.step(w,dt,{})
+    assert(rock.hp==0 and #w.solidBodies==0 and b.hp==1000)
+    steel("081:MOVE_METAL_SOUND",32)
+    S.step(w,dt,{})
+    assert(b.statuses.special_exposed.stages==2 and b.hp==1000 and s.hitLag==0)
+    steel("212:MOVE_IRON_DEFENSE",32)
+    S.step(w,dt,{})
+    assert(a.statuses.defense_up.stages==2 and b.hp==1000 and s.hitLag==0)
+    a.statuses,b.statuses={},{}
+    b.hp,b.maxHP=hp,maxHP
+    S.setSpecies(w,a,8)
+    print("PASS Steel impact timing, misses, Protect, web and ice cuts, cover and status moves")
+  end
+
+  do
+    local hp,maxHP,seed=b.hp,b.maxHP,w.rngState
+    local ground=s.surfaces
+    local claw,rage,breath="006:MOVE_DRAGON_CLAW","147:MOVE_DRAGON_RAGE","095:MOVE_DRAGONBREATH"
+    local twister,outrage,dance="230:MOVE_TWISTER","149:MOVE_OUTRAGE","130:MOVE_DRAGON_DANCE"
+    local function dragon(key,gap)
+      reset(gap)
+      a.statuses,b.statuses={},{}
+      w.beams,s.tFlow.vortices,s.vfx.dragon={},{},{}
+      b.hp,b.maxHP=1000,1000
+      S.setSpecies(w,a,tonumber(key:sub(1,3)))
+      return cast(a,key,1)
+    end
+    -- Small damage isolates the minimum stop from the damage-based pause.
+    for _,row in ipairs({{claw,.125,.35},{rage,.15,.375},{breath,.1,.3},{twister,.09,.275}}) do
+      dragon(row[1],22)
+      for tick=1,60 do S.step(w,dt,{});if b.hp<1000 then break end end
+      assert(b.hp<1000 and s.hitLag==row[2] and b.hurt==row[3],row[1])
+    end
+    local c=dragon(outrage,22)
+    for pulse=0,2 do
+      local before=b.hp
+      s.hitLag=0
+      for tick=1,40 do S.step(w,dt,{});if b.hp<before then break end end
+      assert(b.hp<before and c.pulse==pulse)
+      assert(s.hitLag==(pulse==2 and .15 or .075) and b.hurt==(pulse==2 and .4 or .24))
+    end
+    assert(#s.vfx.dragon==6 and b.knockback)
+    for tick=1,24 do S.step(w,dt,{}) end
+    assert(a.statuses.confuse)
+    dragon(outrage,95)
+    for tick=1,90 do S.step(w,dt,{}) end
+    assert(#s.vfx.dragon==3 and s.hitLag==0 and b.hp==1000 and a.statuses.confuse)
+
+    dragon(claw,100)
+    local i=ground:index(a.x+26,a.y)
+    local x,y=ground:center(i)
+    ground:plant(x,y,b,1)
+    assert(ground:at(x,y).grassTeam)
+    w.walls={{x=a.x+10,y=a.y-20,w=2,h=40}}
+    S.step(w,dt,{})
+    assert(ground:at(x,y).grassTeam)
+    dragon(claw,100)
+    S.step(w,dt,{})
+    assert(not (ground:at(x,y) or {}).grassTeam and not ground.spreadable[i] and b.hp==1000)
+    local sx,sy=ground:center(ground:index(a.x+16,a.y+9))
+    ground:plant(sx,sy,b)
+    assert(ground:at(sx,sy).seedTeam)
+    dragon(claw,100)
+    S.step(w,dt,{})
+    assert(not (ground:at(sx,sy) or {}).seedTeam and not ground.growing[ground:index(sx,sy)])
+
+    -- Use the same failed 25% roll on dry ground, water and insulated water.
+    local B=module("kernel").behaviors
+    local tune=S.config(w.library.moves[breath])
+    -- Use an empty cell away from the earlier Water Gun clash.
+    reset(48)
+    b.x,b.y=ground:center(ground:index(a.x+8,a.y+40))
+    assert(not w.conductiveFooting(b))
+    local function numb()
+      b.statuses.numb=nil;w.rngState=30000
+      return B.status(b,tune,w,a,nil,w.library.moves[breath])
+    end
+    assert(not numb())
+    ground:wet(b.x,b.y,8)
+    assert(w.conductiveFooting(b) and numb() and b.statuses.numb.remaining==4)
+    b.statuses.safeguard={remaining=1}
+    assert(not numb())
+    b.statuses.safeguard=nil
+    ground:freeze(b.x,b.y,8,a)
+    assert(not w.conductiveFooting(b) and not numb())
+
+    dragon(twister,100)
+    local cloud={x=x,y=y,windTravel=55,owner=b}
+    local patches=w.qSporePatches
+    w.qSporePatches={cloud}
+    ground:webPatch(x,y,1)
+    local v={x=x-16,y=y,recipe=w.library.moves[twister]}
+    w.walls={{x=x-8,y=y-10,w=2,h=20}}
+    ground:twister(v,.2)
+    assert(cloud.x==x and ground:at(x,y).web)
+    w.walls={};ground:twister(v,.2)
+    assert(cloud.x==x-5 and cloud.windTravel==60 and cloud.owner==b)
+    assert(not (ground:at(x,y) or {}).web)
+    w.qSporePatches=patches
+    dragon(dance,42)
+    S.step(w,dt,{})
+    assert(a.statuses.dragon_dance.multiplier==1.2 and s.hitLag==0)
+    a.statuses,b.statuses={},{}
+    b.hp,b.maxHP,w.rngState=hp,maxHP,seed
+    S.setSpecies(w,a,8)
+    print("PASS Dragon timing, Outrage pulses, planted cover, insulated water, cloud drift and webs")
+  end
+
+  do
+    local hp,maxHP,seed=b.hp,b.maxHP,w.rngState
+    local ground,B=s.surfaces,module("kernel").behaviors
+    local cutter,horn,wind="123:MOVE_FURY_CUTTER","214:MOVE_MEGAHORN","012:MOVE_SILVER_WIND"
+    local ball,fang,sting="094:MOVE_SHADOW_BALL","169:MOVE_POISON_FANG","013:MOVE_POISON_STING"
+    local armor="134:MOVE_ACID_ARMOR"
+    local battler=b.battler
+    b.battler=State.makeBattler(individual(7,16),"enemy")
+    S.setSpecies(w,b,7)
+    local function prepare(key,gap)
+      reset(gap)
+      a.statuses,b.statuses,w.beams={},{},{}
+      b.hp,b.maxHP=1000,1000
+      S.setSpecies(w,a,tonumber(key:sub(1,3)))
+    end
+    for _,row in ipairs({{cutter,.075,.275},{horn,.15,.4},{wind,.09,.28},
+      {"093:MOVE_SHADOW_PUNCH",.1,.3},{ball,.125,.35},{fang,.1,.32},{sting,.06,.24}}) do
+      prepare(row[1],24)
+      cast(a,row[1],1)
+      for tick=1,80 do S.step(w,dt,{});if b.hp<1000 then break end end
+      assert(b.hp<1000 and s.hitLag==row[2] and b.hurt==row[3],row[1])
+    end
+    -- Check the projectile index rather than the number of connected hits.
+    for _,row in ipairs({{"015:MOVE_PIN_MISSILE",9,.03,.19},{"015:MOVE_TWINEEDLE",2,.06,.23}}) do
+      for _,index in ipairs({1,row[2]}) do
+        prepare(row[1],45)
+        local p=shot(a,row[1],32,1)
+        p.shot=index
+        p.attack.facing,p.attack.dx,p.attack.dy=2,1,0
+        S.step(w,dt,{})
+        assert(b.hp<1000 and s.hitLag==(index==1 and row[3] or .1)
+          and b.hurt==(index==1 and row[4] or .3),row[1].." shot "..index)
+      end
+    end
+    -- Both web clears work on a miss. Only the circular gust reaches behind.
+    local x,y=ground:center(ground:index(a.x+18,a.y))
+    local u,v=ground:center(ground:index(a.x-16,a.y))
+    for _,key in ipairs({cutter,wind}) do
+      prepare(key,100)
+      ground:webPatch(x,y,1);ground:webPatch(u,v,1)
+      assert(ground:at(x,y).web and ground:at(u,v).web)
+      w.walls={{x=a.x+9,y=a.y-18,w=2,h=36}}
+      cast(a,key,1)
+      S.step(w,dt,{})
+      assert(ground:at(x,y).web and (not not (ground:at(u,v) or {}).web)==(key==cutter))
+      prepare(key,100)
+      cast(a,key,1)
+      S.step(w,dt,{})
+      assert(not (ground:at(x,y) or {}).web and b.hp==1000 and s.hitLag==0)
+    end
+    prepare(horn,100)
+    local rock={x=x,y=y,r=8,hp=2,breakable=true,debris=352}
+    w.solidBodies={rock}
+    cast(a,horn,1)
+    S.step(w,dt,{})
+    assert(rock.hp==0 and #w.solidBodies==0 and b.hp==1000 and s.hitLag==0)
+
+    -- Same 67% roll throughout. A coating, ice or Safeguard denies the bonus.
+    local function apply(key)
+      local r=w.library.moves[key]
+      b.statuses[S.config(r).status]=nil
+      w.rngState=30000
+      return B.status(b,S.config(r),w,a,nil,r)
+    end
+    prepare(ball,48)
+    assert(not apply(ball))
+    b.statuses.confuse={remaining=2}
+    assert(apply(ball) and b.statuses.special_exposed.stages==1)
+    b.statuses.mist={remaining=1}
+    assert(not apply(ball))
+    b.statuses.mist=nil
+    local stronger={remaining=2,stages=2}
+    b.statuses.special_exposed=stronger
+    assert(not B.status(b,S.config(w.library.moves[ball]),w,a))
+    assert(b.statuses.special_exposed==stronger and stronger.remaining==2)
+    for i,key in ipairs({sting,fang}) do
+      prepare(key,48)
+      b.x,b.y=ground:center(ground:index(a.x+32+i*16,a.y+40))
+      assert(not apply(key))
+      ground:depositSludge(b.x,b.y,1,a)
+      assert(w.sludgeFooting(b) and apply(key))
+      b.statuses.safeguard={remaining=1}
+      assert(not apply(key))
+      b.statuses.safeguard=nil
+      b.statuses.acid_armor={remaining=1}
+      assert(not w.sludgeFooting(b) and not apply(key))
+      b.statuses.acid_armor=nil
+      ground:freeze(b.x,b.y,1)
+      assert(not w.sludgeFooting(b) and not apply(key))
+    end
+    prepare(armor,100)
+    a.x,a.y=ground:center(ground:index(a.x+88,a.y+40))
+    cast(a,armor,1)
+    S.step(w,dt,{})
+    local before=a.hp
+    assert(a.statuses.acid_armor and ground:at(a.x,a.y).sludge)
+    ground:step(.5)
+    assert(a.hp==before and not a.sludgeExposure and not a.statuses.poison)
+    a.statuses.acid_armor=nil
+    ground:step(.5)
+    assert(a.hp<before and w.sludgeFooting(a))
+    a.hp=before
+    a.statuses,b.statuses={},{}
+    b.hp,b.maxHP,w.rngState=hp,maxHP,seed
+    S.setSpecies(w,a,8)
+    b.battler=battler
+    S.setSpecies(w,b,21)
+    print("PASS Bug, Ghost and Poison timing, final projectiles, webs, boulders, confusion and sludge")
+  end
+
+  local rocks=assert(love.filesystem.load("mods/kanto_field/rock_terrain.lua"))(module("native_move"))
+  do
+    local hp,maxHP,battler,seed=b.hp,b.maxHP,b.battler,w.rngState
+    local surface,B=s.surfaces,module("kernel").behaviors
+    local club,roll,snow="104:MOVE_BONE_CLUB","100:MOVE_ROLLOUT","124:MOVE_POWDER_SNOW"
+    local quake,magnitude,dig="095:MOVE_EARTHQUAKE","074:MOVE_MAGNITUDE","050:MOVE_DIG"
+    b.battler=State.makeBattler(individual(7,16),"enemy")
+    S.setSpecies(w,b,7)
+    local function prepare(key,gap)
+      reset(gap)
+      rocks.clear(w) -- Rock Slide leaves cover even when it misses.
+      a.statuses,b.statuses,w.beams={},{},{}
+      b.hp,b.maxHP=1000,1000
+      S.setSpecies(w,a,tonumber(key:sub(1,3)))
+      a.x,a.y=surface:center(surface:index(a.x,a.y-48))
+      b.x,b.y=a.x+gap,a.y
+    end
+    -- Exercise the live damage and hit-stop hooks with negligible HP loss.
+    for _,row in ipairs({{club,.12,.33},{"107:MOVE_ICE_PUNCH",.11,.325},
+        {"095:MOVE_ROCK_THROW",.095,.29},{quake,.15,.38},{"143:MOVE_ROCK_SLIDE",.125,.34}}) do
+      prepare(row[1],28)
+      cast(a,row[1],1)
+      for tick=1,75 do S.step(w,dt,{});if b.hp<1000 then break end end
+      assert(b.hp<1000 and s.hitLag==row[2] and b.hurt==row[3],row[1])
+    end
+    for _,row in ipairs({{"104:MOVE_BONE_RUSH",.105,.3},{"091:MOVE_ICICLE_SPEAR",.1,.29},
+        {"076:MOVE_ROCK_BLAST",.115,.325}}) do
+      prepare(row[1],45)
+      local p=shot(a,row[1],32,1)
+      p.shot=3
+      p.attack.facing,p.attack.dx,p.attack.dy=2,1,0
+      S.step(w,dt,{})
+      assert(s.hitLag==row[2] and b.hurt==row[3],row[1])
+    end
+
+    -- Powder Snow has a dry core. Water carries it to the outer ring, never through cover.
+    prepare(snow,130)
+    local x,y=a.x,a.y
+    b.x,b.y=x,y+32
+    surface:wet(x+32,y,1);surface:wet(x-32,y,1)
+    w.walls={{x=x-20,y=y-10,w=2,h=20}}
+    cast(a,snow,1)
+    S.step(w,dt,{})
+    assert(b.hp<1000 and b.statuses.slow)
+    assert(surface:iceAt(x,y) and surface:iceAt(x+32,y))
+    assert(not surface:iceAt(x-32,y) and not surface:iceAt(x,y+32))
+    prepare(club,32)
+    local function stun()
+      b.statuses.stun=nil;w.rngState=30000
+      return B.status(b,S.config(w.library.moves[club]),w,a)
+    end
+    assert(w.slipperyFooting(b) and stun() and b.statuses.stun.remaining==.45)
+    b.statuses.safeguard={remaining=1};assert(not stun());b.statuses.safeguard=nil
+    prepare(quake,130)
+    w.walls={{x=x+18,y=y-15,w=2,h=30}}
+    cast(a,quake,1);S.step(w,dt,{})
+    assert(not surface:iceAt(x,y) and surface:iceAt(x+32,y) and s.hitLag==0)
+    prepare(magnitude,130)
+    local c=cast(a,magnitude,1)
+    c.sMagnitudeRequested=true;c.sChargeFraction=.5
+    S.step(w,dt,{});assert(surface:iceAt(x+32,y))
+    prepare(magnitude,130)
+    c=cast(a,magnitude,1)
+    c.sMagnitudeRequested=true;c.sChargeFraction=1
+    S.step(w,dt,{})
+    assert(not surface:iceAt(x+32,y) and surface:wetAt(x+32,y))
+    prepare(club,32);assert(not stun())
+    prepare(dig,130)
+    surface:freeze(x+16,y,1)
+    cast(a,dig,1);S.step(w,dt,{})
+    assert(not surface:iceAt(x+16,y) and s.hitLag==0)
+    prepare("143:MOVE_ROCK_SLIDE",68)
+    surface:freeze(b.x,b.y,6)
+    cast(a,"143:MOVE_ROCK_SLIDE",1);S.step(w,dt,{})
+    assert(not surface:iceAt(x+68,y))
+
+    -- The rolling body must cross loose dry sand, and hit a target, to spread it.
+    for _,wet in ipairs({true,false}) do
+      prepare(roll,44)
+      a.y,b.y=y-32,y-32
+      local px=wet and x-8 or x+8
+      if wet then a.x,b.x=x-16,x+28 end
+      surface:depositSand(px,a.y,1,wet,b)
+      local rush=cast(a,roll,1)
+      for tick=1,50 do S.step(w,dt,{});if b.hp<1000 then break end end
+      assert(b.hp<1000 and (not not rush.rollingSand)==not wet)
+      assert(surface:sandAccuracy(b)==(wet and 1 or .8))
+    end
+    prepare("215:MOVE_ICY_WIND",100)
+    local cloud={x=x+12,y=y,windTravel=56}
+    local patches=w.qSporePatches
+    w.qSporePatches={cloud}
+    local fire=surface:index(x+8,y)
+    local cell=surface:cell(fire,true)
+    cell.burn=true;surface.fires[fire]=true
+    local gust=shot(a,"215:MOVE_ICY_WIND",0,1)
+    w.walls={{x=x+4,y=y-15,w=2,h=30}}
+    surface:wind(dt);assert(cloud.x==x+12 and cell.burn)
+    surface:projectileEnded(gust,w.library.moves[gust.key],"terrain")
+    assert(cell.burn and not cell.ice)
+    w.walls={};surface:wind(dt)
+    assert(cloud.x==x+16 and cloud.windTravel==60 and not cell.burn and not surface.fires[fire])
+    w.qSporePatches=patches
+    a.statuses,b.statuses={},{}
+    b.hp,b.maxHP,b.battler,w.rngState=hp,maxHP,battler,seed
+    S.setSpecies(w,a,8);S.setSpecies(w,b,21)
+    print("PASS Ice, Ground and Rock timings, slipperiness, quake charge, cover, sand pickup and cold wind")
+  end
+
+  do
+    local hp,maxHP,battler,seed=b.hp,b.maxHP,b.battler,w.rngState
+    local crunch,beat,thief="248:MOVE_CRUNCH","215:MOVE_BEAT_UP","052:MOVE_THIEF"
+    local receipts=w.oContactFX
+    b.battler=State.makeBattler(individual(7,16),"enemy")
+    S.setSpecies(w,b,7)
+    local function prepare(key,gap)
+      reset(gap)
+      rocks.clear(w)
+      a.statuses,b.statuses,w.oContactFX={},{},{}
+      b.hp,b.maxHP=1000,1000
+      S.setSpecies(w,a,tonumber(key:sub(1,3)))
+    end
+    for _,row in ipairs({{"158:MOVE_BITE",.1,.285},{crunch,.145,.365},
+        {"197:MOVE_FAINT_ATTACK",.095,.28},{"083:MOVE_KNOCK_OFF",.105,.305},
+        {"019:MOVE_PURSUIT",.11,.315},{thief,.085,.265}}) do
+      local key=row[1]
+      prepare(key,22)
+      if key=="197:MOVE_FAINT_ATTACK" then b.y=b.y+12 end
+      cast(a,key,1)
+      S.step(w,dt,{})
+      assert(b.hp<1000 and s.hitLag==row[2] and b.hurt==row[3],key)
+      if key==crunch then assert(b.statuses.exposed) end
+    end
+
+    -- A single cast must reach all three windows. The first two strikes
+    -- have the regular heavy contact floor and the third has its own pause.
+    prepare(beat,24)
+    cast(a,beat,1)
+    local hits=0
+    for _=1,70 do
+      local before=b.hp
+      s.hitLag=0
+      S.step(w,dt,{})
+      if b.hp<before then
+        hits=hits+1
+        assert(s.hitLag==(hits==3 and .115 or .055) and b.hurt==(hits==3 and .31 or .25),beat)
+      end
+    end
+    assert(hits==3)
+
+    -- Leave both boulders at full health. Only the one in the bite
+    -- lane breaks, even with the target well beyond melee reach.
+    local slide="143:MOVE_ROCK_SLIDE"
+    prepare(slide,160)
+    cast(a,slide,1)
+    S.step(w,dt,{})
+    local near,far=unpack(w.solidBodies)
+    assert(near.material=="stone" and near.hp==2 and far.hp==2)
+    reset(160)
+    S.setSpecies(w,a,248)
+    a.x,a.y=near.x-24,near.y
+    cast(a,crunch,1)
+    S.step(w,dt,{})
+    assert(near.hp==0 and #w.solidBodies==1 and w.solidBodies[1]==far and far.hp==2)
+    assert(b.hp==1000 and not b.statuses.exposed)
+
+    -- Set the meters after paying the move cost to isolate headroom
+    -- from stamina cost. A full bar must never drain the other side.
+    for _,row in ipairs({{false,40,80,8},{true,40,80,16},{true,96,80,4},
+        {true,40,3,3},{true,100,80,0},{false,40,0,0}}) do
+      local taunted,user,foe,amount=unpack(row)
+      prepare(thief,21)
+      if taunted then
+        S.setSpecies(w,a,198)
+        cast(a,"198:MOVE_TAUNT",1)
+        S.step(w,dt,{})
+        assert(b.statuses.taunt)
+        reset(21)
+        S.setSpecies(w,a,52)
+      end
+      cast(a,thief,1)
+      a.stamina,b.stamina,b.staminaDelay=user,foe,1
+      S.step(w,dt,{})
+      assert(b.hp<1000 and a.stamina==user+amount and b.stamina==foe-amount,thief)
+      assert((w.oContactFX[1] and w.oContactFX[1].amount or 0)==amount)
+    end
+    reset(160)
+    rocks.clear(w)
+    a.statuses,b.statuses,w.oContactFX={},{},receipts
+    b.hp,b.maxHP,b.battler,w.rngState=hp,maxHP,battler,seed
+    S.setSpecies(w,a,8);S.setSpecies(w,b,21)
+    print("PASS Dark timings, Beat Up finisher, Crunch cover break and capped Thief transfers")
+  end
+
+  do
+    local cold,slide,plant="087:MOVE_SHEER_COLD","143:MOVE_ROCK_SLIDE","003:MOVE_FRENZY_PLANT"
+    local fire,cut,quake,magnitude="004:MOVE_FIRE_BLAST","004:MOVE_CUT","095:MOVE_EARTHQUAKE","074:MOVE_MAGNITUDE"
+    local seed=w.rngState
+    local function tick(n)
+      for _=1,n do S.step(w,dt,{});rocks.step(w,S) end
+    end
+    local function release(key,charge)
+      a.attack,a.stamina,a.cooldowns=nil,100,{}
+      S.setSpecies(w,a,tonumber(key:sub(1,3)))
+      local c=cast(a,key,1)
+      if charge then c.sMagnitudeRequested,c.sChargeFraction=true,charge end
+      tick(1)
+      return c
+    end
+    local function place(key)
+      reset(160)
+      rocks.clear(w)
+      a.statuses,b.statuses,w.finishers,w.combatZones={},{},{},{}
+      a.x,a.y=math.floor(w.w*.28),math.floor(w.h*.4)
+      b.x,b.y=a.x+160,a.y
+      release(key)
+      if key==plant then
+        local f=assert(w.finishers[1])
+        assert(#f.roots==4)
+        local last=f.roots[4]
+        tick(math.floor((last.at-f.age)/dt))
+        assert(#w.solidBodies==0 and not last.erupted)
+        tick(1)
+        assert(last.erupted)
+      end
+      return assert(w.solidBodies[1],key)
+    end
+
+    -- Empty ground isolates the release footprint from tracking and knockback.
+    for _,row in ipairs({{cold,"ice",1,9,6},{slide,"stone",2,8,4},{plant,"hedge",3,8,7}}) do
+      local key,material,count,r,life=unpack(row)
+      local first=place(key)
+      assert(#w.solidBodies==count,key)
+      for _,body in ipairs(w.solidBodies) do
+        assert(body.breakable and body.material==material and body.r==r and body.life==life and body.hp==2,key)
+        assert(ground.walkBlocked(w,a.x,a.y,body.x-a.x,body.y-a.y,a.r,S))
+      end
+      local _,blocked=S.wallTime(w,a.x,a.y,b.x-a.x,0,0)
+      if key==slide then
+        assert(not blocked and (first.y-a.y)*(w.solidBodies[2].y-a.y)<0)
+      else
+        assert(blocked and blocked.material==material)
+      end
+      tick(life*120-1)
+      assert(#w.solidBodies==count,key.." expired early")
+      tick(1)
+      assert(#w.solidBodies==0 and not ground.walkBlocked(w,a.x,a.y,b.x-a.x,0,a.r,S),key.." did not expire")
+    end
+
+    -- A targeted strike cannot build on the far side of a fence. A trainer
+    -- inside the clearance ring prevents solidification without being moved.
+    local mark=place(cold)
+    rocks.clear(w)
+    w.walls={{x=a.x+12,y=a.y-36,w=2,h=72}}
+    release(cold)
+    assert(#w.solidBodies==0)
+    w.walls={}
+    local bystander={x=mark.x+14,y=mark.y,r=6,trainerCrossing=true}
+    w.solidBodies={bystander}
+    release(cold)
+    assert(#w.solidBodies==1 and w.solidBodies[1]==bystander and bystander.x==mark.x+14)
+    w.solidBodies={}
+
+    -- A blocked projectile ends at cover. Fire cannot melt stone. Repeated
+    -- samples of one physical contact window cannot count as two strikes.
+    local stone=place(slide)
+    a.x,a.y=stone.x-24,stone.y
+    release(fire);tick(20)
+    assert(stone.hp==2 and #w.projectiles==0)
+    local scratch=release("004:MOVE_SCRATCH")
+    assert(stone.hp==1 and not w.hitObstacle(stone,w.library.moves[scratch.key],scratch))
+    release("004:MOVE_SCRATCH")
+    assert(stone.hp==0 and #w.solidBodies==1)
+    for _,key in ipairs({"004:MOVE_ROCK_SMASH","035:MOVE_METEOR_MASH","214:MOVE_MEGAHORN","025:MOVE_IRON_TAIL"}) do
+      local ice=place(cold)
+      a.x,a.y=ice.x-22,ice.y
+      release(key)
+      assert(#w.solidBodies==0,key)
+    end
+    for _,key in ipairs({fire,quake,magnitude,slide}) do
+      local ice=place(cold)
+      a.x,a.y=ice.x-(key==slide and S.config(w.library.moves[slide]).range/2 or 32),ice.y
+      release(key,key==magnitude and 1 or nil)
+      if key==fire then tick(20) end
+      for _,body in ipairs(w.solidBodies) do assert(body.material~="ice",key) end
+    end
+    local ice=place(cold)
+    release(magnitude,.5)
+    assert(ice.hp==1 and #w.solidBodies==1)
+    -- These detached fields have their own contact paths. Aim Fire Spin
+    -- so the block sits on the rim, and wait for Heat Wave to reach it.
+    for _,row in ipairs({{"004:MOVE_FIRE_SPIN",82},{"006:MOVE_BLAST_BURN",26},{"006:MOVE_HEAT_WAVE",32}}) do
+      local block=place(cold)
+      a.x,a.y=block.x-row[2],block.y
+      release(row[1])
+      if row[1]=="006:MOVE_HEAT_WAVE" then
+        assert(block.hp==2)
+        tick(20)
+      end
+      assert(#w.solidBodies==0,row[1])
+    end
+    for _,key in ipairs({cut,fire}) do
+      local hedge=place(plant)
+      a.x,a.y=hedge.x-22,hedge.y
+      release(key)
+      if key==fire then tick(20) end
+      for _,body in ipairs(w.solidBodies) do assert(body~=hedge,key) end
+    end
+    -- Battle cleanup leaves the trainer's collision body in place.
+    place(plant)
+    w.solidBodies[#w.solidBodies+1]=trainer
+    rocks.clear(w)
+    assert(#w.solidBodies==1 and w.solidBodies[1]==trainer)
+    w.solidBodies,w.finishers,w.rngState={},{},seed
+    a.statuses,b.statuses={},{}
+    S.setSpecies(w,a,8)
+    print("PASS temporary cover placement, movement, expiry, material weaknesses and cleanup")
+  end
+
+  do
+    local hp,maxHP,battler,seed=b.hp,b.maxHP,b.battler,w.rngState
+    local patches,surface=w.qSporePatches,s.surfaces
+    local fly,bounce,gust="006:MOVE_FLY","077:MOVE_BOUNCE","016:MOVE_GUST"
+    local lance,vacuum="249:MOVE_AEROBLAST","123:MOVE_VACUUM_CUT"
+    b.battler=State.makeBattler(individual(7,16),"enemy")
+    S.setSpecies(w,b,7)
+    local function prepare(key,gap)
+      reset(gap)
+      a.statuses,b.statuses,w.qSporePatches={},{},{}
+      b.hp,b.maxHP=1000,1000
+      S.setSpecies(w,a,tonumber(key:sub(1,3)))
+    end
+    for _,row in ipairs({{fly,.145,.37},{bounce,.125,.335},{gust,.085,.255},
+        {lance,.15,.375},{vacuum,.095,.275},{"018:MOVE_AERIAL_ACE",.09,.265},
+        {"169:MOVE_AIR_CUTTER",.085,.26},{"022:MOVE_DRILL_PECK",.115,.315},
+        {"021:MOVE_PECK",.07,.235},{"146:MOVE_SKY_ATTACK",.17,.425},{"142:MOVE_WING_ATTACK",.10,.285}}) do
+      local key=row[1]
+      prepare(key,21)
+      cast(a,key,1)
+      if key==gust then assert(math.abs(a.cooldowns[key]-3.6)<1e-8) end
+      for tick=1,48 do S.step(w,dt,{});if b.hp<1000 then break end end
+      assert(b.hp<1000 and s.hitLag==row[2] and b.hurt==row[3],key)
+    end
+
+    local function cloud(dx,dy,used)
+      local p={owner=a,x=a.x+dx,y=a.y+dy,radius=40,age=0,duration=4,
+        windTravel=used or 0,exposure={},attempted={}}
+      w.qSporePatches[#w.qSporePatches+1]=p
+      return p
+    end
+    -- Landing inside a cloud leaves its center and wind budget untouched.
+    for _,key in ipairs({fly,bounce}) do
+      prepare(key,130)
+      local patch=cloud(16,0,12)
+      local x,y=patch.x,patch.y
+      local c=windup(a,key,1,.34)
+      for tick=1,45 do S.step(w,dt,{}) end
+      assert(c.released and patch.x==x and patch.y==y and patch.windTravel==12,key)
+    end
+    prepare(lance,130)
+    local open,blocked,capped=cloud(14,0),cloud(24,0),cloud(0,16,59.75)
+    w.walls={{x=a.x+20,y=a.y-20,w=2,h=40}}
+    cast(a,lance,1);S.step(w,dt,{})
+    local push=assert(w.projectiles[1]).distance*.7
+    assert(push>0 and math.abs(open.x-a.x-14-push)<1e-8 and blocked.windTravel==0)
+
+    assert(capped.x==a.x+.25 and capped.windTravel==60)
+
+    -- Force a successful fan roll. Both destinations are dry grass, but
+    -- only the first is on the same side of the thin wall as the fire.
+    prepare(lance,130)
+    local cells,fires,rng=surface.cells,surface.fires,surface.rng
+    surface.cells,surface.fires,surface.rng={},{},{random=function() return 0 end}
+    a.x,a.y=surface:center(surface:index(a.x,a.y))
+    local x,y=a.x+32,a.y
+    local fire=surface:cell(surface:index(x,y),true)
+    fire.burn,fire.burnGeneration,fire.owner,fire.burnCastId=true,0,a,7
+    local near=surface:cell(surface:index(x+8,y),true)
+    local far=surface:cell(surface:index(x+16,y),true)
+    near.grassTeam,far.grassTeam=a.team,a.team
+    w.walls={{x=x+10,y=y-12,w=1,h=24}}
+    shot(a,lance,32,1)
+    surface:wind(dt)
+    assert(near.burn and near.burnGeneration==1 and near.owner==a and not far.burn)
+    surface.cells,surface.fires,surface.rng=cells,fires,rng
+
+    prepare(vacuum,130)
+    local x,y=surface:center(surface:index(a.x+18,a.y))
+    local u,v=surface:center(surface:index(a.x-16,a.y))
+    surface:webPatch(x,y,1);surface:webPatch(u,v,1)
+    assert(surface:at(x,y).web and surface:at(u,v).web)
+    w.walls={{x=a.x+9,y=a.y-18,w=2,h=36}}
+    cast(a,vacuum,1);S.step(w,dt,{})
+    assert(surface:at(x,y).web and not (surface:at(u,v) or {}).web and b.hp==1000)
+    prepare(vacuum,130)
+    cast(a,vacuum,1);S.step(w,dt,{})
+    assert(not (surface:at(x,y) or {}).web)
+    w.qSporePatches,w.rngState=patches,seed
+    a.statuses,b.statuses={},{}
+    b.hp,b.maxHP,b.battler=hp,maxHP,battler
+    S.setSpecies(w,a,8);S.setSpecies(w,b,21)
+    print("PASS Flying timing, Gust cooldown, stationary clouds on landing, Aeroblast and Vacuum-Cut")
+  end
+
+  do
+    local hp,maxHP,battler,seed=b.hp,b.maxHP,b.battler,w.rngState
+    local leaf,aroma,petals="153:MOVE_RAZOR_LEAF","045:MOVE_AROMATHERAPY","192:MOVE_PETAL_DANCE"
+    local g=s.surfaces
+    local cells,webs=g.cells,g.webCount
+    g.cells,g.webCount={},0
+    b.battler=State.makeBattler(individual(7,16),"enemy")
+    S.setSpecies(w,b,7)
+    local function prepare(key,gap)
+      reset(gap)
+      rocks.clear(w)
+      S.setSpecies(w,a,tonumber(key:sub(1,3)))
+      a.statuses,b.statuses={},{}
+      a.x,a.y=g:center(g:index(w.w*.4,w.h*.47))
+      b.x,b.y=a.x+gap,a.y
+      b.hp,b.maxHP=1000,1000
+    end
+    for _,row in ipairs({{"043:MOVE_ABSORB",20,.075,.25},{"002:MOVE_GIGA_DRAIN",35,.13,.34},
+        {"182:MOVE_MAGICAL_LEAF",49,.085,.265},{leaf,48,.09,.28},
+        {"003:MOVE_FRENZY_PLANT",24,.145,.365}}) do
+      local key=row[1]
+      prepare(key,row[2])
+      cast(a,key,1)
+      for _=1,90 do S.step(w,dt,{});if b.hp<1000 then break end end
+      assert(b.hp<1000 and s.hitLag==row[3] and b.hurt==row[4],key)
+    end
+    w.finishers={}
+    prepare(petals,21)
+    cast(a,petals,1)
+    local hits=0
+    for _=1,85 do
+      local before=b.hp
+      S.step(w,dt,{})
+      if b.hp<before then
+        hits=hits+1
+        assert(s.hitLag==(hits==3 and .125 or .065) and b.hurt==(hits==3 and .335 or .22))
+      end
+    end
+    assert(hits==3)
+
+    -- Place contact one pixel into a 20 px tick. Moving just the distance
+    -- already flown across the threshold must change both web and hedge cuts.
+    for _,distance in ipairs({78.5,79.5}) do
+      prepare(leaf,135)
+      local x,y=a.x+32,a.y
+      local web=g:cell(g:index(x,y),true)
+      web.web=true;g.webCount=1
+      local hedge={x=x+9,y=y,r=8,hp=2,material="hedge",breakable=true}
+      w.solidBodies={hedge}
+      local p=shot(a,leaf,32,1)
+      p.range,p.distance=160,distance
+      S.step(w,dt,{})
+      assert(#w.projectiles==0 and math.abs(p.distance-distance-1)<.001)
+      if distance<79 then
+        assert(hedge.hp==1 and web.web and #w.solidBodies==1)
+      else
+        assert(hedge.hp==0 and not web.web and g.webCount==0 and #w.solidBodies==0)
+      end
+    end
+
+    prepare(aroma,120)
+    local function sludge(offset)
+      local c=g:cell(g:index(a.x+offset,a.y),true)
+      c.sludge,c.sludgeSkin,c.sludgeCastId=b,{team=b.team,expires=w.time+2},87
+      return c
+    end
+    local near,frozen,far,blocked=sludge(24),sludge(16),sludge(48),sludge(-24)
+    frozen.ice=true
+    w.walls={{x=a.x-16,y=a.y-16,w=2,h=32}}
+    a.statuses.poison={remaining=5,ticks=0,elapsed=0}
+    cast(a,aroma,1);S.step(w,dt,{})
+    assert(not a.statuses.poison and not near.sludge and not near.sludgeSkin and not near.sludgeCastId)
+    assert(frozen.sludge and far.sludge and blocked.sludge)
+    g.cells,g.webCount=cells,webs
+    b.hp,b.maxHP,b.battler,w.rngState=hp,maxHP,battler,seed
+    a.statuses,b.statuses={},{}
+    S.setSpecies(w,a,8);S.setSpecies(w,b,21)
+    print("PASS Grass impacts, Petal Dance finisher, Razor Leaf swept threshold and Aromatherapy cleanup")
+  end
+
+  do
+    local hp,maxHP,battler,seed=b.hp,b.maxHP,b.battler,w.rngState
+    local g=s.surfaces
+    local cells,webs=g.cells,g.webCount
+    g.cells,g.webCount={},0
+    b.battler=State.makeBattler(individual(7,16),"enemy")
+    S.setSpecies(w,b,7)
+    local function prepare(key,gap)
+      reset(gap)
+      rocks.clear(w)
+      S.setSpecies(w,a,tonumber(key:sub(1,3)))
+      a.statuses,b.statuses={},{}
+      a.x,a.y=g:center(g:index(w.w*.4,w.h*.47))
+      b.x,b.y=a.x+gap,a.y
+      b.hp,b.maxHP=1000,1000
+    end
+    local tackle,quick,cut,stomp="019:MOVE_TACKLE","025:MOVE_QUICK_ATTACK","123:MOVE_CUT","077:MOVE_STOMP"
+    for _,row in ipairs({{tackle,35,.085,.25},{cut,22,.105,.29},{"039:MOVE_POUND",23,.095,.26},
+        {quick,43,.07,.235},{stomp,23,.145,.5},{"214:MOVE_HORN_ATTACK",32,.115,.32},
+        {"121:MOVE_SWIFT",60,.085,.265}}) do
+      local key=row[1]
+      prepare(key,row[2])
+      cast(a,key,1)
+      for _=1,90 do S.step(w,dt,{});if b.hp<1000 then break end end
+      assert(b.hp<1000 and s.hitLag>=row[3] and b.hurt==row[4],key)
+    end
+    local whip="007:MOVE_TAIL_WHIP"
+    prepare(whip,27)
+    cast(a,whip,1);S.step(w,dt,{})
+    assert(b.statuses.exposed and b.hp==1000 and s.hitLag==0)
+
+    -- Both attacks move on a miss. Only Quick Attack returns to its starting point.
+    for _,key in ipairs({tackle,quick}) do
+      prepare(key,120)
+      local x,peak=a.x,0
+      cast(a,key,1)
+      for _=1,60 do S.step(w,dt,{});peak=math.max(peak,a.x-x) end
+      assert(peak>=9 and math.abs(a.x-x-(key==tackle and 9 or 0))<.001 and s.hitLag==0,key)
+    end
+
+    -- Cut reaches behind the user, but cover still protects a web.
+    prepare(cut,120)
+    local function patch(offset)
+      return g:cell(g:index(a.x+offset,a.y),true)
+    end
+    local front,back=patch(16),patch(-16)
+    front.web,back.web,g.webCount=true,true,2
+    w.walls={{x=a.x+8,y=a.y-18,w=2,h=36}}
+    cast(a,cut,1);S.step(w,dt,{})
+    assert(front.web and not back.web and g.webCount==1 and s.hitLag==0)
+
+    -- Stomp breaks surface ice in the forward sector and restores the puddle.
+    prepare(stomp,120)
+    front,back=patch(16),patch(-16)
+    front.ice,front.wetUnderIce,back.ice=true,true,true
+    cast(a,stomp,1);S.step(w,dt,{})
+    assert(not front.ice and front.wet and back.ice and s.hitLag==0)
+
+    do
+      local wide,gentle="123:MOVE_WIDE_SLASH","083:MOVE_FALSE_SWIPE"
+      for _,row in ipairs({
+          {wide,.13,.32},{gentle,.085,.25},{"115:MOVE_DIZZY_PUNCH",.15,.365},{"099:MOVE_VICEGRIP",.13,.295},
+          {"107:MOVE_COMET_PUNCH",.075,.305,.15,.37},{"015:MOVE_FURY_ATTACK",.055,.265,.12,.315},
+          {"052:MOVE_FURY_SWIPES",.06,.205,.115,.30},{"035:MOVE_DOUBLESLAP",.065,.305,.125,.32}}) do
+        local key=row[1]
+        prepare(key,22)
+        cast(a,key,1)
+        local hits=0
+        for tick=1,160 do
+          local hp=b.hp
+          s.hitLag=0
+          S.step(w,dt,{})
+          if b.hp<hp then
+            hits=hits+1
+            local i=hits==3 and 4 or 2
+            assert(s.hitLag>=row[i] and math.abs(b.hurt-row[i+1])<1e-6,key.." contact "..hits)
+          end
+        end
+        assert(hits==(row[4] and 3 or 1),key)
+      end
+
+      -- A shot can be cut on the same tick as a body hit, including at the
+      -- edge of the arc. The other shot keeps coming even on the next tick.
+      prepare(wide,24)
+      local far=shot(b,"007:MOVE_WATER_GUN",34,-1)
+      local near=shot(b,"007:MOVE_WATER_GUN",19,-1)
+      near.y=near.y+14
+      far.speed,near.speed=120,120
+      local swing=cast(a,wide,1)
+      S.step(w,dt,{})
+      assert(near.ended=="clash" and swing.cutShot and b.hp<1000 and not far.ended)
+      S.step(w,dt,{})
+      assert(not far.ended)
+      prepare(wide,84)
+      local behind=shot(b,"007:MOVE_WATER_GUN",-20,1)
+      local leaving=shot(b,"007:MOVE_WATER_GUN",19,1)
+      local own=shot(a,"007:MOVE_WATER_GUN",24,-1)
+      local hidden=shot(b,"007:MOVE_WATER_GUN",30,-1)
+      behind.speed,own.speed,leaving.speed=120,120,120
+      own.y,leaving.y=a.y+8,a.y-16
+      w.walls={{x=a.x+26,y=a.y-30,w=1,h=60}}
+      swing=cast(a,wide,1)
+      S.step(w,dt,{})
+      assert(not swing.cutShot and not behind.ended and leaving.ended~="clash"
+        and own.ended~="clash" and hidden.ended=="terrain")
+      prepare(wide,84)
+      swing=cast(a,wide,1)
+      local first=shot(b,"007:MOVE_WATER_GUN",24,-1)
+      local second=shot(b,"007:MOVE_WATER_GUN",29,-1)
+      first.speed,second.speed=120,120
+      for i=1,4 do S.step(w,dt,{}) end
+      assert(first.ended=="clash" and not second.ended and swing.hadHit)
+
+      for _,key in ipairs({gentle,cut}) do
+        for _,frozen in ipairs({false,true}) do
+          prepare(key,22)
+          if key==gentle then b.hp=2 end
+          if frozen then b.statuses.freeze={remaining=2,elapsed=0,ticks=0}
+          else b.sleep=2 end
+          cast(a,key,1)
+          S.step(w,dt,{})
+          local remaining=frozen and b.statuses.freeze and b.statuses.freeze.remaining or b.sleep
+          if key==gentle then assert(b.hp==1 and remaining<2 and remaining>1.98)
+          else assert(b.hp<1000 and remaining==0) end
+          b.sleep=0
+        end
+      end
+      print("PASS close strikes, combo finishers, Wide Slash interception and False Swipe preservation")
+    end
+
+    do
+      local voice,screech="040:MOVE_HYPER_VOICE","052:MOVE_SCREECH"
+      local snore,uproar="143:MOVE_SNORE","084:MOVE_UPROAR"
+      for _,row in ipairs({{voice,.16,.36},{snore,.11,.275},{uproar,.125,.31}}) do
+        local key=row[1]
+        prepare(key,28)
+        if key==snore then
+          assert(not S.attack(w,a,key,a.x+100,a.y+a.emitterY,{}))
+          a.sleep=3
+        end
+        cast(a,key,1);S.step(w,dt,{})
+        assert(b.hp<1000 and s.hitLag>=row[2] and b.hurt==row[3],key)
+        if key==snore then
+          assert(a.sleep>0 and b.statuses.stun.remaining==.35)
+          a.sleep=0
+        elseif key==uproar then assert(a.statuses.sleepless) end
+        prepare(key,105)
+        if key==snore then a.sleep=3 end
+        cast(a,key,1);S.step(w,dt,{})
+        assert(b.hp==1000 and not b.statuses.stun and s.hitLag==0)
+        if key==uproar then assert(a.statuses.sleepless) end
+        a.sleep=0
+      end
+
+      -- All visibility checks use the same cover, including a second block
+      -- in the shadow of the first, whichever one appears first in the list.
+      local function block(x,y,material)
+        local body={x=a.x+x,y=a.y+y,r=7,material=material or "ice",breakable=true,hp=2,maxHp=2}
+        w.solidBodies[#w.solidBodies+1]=body
+        return body
+      end
+      for _,reverse in ipairs({true,false}) do
+        prepare(voice,71)
+        local first,second=block(30,0),block(50,0)
+        if reverse then w.solidBodies={second,first} end
+        local flank,behind,stone=block(45,24),block(-32,0),block(43,-24,"stone")
+        cast(a,voice,1);S.step(w,dt,{})
+        assert(first.hp==0 and flank.hp==0 and second.hp==2 and behind.hp==2 and stone.hp==2)
+        assert(b.hp==1000 and s.hitLag==0)
+      end
+      prepare(voice,64)
+      local outside=block(24,39)
+      local far=block(95,0)
+      local covered=block(52,0)
+      w.walls={{x=a.x+28,y=a.y-10,w=2,h=20}}
+      cast(a,voice,1);S.step(w,dt,{})
+      assert(outside.hp==2 and far.hp==2 and covered.hp==2 and b.hp==1000)
+
+      for _,guard in ipairs({"mist","protect","safeguard","none"}) do
+        prepare(screech,32)
+        b.statuses.reflect={remaining=7,multiplier=.5,pulse=0}
+        b.statuses.light_screen={remaining=7,multiplier=.5}
+        if guard~="none" then b.statuses[guard]={remaining=1} end
+        cast(a,screech,1);S.step(w,dt,{})
+        assert(b.hp==1000 and s.hitLag==0 and b.statuses.light_screen)
+        if guard=="none" then assert(not b.statuses.reflect and b.statuses.exposed.stages==2)
+        else assert(b.statuses.reflect and not b.statuses.exposed,guard) end
+      end
+      print("PASS Sound attacks, sleep gate, covered cone, ice shatter and guarded Reflect")
+    end
+
+    do
+      local brick,focus,low="004:MOVE_BRICK_BREAK","143:MOVE_FOCUS_PUNCH","066:MOVE_LOW_KICK"
+      for _,row in ipairs({{"056:MOVE_KARATE_CHOP",.10,.275},{low,.105,.30},
+          {"107:MOVE_MACH_PUNCH",.075,.235},{"068:MOVE_CROSS_CHOP",.145,.355},
+          {brick,.11,.30},{focus,.17,.42}}) do
+        local key=row[1]
+        prepare(key,23)
+        cast(a,key,1);S.step(w,dt,{})
+        assert(b.hp<1000 and s.hitLag>=row[2] and b.hurt==row[3],key)
+      end
+
+      local function screens(blocked)
+        prepare(brick,23)
+        b.statuses.reflect={remaining=7,multiplier=.5,pulse=0}
+        b.statuses.light_screen={remaining=7,multiplier=.5}
+        b.statuses.barrier={remaining=7,layers=2}
+        if blocked then b.statuses.protect={remaining=1} end
+        cast(a,brick,1);S.step(w,dt,{})
+      end
+      screens(true)
+      assert(b.hp==1000 and b.statuses.reflect and b.statuses.light_screen and b.statuses.barrier.layers==2)
+      screens(false)
+      assert(b.hp<1000 and not b.statuses.reflect and not b.statuses.light_screen and b.statuses.barrier.layers==1)
+
+      -- Keep the armored move outside the simultaneous-strike window.
+      prepare(focus,24)
+      S.setSpecies(w,b,66)
+      windup(b,low,-1,.12)
+      assert(S.startupArmored(w,b))
+      cast(a,focus,1);S.step(w,dt,{})
+      assert(not b.attack and b.hurt==.42 and b.hp<1000)
+      S.setSpecies(w,b,7)
+
+      local function combo(key,pauses,stuns,late)
+        prepare(key,late and 100 or 24)
+        local c=cast(a,key,1)
+        local amounts={}
+        for tick=1,76 do
+          if late and tick==42 then b.x=a.x+24 end
+          local before=b.hp
+          s.hitLag=0
+          S.step(w,dt,{})
+          if b.hp<before then
+            local i=c.pulse+1
+            assert(not amounts[i] and s.hitLag==pauses[i] and math.abs(b.hurt-stuns[i])<1e-7,key)
+            amounts[i]=before-b.hp
+          end
+        end
+        return amounts
+      end
+      local pair=combo("106:MOVE_DOUBLE_KICK",{.075,.12},{.305,.31})
+      assert(pair[1] and pair[2])
+      local triple="237:MOVE_TRIPLE_KICK"
+      local pauses,stuns={.06,.06,.125},{.25,.25,.325}
+      local all=combo(triple,pauses,stuns)
+      local late=combo(triple,pauses,stuns,true)
+      assert(all[1]<all[2] and all[2]<all[3])
+      assert(not late[1] and not late[2] and late[3]==all[3])
+      print("PASS Fighting impacts, screens, armored startup and kick power by swing")
+    end
+    do
+      local psychic,wave,dream="065:MOVE_PSYCHIC","200:MOVE_PSYWAVE","094:MOVE_DREAM_EATER"
+      local traps,forecasts,oldHP,oldSleep=w.rosterSpikes,w.futureStrikes,a.hp,b.sleep
+      w.rosterSpikes,w.futureStrikes={},{}
+      for _,row in ipairs({{"054:MOVE_CONFUSION",25,.09,.255},{"196:MOVE_PSYBEAM",58,.11,.285},
+          {wave,48,.105,.275},{psychic,29,.15,.345},{dream,27,.13,.32},{"178:MOVE_FUTURE_SIGHT",100,.17,.395}}) do
+        local key=row[1]
+        prepare(key,row[2])
+        if key==dream then b.sleep=3;a.hp=1 end
+        local c=cast(a,key,1)
+        for tick=1,155 do
+          S.step(w,dt,{})
+          if c.futureX then
+            -- Place on tick 1, open on 121, then hold for 24 combat ticks.
+            if tick<145 then
+              assert(b.hp==1000 and s.hitLag==0 and (b.statuses.stun~=nil)==(tick>=121))
+            else assert(tick==145 and b.hp<1000 and not b.statuses.stun) end
+          end
+          if b.hp<1000 then break end
+        end
+        assert(b.hp<1000 and s.hitLag>=row[3] and b.hurt==row[4],key)
+        if key==dream then
+          assert(b.sleep==0 and a.hp==1+math.floor((1000-b.hp)/2))
+          a.hp=oldHP
+        elseif key==psychic then assert(b.statuses.s_psychic) end
+      end
+      local function advance(ticks)
+        for _=1,ticks do S.step(w,dt,{}) end
+      end
+      local function placeEye()
+        local key="178:MOVE_FUTURE_SIGHT"
+        prepare(key,-55)
+        w.futureStrikes={}
+        local c=cast(a,key,1)
+        advance(120)
+        local f=assert(w.futureStrikes[1])
+        assert(not f.armed and f.x==c.futureX and f.y==c.futureY)
+        return f
+      end
+      local team=b.team
+      local eye=placeEye()
+      b.team=a.team or a.id
+      b.x,b.y=eye.x,eye.y-b.hurtY
+      advance(1)
+      assert(eye.armed and not eye.focus and not eye.resolved and b.hp==1000)
+      b.team=team
+      b.x=eye.x+20
+      w.walls={{x=eye.x+8,y=b.y-32,w=2,h=64}}
+      advance(8)
+      assert(not eye.focus and not eye.resolved and b.hp==1000)
+      w.walls={}
+      local originalAccuracy,rolls=w.heldAccuracy,0
+      w.heldAccuracy=function() rolls=rolls+1;return rolls==1 end
+      advance(1)
+      local fromX,tx,ty=eye.x,b.x,b.y
+      assert(eye.focus and b.statuses.stun and not eye.resolved and rolls==1)
+      for tick=1,23 do
+        local last=eye.x
+        S.step(w,dt,{[b.id]={mx=1,dodge=true}})
+        assert(eye.x>last and eye.x<tx and b.x==tx and b.y==ty and not b.dodge)
+        assert(b.statuses.stun and b.hp==1000 and s.hitLag==0)
+        if tick==12 then assert(math.abs(eye.x-(fromX+tx)/2)<.001) end
+      end
+      advance(1)
+      w.heldAccuracy=originalAccuracy
+      assert(rolls==1 and not eye.focus and not b.statuses.stun)
+      assert(eye.x==tx and eye.y-eye.emitterY==ty)
+      assert(eye.resolved and b.hp<1000 and s.hitLag>=.17 and b.hurt==.395)
+      assert(b.x==tx and b.y==ty and b.knockback and b.knockback.duration==.1)
+      local afterBlast=b.hp
+      advance(30)
+      assert(#w.futureStrikes==0 and b.hp==afterBlast and b.x>tx and not b.knockback)
+
+      -- Bystanders on opposite rims distinguish the old and new footprint.
+      eye=placeEye()
+      b.x,b.y=eye.x+20,eye.y-b.hurtY
+      advance(24)
+      local outside,inside=unpack(S.new(w.library).actors)
+      for i,foe in ipairs({outside,inside}) do
+        foe.id=i+2
+        S.setSpecies(w,foe,7)
+        damage.bind(foe,individual(7,16))
+        foe.hp,foe.maxHP=1000,1000
+        foe.x,foe.y=b.x+(i==1 and -40 or 20),b.y
+        w.actors[foe.id]=foe
+      end
+      advance(1)
+      assert(eye.resolved and b.hp<1000 and inside.hp<1000 and outside.hp==1000)
+      w.actors[3],w.actors[4]=nil,nil
+
+      -- Walk away from an empty field. It must drift, catch up without
+      -- teleporting, and expire silently after the full five active seconds.
+      eye=placeEye()
+      b.team=a.team or a.id
+      advance(1)
+      assert(eye.armed and not eye.resolved and eye.leash==128)
+      a.x=eye.x-165
+      local x,y=eye.x,eye.y
+      advance(1)
+      local step=(eye.x-x)^2+(eye.y-y)^2
+      assert(step>0 and step<1)
+      advance(598)
+      assert(#w.futureStrikes==1 and not eye.resolved)
+      assert((eye.x-a.x)^2+(eye.y-eye.emitterY-a.y)^2<=128^2)
+      advance(1)
+      assert(#w.futureStrikes==0 and b.hp==1000 and s.hitLag==0)
+      b.team=team
+      eye=placeEye()
+      b.statuses.protect={remaining=1}
+      b.x,b.y=eye.x,eye.y-b.hurtY
+      advance(1)
+      assert(eye.resolved and not b.statuses.stun and b.hp==1000 and s.hitLag==0)
+      eye=placeEye()
+      b.x,b.y=eye.x,eye.y-b.hurtY
+      eye.cast.mudMiss=true
+      advance(1)
+      assert(eye.resolved and not b.statuses.stun and b.hp==1000)
+      eye=placeEye()
+      b.x,b.y=eye.x,eye.y-b.hurtY
+      b.dodge={age=w.rules.dodge.invulnerable_start,dx=1,dy=0,trail=0,bonus=0}
+      advance(1)
+      assert(eye.resolved and b.dodge and not b.statuses.stun and b.hp==1000)
+      b.dodge=nil
+
+      -- The final active tick commits a full slide. A longer stun survives.
+      eye=placeEye()
+      b.team=a.team or a.id
+      advance(599)
+      b.team=team
+      b.x,b.y=eye.x+12,eye.y-b.hurtY
+      local longer={remaining=1,elapsed=0}
+      b.statuses.stun=longer
+      advance(24)
+      assert(eye.focus and not eye.resolved and b.hp==1000)
+      advance(1)
+      assert(eye.resolved and b.hp<1000 and b.statuses.stun==longer)
+
+      eye=placeEye()
+      b.x,b.y=eye.x+16,eye.y-b.hurtY
+      advance(6)
+      assert(b.statuses.stun)
+      eye.battler=nil
+      advance(1)
+      assert(#w.futureStrikes==0 and not b.statuses.stun and b.hp==1000)
+      w.futureStrikes=forecasts
+      print("PASS Future Sight catches, centers and hits once, respects defenses, returns and expires")
+      prepare(dream,27)
+      cast(a,dream,1)
+      for _=1,24 do S.step(w,dt,{}) end
+      assert(a.hp==oldHP and b.hp==1000 and s.hitLag==0)
+
+      -- The wave checks at impact, including confusion inflicted in flight.
+      prepare(wave,48)
+      cast(a,wave,1);S.step(w,dt,{})
+      b.statuses.confuse={remaining=3,elapsed=0}
+      for _=1,80 do S.step(w,dt,{});if b.hp<1000 then break end end
+      assert(1000-b.hp==math.floor(math.floor(a.battler.mon.level*1.5)*.5+.5))
+      assert(b.statuses.confuse and b.statuses.confuse.remaining<=2)
+
+      -- Only exposed enemy trap centers in the pulse are disarmed, even
+      -- when the opponent is out of reach. A wall protects the east side.
+      prepare(psychic,120)
+      w.walls={{x=a.x+12,y=a.y-10,w=2,h=20}}
+      local function trap(owner,dx,dy) return {owner=owner,x=a.x+dx,y=a.y+dy} end
+      local behind,friendly,far=trap(b,24,0),trap(a,0,23),trap(b,-37,0)
+      w.rosterSpikes={trap(b,-36,0),behind,friendly,far,trap(b,0,-25)}
+      cast(a,psychic,1);S.step(w,dt,{})
+      local left=w.rosterSpikes
+      assert(#left==3 and left[1]==behind and left[2]==friendly and left[3]==far)
+      assert(b.hp==1000 and s.hitLag==0)
+      w.rosterSpikes=traps
+      for _,key in ipairs({"060:MOVE_HYPNOSIS","064:MOVE_KINESIS"}) do
+        prepare(key,34)
+        b.sleep=0
+        cast(a,key,1)
+        for _=1,45 do S.step(w,dt,{}) end
+        assert(b.hp==1000 and s.hitLag==0 and b.hurt==0)
+        if key=="060:MOVE_HYPNOSIS" then assert(b.sleep>0)
+        else assert(math.abs(b.statuses.q_kinesis.sign)==1) end
+      end
+      b.sleep=oldSleep
+      print("PASS Psychic impacts, forecast delay, sleep gate, confusion roll, Spikes and status casts")
+    end
+    g.cells,g.webCount=cells,webs
+    b.hp,b.maxHP,b.battler,w.rngState=hp,maxHP,battler,seed
+    a.statuses,b.statuses={},{}
+    S.setSpecies(w,a,8);S.setSpecies(w,b,21)
+    print("PASS Normal impacts, Tail Whip, dash recovery, Cut webs and Stomp ice")
+  end
 
   -- Follow the ordinary trainer announcement into a real replacement.
   reset(42)

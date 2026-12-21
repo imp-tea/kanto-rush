@@ -117,7 +117,7 @@
     },
     "MOVE_ACID_ARMOR": {
       "cost": 24,
-      "description": "Coat yourself in liquid armor to take 40% less physical damage for seven seconds. Leave a toxic patch where you cast.",
+      "description": "Take 40% less physical damage and stand safely on sludge for seven seconds. Leave a toxic patch where you cast.",
       "behavior": {
         "kind": "self"
       },
@@ -134,11 +134,15 @@
     },
     "MOVE_OUTRAGE": {
       "cost": 32,
-      "description": "Rampage through three strikes, then become briefly confused.",
+      "description": "Strike three times with a heavy final blow. You become confused for 1.5 seconds.",
       "behavior": {
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.075,
+        "hit_stun": 0.24,
+        "finisher_hit_stop": 0.15,
+        "finisher_hit_stun": 0.4,
         "revision": "thrash",
         "hit_count": 3,
         "hit_interval": 0.28,

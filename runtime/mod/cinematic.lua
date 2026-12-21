@@ -175,10 +175,10 @@ function C.endDialogue(s)
 end
 -- Follow in stage coordinates, independent of viewport size and render rate.
 -- Only the desired focus is tethered. A dodge or teleport can outrun the camera.
-function C.follow(s,dt)
-  local a=s.preview or s.world.actors[s.unionSeat or 1]
+function C.follow(s,dt,instant)
+  local a=s.watchedAlly or s.preview or s.world.actors[s.unionSeat or 1]
   local tx,ty=a.x,a.y
-  local foe=s.world.actors[a.lockTarget]
+  local foe=s.world.actors[a.lockTarget or s.watchedAlly and a.selectedTarget]
   local escaping=s.safari and s.safari.pilot and s.safari.pilot.phase=="fleeing"
   if foe and foe.hp>0 and not foe.withdrawn and not escaping then
     local dx,dy=(foe.x-a.x)*.5,(foe.y-a.y)*.5
@@ -190,7 +190,7 @@ function C.follow(s,dt)
   local dx,dy=tx-x,ty-y
   local distance=math.sqrt(dx*dx+dy*dy)
   local step=s.walkSpeed*dt
-  if distance<=math.min(step,.05) then
+  if instant or distance<=math.min(step,.05) then
     s.focusX,s.focusY=tx,ty
   else
     -- Ease the last few pixels when an actor stops or the target changes.
@@ -201,6 +201,9 @@ end
 function C.camera(s,width,height,ground)
   local a=s.world.actors[1]
   local stage=s.ground
+  if s.lab and s.group then
+    return ground.camera(stage.ox+(s.focusX or a.x),stage.oy+(s.focusY or a.y),width,height)
+  end
   if s.practice and not s.returnPan then return ground.camera(stage.ox+a.x,stage.oy+a.y,width,height)end
   local function origin(x,y)
     return math.floor(stage.ox+x-width/2),math.floor(stage.oy+y-height/2)
@@ -260,6 +263,8 @@ function C.message(s)
   if s.introPrompt then return s.introText end
   if s.tutorialMessage and s.tutorialMessage()then return s.tutorialMessage()end
   if s.outcome then return s.resultText end
+  -- Group practice shows the team result, even if the player fell earlier.
+  if s.lab and s.group then return end
   if s.world.winner and s.world.winner~=1 and s.hitLag==0 and not s.lossRead then
     return s.playerName.." fainted!"
   end

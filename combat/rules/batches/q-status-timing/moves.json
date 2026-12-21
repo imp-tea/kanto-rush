@@ -260,12 +260,15 @@
     },
     "MOVE_POISON_FANG": {
       "cost": 18.0,
-      "description": "Bite deeply for a chance to inflict worsening poison.",
+      "description": "Bite with a 25% chance to inflict worsening poison. The chance rises to 75% against a foe exposed to sludge.",
       "behavior": {
         "kind": "melee",
         "status": "toxic"
       },
       "tuning": {
+        "min_hit_stop": 0.1,
+        "hit_stun": 0.32,
+        "sludge_status_chance": 0.75,
         "revision": "q_fang",
         "range": 22,
         "radius": 6,

@@ -125,10 +125,12 @@ function Ground.waypoint(stage,actor,target,world,sim,search)
   local following=search and search.path and search.path[start]
   if search and ((search.start~=start and not following) or search.goal~=goal or search.world~=world or search.columns~=columns or search.rows~=rows
     or search.passable~=stage.passable or search.walls~=world.walls or search.bodies~=world.solidBodies
+    or search.coverRevision~=world.coverRevision -- breaking and replacing cover can leave the count unchanged
     or search.bodyCount~=#(world.solidBodies or {}) or search.wallCount~=#world.walls or search.radius~=actor.r
     or search.width~=world.w or search.height~=world.h)then
     search.start,search.goal,search.world=start,goal,world;search.columns,search.rows=columns,rows
     search.passable,search.walls,search.bodies=stage.passable,world.walls,world.solidBodies
+    search.coverRevision=world.coverRevision
     search.bodyCount,search.wallCount,search.radius=#(world.solidBodies or {}),#world.walls,actor.r
     search.width,search.height,search.at=world.w,world.h,nil
     search.path,search.backtrack=nil,nil

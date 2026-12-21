@@ -56,6 +56,9 @@ return function(K,Channel,Terrain)
  end
  function G.radial(w,a,c,r,power,radius,push)
   c.mistyNativePower=power;c.sRadialRadius=radius;c.sRadialPush=push
+  if w.surfaces and (revision(r)=='s_quake' or c.sChargeFraction==1) then
+   w.surfaces:shatterIce(a.x,a.y,radius)
+  end
   local prior=c.damageScale or 1
   for _,b in ipairs(w.actors)do if b.id~=a.id and active(w,b)then
    local d,dx,dy=range(a,b)
@@ -68,7 +71,7 @@ return function(K,Channel,Terrain)
   c.damageScale=prior
   if w.hitAreaObstacles then w.hitAreaObstacles(a.x,a.y,radius,r,c)end
   local t=B.config(r);local effect=t.area_effect
-  if effect then local e=S.effect(w,effect,a.x,a.y,c.facing);if e then e.offsetScale=0 end end
+  if effect then local e=S.effect(w,effect,a.x,a.y,c.facing);if e then e.offsetScale=0;e.releaseKey=c.key end end
   w.sGroundFX[#w.sGroundFX+1]={kind='quake',x=a.x,y=a.y,radius=radius,age=0,duration=.35}
  end
  function G.leave(w,a)
@@ -155,6 +158,16 @@ return function(K,Channel,Terrain)
   w.onAttackReleased=function(a,c,r)
    if released then released(a,c,r)end
    if revision(r)=='s_secret'then c.sTerrain=Terrain.sample(s,a)end
+   if revision(r)=='s_psychic' and w.rosterSpikes then
+    local pulse={x=a.x,y=a.y,radius=B.config(r).range}
+    for i=#w.rosterSpikes,1,-1 do
+     local p=w.rosterSpikes[i]
+     if S.hostile(p.owner,a) and visible(w,pulse,p) then
+      table.remove(w.rosterSpikes,i)
+      if w.onSpikesLifted then w.onSpikesLifted(p) end
+     end
+    end
+   end
   end
   local release=w.releaseRevision
   w.releaseRevision=function(a,c,r)

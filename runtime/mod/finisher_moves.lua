@@ -125,7 +125,8 @@ return function(K)
     local copy={id=c.id,key=m.key,age=0,release=0,facing=c.facing,dx=c.dx,dy=c.dy,
      damageScale=.7,mirrored=true,hit={},hadHit=false}
     c.copyCast=copy
-    S.effect(w,t.impact,a.x+a.hurtX,a.y+a.hurtY,c.facing)
+    local fx=S.effect(w,t.impact,a.x+a.hurtX,a.y+a.hurtY,c.facing)
+    if fx then fx.impactKey=c.key end
     B.release(w,a,copy,source,S)
     if st.kind=='beam'then beamHit(w,a,copy,source)
     elseif (st.hit_count or 1)>1 then
@@ -167,8 +168,9 @@ return function(K)
       local stage,inner,outer=Shapes.ringBand(f)
       if stage then
        contacts[1]={x=f.x,y=f.y,inner=inner,radius=outer,stage=stage}
-       if w.surfaces and stage~=f.surfaceStage then
-        w.surfaces:heatRing(f.x,f.y-f.emitterY,inner,outer,f.owner,f.cast)
+       if stage~=f.surfaceStage then
+        if w.surfaces then w.surfaces:heatRing(f.x,f.y-f.emitterY,inner,outer,f.owner,f.cast) end
+        if w.hitAreaObstacles then w.hitAreaObstacles(f.x,f.y-f.emitterY,outer,f.recipe,f.cast,inner) end
         f.surfaceStage=stage
        end
       end
@@ -178,7 +180,7 @@ return function(K)
        local clip=w.library.effects[tostring(f.tune.area_effect)]
        local speed=clip.directions[f.cast.facing+1].duration_ticks*w.library.timebase.seconds_per_tick/.35
        local fx=S.effect(w,f.tune.area_effect,p.x,p.y-f.emitterY,f.cast.facing,nil,speed)
-       fx.offsetScale=0
+       fx.offsetScale=0;fx.impactKey=f.cast.key
       end
      end end
      for _,p in ipairs(contacts)do for _,b in ipairs(w.actors)do
@@ -193,6 +195,11 @@ return function(K)
        f.cast.hadHit=S.hit(w,f.owner,b,f.recipe,b.x+b.hurtX,b.y+b.hurtY,f.cast)or f.cast.hadHit
       end
      end end
+     local last=f.roots and f.roots[#f.roots]
+     if last and last.erupted and not f.planted and f.tune.cover_material and w.placeCover then
+      f.planted=true
+      w.placeCover(f.cast,f.recipe,last.x,last.y-f.emitterY,f.x,f.y-f.emitterY)
+     end
     end
    end
   end

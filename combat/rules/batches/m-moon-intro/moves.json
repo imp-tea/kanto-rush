@@ -87,6 +87,8 @@
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.1,
+        "hit_stun": 0.29,
         "cooldown": 2.5,
         "interrupt_stun": 0.45,
         "status_duration": null,

@@ -56,7 +56,7 @@ return function(K,M)
  end
  function R.attackScale(w,a,o,d,travel,distance)
   if d.damage<=0 then return 1 end
-  local elapsed=w.time-o.at+travel+d.startup+(d.areaPolicy=='future' and 1.2 or
+  local elapsed=w.time-o.at+travel+d.startup+(d.areaPolicy=='future' and d.tune.warning_seconds+d.tune.capture_seconds or
    d.kind=='projectile' and (distance or M.distance(a.x,a.y,o.x,o.y))/math.max(1,d.tune.speed or 120) or 0)
   if M.remaining(o,'destiny_bond',elapsed)>0 and o.hp/o.maxHP<=.5 and a.hp/a.maxHP>.15 then return .08 end
   if M.remaining(o,'grudge',elapsed)>0 then return a.stamina<d.cost+25 and .35 or .7 end

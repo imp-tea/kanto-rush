@@ -28,6 +28,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.095,
+        "hit_stun": 0.28,
         "range": 22,
         "radius": 6,
         "cooldown": 1.6,
@@ -67,6 +69,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.105,
+        "hit_stun": 0.305,
         "range": 22,
         "radius": 6,
         "cooldown": 2.5,
@@ -79,11 +83,13 @@
     },
     "MOVE_FURY_CUTTER": {
       "cost": 13,
-      "description": "Chain clean cuts within four seconds to double their power, up to 80.",
+      "description": "Slice through webs. Chain hits within four seconds to double power, up to 80.",
       "behavior": {
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.075,
+        "hit_stun": 0.275,
         "range": 22,
         "radius": 6,
         "cooldown": 1.2,

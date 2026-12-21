@@ -32,7 +32,9 @@ The [Thunder Badge](travel.md#badges-and-field-moves) adds 10% to your Pokémon�
 
 ## Move clashes
 
-Meet a single-hit strike head-on with another single-hit strike, or intercept an airborne shot with a shot of your own. Time it so the attacks touch before either lands. A swing cannot block a shot.
+Meet a single-hit strike head-on with another single-hit strike, or intercept an airborne shot with a shot of your own. Time it so the attacks touch before either lands.
+
+**[Wide Slash](moves.md#move-wide-slash)** can also cut one incoming enemy shot during its 150 ms swing. Face the shot as it enters the 120° arc. The nearest eligible shot goes first, regardless of power. You can still hit a foe with the same swing. Cover blocks the cut, and the rest of a volley keeps coming. Beams, streams, status moves and shots without a defined base power pass through the swing.
 
 **Melee timing.** Once one strike is active, the other can tie in the last **50 ms of its windup** (about three frames at 60 FPS). Both strikes must already be aimed and positioned to touch. Two windups cannot clash, and the grace window never lets a move deal damage early.
 
@@ -41,6 +43,219 @@ Meet a single-hit strike head-on with another single-hit strike, or intercept an
 - **Melee.** Each Pokémon must aim within 60° of the direction toward its opponent. On a tie, both Pokémon flash and the camera shakes during a 220 ms freeze. Each slides back up to eight pixels (half a tile) during the 0.15-second recovery and gets back **half the stamina it spent**. Cooldowns and the delay before stamina regenerates continue normally. A breakthrough requires two active strikes and gives no refund.
 - **Shots.** Only the colliding shots are consumed on a tie. The rest of a volley keeps flying. Shots give no stamina refund. [Elemental reactions](terrain.md#projectiles-cover-and-switching) take priority over power.
 - **Exceptions.** Beams, held streams, grabs, multi-hit melee moves, status moves and ground hazards keep their usual behavior. Attacks without a defined base power skip the ordinary power comparison.
+
+## Hit stop and stagger
+
+On a damaging hit, the fight pauses briefly at contact (**hit stop**). Bigger hits can hold the frame longer. When the action resumes, the target usually needs a moment to act again (**hit stun**). An armored windup can resist that stagger.
+
+| Steel move | Minimum hit stop | Base hit stun |
+|---|---:|---:|
+| [Metal Claw](moves.md#move-metal-claw) | 75 ms | 275 ms |
+| [Steel Wing](moves.md#move-steel-wing) | 100 ms | 300 ms |
+| [Iron Tail](moves.md#move-iron-tail) | 125 ms | 350 ms |
+| [Meteor Mash](moves.md#move-meteor-mash) | 150 ms | 400 ms |
+
+| Dragon move | Minimum hit stop | Base hit stun |
+|---|---:|---:|
+| [Dragon Claw](moves.md#move-dragon-claw) | 125 ms | 350 ms |
+| [Dragon Rage](moves.md#move-dragon-rage) | 150 ms | 375 ms |
+| [Dragonbreath](moves.md#move-dragonbreath) | 100 ms | 300 ms |
+| [Twister](moves.md#move-twister) | 90 ms | 275 ms |
+| [Outrage](moves.md#move-outrage) · first two swings | 75 ms | 240 ms |
+| Outrage · third swing | 150 ms | 400 ms |
+
+Outrage swings every 280 ms of combat time. The first two staggers leave a short chance to dodge between swings. The third swing gets its full stagger even if the first two missed.
+
+| Bug move | Minimum hit stop | Base hit stun |
+|---|---:|---:|
+| [Fury Cutter](moves.md#move-fury-cutter) | 75 ms | 275 ms |
+| [Leech Life](moves.md#move-leech-life) | 83 ms | 275 ms |
+| [Megahorn](moves.md#move-megahorn) | 150 ms | 400 ms |
+| [Pin Missile](moves.md#move-pin-missile) · earlier shots | 30 ms | 190 ms |
+| Pin Missile · final shot | 100 ms | 300 ms |
+| [Signal Beam](moves.md#move-signal-beam) | 100 ms | 300 ms |
+| [Silver Wind](moves.md#move-silver-wind) | 90 ms | 280 ms |
+| [Twineedle](moves.md#move-twineedle) · earlier shots | 60 ms | 230 ms |
+| Twineedle · final shot | 100 ms | 300 ms |
+
+| Ghost move | Minimum hit stop | Base hit stun |
+|---|---:|---:|
+| [Astonish](moves.md#move-astonish) | 100 ms | 290 ms |
+| [Lick](moves.md#move-lick) | 75 ms | 260 ms |
+| [Night Shade](moves.md#move-night-shade) | 110 ms | 320 ms |
+| [Shadow Ball](moves.md#move-shadow-ball) | 125 ms | 350 ms |
+| [Shadow Punch](moves.md#move-shadow-punch) | 100 ms | 300 ms |
+
+| Poison move | Minimum hit stop | Base hit stun |
+|---|---:|---:|
+| [Acid](moves.md#move-acid) | 75 ms | 260 ms |
+| [Poison Fang](moves.md#move-poison-fang) | 100 ms | 320 ms |
+| [Poison Sting](moves.md#move-poison-sting) | 60 ms | 240 ms |
+| [Sludge Bomb](moves.md#move-sludge-bomb) | 125 ms | 350 ms |
+| [Sludge](moves.md#move-sludge) | 90 ms | 300 ms |
+| [Smog](moves.md#move-smog) | 83 ms | 280 ms |
+
+[Shadow Ball](moves.md#move-shadow-ball) checks for confusion before the hit shortens it. Against a confused target, an unblocked hit lowers Special Defense by one stage for six seconds. An existing two-stage drop keeps its strength and remaining time.
+
+The last projectile in Pin Missile or Twineedle gets the stronger impact even if earlier shots missed. A missed final shot gives no extra stagger.
+
+| Ice move | Minimum hit stop | Base hit stun |
+|---|---:|---:|
+| [Aurora Beam](moves.md#move-aurora-beam) · per pulse | 40 ms | 45 ms |
+| [Blizzard](moves.md#move-blizzard) · per pulse | 30 ms | 45 ms |
+| [Ice Punch](moves.md#move-ice-punch) | 110 ms | 325 ms |
+| [Icicle Spear](moves.md#move-icicle-spear) · first two shots | 50 ms | 200 ms |
+| Icicle Spear · final shot | 100 ms | 290 ms |
+| [Icy Wind](moves.md#move-icy-wind) | 75 ms | 265 ms |
+| [Powder Snow](moves.md#move-powder-snow) | 85 ms | 275 ms |
+| [Sheer Cold](moves.md#move-sheer-cold) | 160 ms | 400 ms |
+
+| Ground move | Minimum hit stop | Base hit stun |
+|---|---:|---:|
+| [Bone Club](moves.md#move-bone-club) | 120 ms | 330 ms |
+| [Bone Rush](moves.md#move-bone-rush) · first two shots | 50 ms | 190 ms |
+| Bone Rush · final shot | 105 ms | 300 ms |
+| [Bonemerang](moves.md#move-bonemerang) | 85 ms | 255 ms |
+| [Dig](moves.md#move-dig) | 125 ms | 350 ms |
+| [Earthquake](moves.md#move-earthquake) | 150 ms | 380 ms |
+| [Fissure](moves.md#move-fissure) | 165 ms | 410 ms |
+| [Magnitude](moves.md#move-magnitude) | 125 ms | 330 ms |
+| [Mud Shot](moves.md#move-mud-shot) | 85 ms | 270 ms |
+| [Mud-Slap](moves.md#move-mud-slap) | 65 ms | 245 ms |
+| [Sand Tomb](moves.md#move-sand-tomb) · initial hit | 75 ms | 250 ms |
+
+| Rock move | Minimum hit stop | Base hit stun |
+|---|---:|---:|
+| [Ancientpower](moves.md#move-ancientpower) | 105 ms | 310 ms |
+| [Rock Blast](moves.md#move-rock-blast) · first two shots | 60 ms | 215 ms |
+| Rock Blast · final shot | 115 ms | 325 ms |
+| [Rock Slide](moves.md#move-rock-slide) | 125 ms | 340 ms |
+| [Rock Throw](moves.md#move-rock-throw) | 95 ms | 290 ms |
+| [Rock Tomb](moves.md#move-rock-tomb) | 115 ms | 325 ms |
+| [Rollout](moves.md#move-rollout) | 80 ms | 265 ms |
+
+Bone Rush, Icicle Spear and Rock Blast each fire three shots. The third gets its heavier impact even if the first two miss. Aurora Beam and Blizzard use short holds on each damaging pulse. Weather, Spikes and the later damage ticks from Sand Tomb do not add hit stop.
+
+| Grass move | Minimum hit stop | Base hit stun |
+|---|---:|---:|
+| [Absorb](moves.md#move-absorb) | 75 ms | 250 ms |
+| [Frenzy Plant](moves.md#move-frenzy-plant) | 145 ms | 365 ms |
+| [Giga Drain](moves.md#move-giga-drain) | 130 ms | 340 ms |
+| [Magical Leaf](moves.md#move-magical-leaf) | 85 ms | 265 ms |
+| [Petal Dance](moves.md#move-petal-dance) · first two swings | 65 ms | 220 ms |
+| Petal Dance · third swing | 125 ms | 335 ms |
+| [Razor Leaf](moves.md#move-razor-leaf) | 90 ms | 280 ms |
+| [Solarbeam](moves.md#move-solarbeam) | 150 ms | 380 ms |
+| [Vine Whip](moves.md#move-vine-whip) | 85 ms | 255 ms |
+
+Petal Dance swings every 280 ms. Steer the last swing toward a dodging foe to catch it with the longer stagger.
+
+| Dark move | Minimum hit stop | Base hit stun |
+|---|---:|---:|
+| [Beat Up](moves.md#move-beat-up) · first two strikes | 55 ms | 250 ms |
+| Beat Up · third strike | 115 ms | 310 ms |
+| [Bite](moves.md#move-bite) | 100 ms | 285 ms |
+| [Crunch](moves.md#move-crunch) | 145 ms | 365 ms |
+| [Faint Attack](moves.md#move-faint-attack) | 95 ms | 280 ms |
+| [Knock Off](moves.md#move-knock-off) | 105 ms | 305 ms |
+| [Pursuit](moves.md#move-pursuit) | 110 ms | 315 ms |
+| [Thief](moves.md#move-thief) | 85 ms | 265 ms |
+
+Beat Up delivers its three strikes 170 ms apart. The third gets the stronger impact even if the first two miss. Bite adds 300 ms of stagger when it interrupts an unarmored windup.
+
+Try [Taunt](moves.md#move-taunt) before Thief. While the foe is taunted, Thief can steal up to **16 stamina** on a hit, twice its usual 8. The transfer stops when the foe runs out or your bar fills.
+
+| Flying move | Minimum hit stop | Base hit stun |
+|---|---:|---:|
+| [Aerial Ace](moves.md#move-aerial-ace) | 90 ms | 265 ms |
+| [Aeroblast](moves.md#move-aeroblast) | 150 ms | 375 ms |
+| [Air Cutter](moves.md#move-air-cutter) | 85 ms | 260 ms |
+| [Bounce](moves.md#move-bounce) | 125 ms | 335 ms |
+| [Drill Peck](moves.md#move-drill-peck) | 115 ms | 315 ms |
+| [Fly](moves.md#move-fly) | 145 ms | 370 ms |
+| [Gust](moves.md#move-gust) | 85 ms | 255 ms |
+| [Peck](moves.md#move-peck) | 70 ms | 235 ms |
+| [Sky Attack](moves.md#move-sky-attack) | 170 ms | 425 ms |
+| [Vacuum-Cut](moves.md#move-vacuum-cut) | 95 ms | 275 ms |
+| [Wing Attack](moves.md#move-wing-attack) | 100 ms | 285 ms |
+
+Gust costs 22 stamina and cools down in 3.6 seconds. Aim along the edge of a Spore cloud to [push it out of your path](terrain.md#moving-clouds-and-fire), even if you miss the foe.
+
+| Normal move | Minimum hit stop | Base hit stun |
+|---|---:|---:|
+| [Cut](moves.md#move-cut) | 105 ms | 290 ms |
+| [Dizzy Punch](moves.md#move-dizzy-punch) | 150 ms | 365 ms |
+| [False Swipe](moves.md#move-false-swipe) | 85 ms | 250 ms |
+| [Horn Attack](moves.md#move-horn-attack) | 115 ms | 320 ms |
+| [Hyper Voice](moves.md#move-hyper-voice) | 160 ms | 360 ms |
+| [Pound](moves.md#move-pound) | 95 ms | 260 ms |
+| [Quick Attack](moves.md#move-quick-attack) | 70 ms | 235 ms |
+| [Snore](moves.md#move-snore) | 110 ms | 275 ms |
+| [Stomp](moves.md#move-stomp) | 145 ms | 500 ms |
+| [Swift](moves.md#move-swift) | 85 ms | 265 ms |
+| [Tackle](moves.md#move-tackle) | 85 ms | 250 ms |
+| [Uproar](moves.md#move-uproar) | 125 ms | 310 ms |
+| [Vicegrip](moves.md#move-vicegrip) | 130 ms | 295 ms |
+| [Wide Slash](moves.md#move-wide-slash) | 130 ms | 320 ms |
+
+| Three-hit move | First two hits, minimum stop / stun | Third hit, minimum stop / stun |
+|---|---:|---:|
+| [Comet Punch](moves.md#move-comet-punch) | 75 / 305 ms | 150 / 370 ms |
+| [Doubleslap](moves.md#move-doubleslap) | 65 / 305 ms | 125 / 320 ms |
+| [Fury Attack](moves.md#move-fury-attack) | 55 / 265 ms | 120 / 315 ms |
+| [Fury Swipes](moves.md#move-fury-swipes) | 60 / 205 ms | 115 / 300 ms |
+
+The third strike gets the longer pause even if the first two miss. **Fury Swipes** strikes every 280 ms, leaving a 75 ms window to dodge after a clean hit. **Comet Punch** pushes the foe away on the second punch. Its last hit is a traveling shockwave, so a foe can escape by moving out of its path.
+
+Use **False Swipe** to whittle a target down to 1 HP. A hit leaves sleep and freeze intact, and both timers continue to count down normally.
+
+**Hyper Voice** reaches 80 pixels in a 70° cone. It shatters exposed [ice blocks](terrain.md#reading-the-ground), even on a miss. Each block still shelters fighters and other blocks behind it from that shout.
+
+**[Screech](moves.md#move-screech)** drops Defense by two stages for five seconds and breaks [Reflect](moves.md#move-reflect). Mist, Protect and Safeguard prevent the drop and keep Reflect intact. Light Screen stays up either way.
+
+Use **Snore** while asleep to stun nearby foes. Its 350 ms stun overlaps the hit stun. **Uproar** keeps you awake for five seconds even if the pulse misses.
+
+Tackle carries you up to **9 pixels** forward in 100 ms, even on a miss. Use it to close the gap and stay close. Quick Attack springs back to its starting point. If you open with [Tail Whip](moves.md#move-tail-whip), watch for the split shield over the foe. Their physical Defense drops for six seconds.
+
+| Fighting move | Minimum hit stop | Base hit stun |
+|---|---:|---:|
+| [Brick Break](moves.md#move-brick-break) | 110 ms | 300 ms |
+| [Cross Chop](moves.md#move-cross-chop) | 145 ms | 355 ms |
+| [Double Kick](moves.md#move-double-kick), first kick | 75 ms | 305 ms |
+| Double Kick, second kick | 120 ms | 310 ms |
+| [Focus Punch](moves.md#move-focus-punch) | 170 ms | 420 ms |
+| [Karate Chop](moves.md#move-karate-chop) | 100 ms | 275 ms |
+| [Low Kick](moves.md#move-low-kick) | 105 ms | 300 ms |
+| [Mach Punch](moves.md#move-mach-punch) | 75 ms | 235 ms |
+| [Triple Kick](moves.md#move-triple-kick), first two kicks | 60 ms | 250 ms |
+| Triple Kick, third kick | 125 ms | 325 ms |
+
+**Brick Break** clears [Reflect](moves.md#move-reflect) and [Light Screen](moves.md#move-light-screen) after it deals damage. Reflect still softens the breaking blow. A miss or a blocked attack leaves both screens up. [Barrier](moves.md#move-barrier) spends one layer as usual.
+
+**Focus Punch** can stagger a foe during an armored windup, including Low Kick’s. Start early. You can still be interrupted during your own charge.
+
+**Double Kick** strikes 280 ms apart. **Triple Kick** strikes 180 ms apart with 10, 20 and 30 power. If the first two kicks miss, the third still has full power and the longer stagger. Hit stop pauses the time between kicks.
+
+| Psychic move | Minimum hit stop | Base hit stun |
+|---|---:|---:|
+| [Confusion](moves.md#move-confusion) | 90 ms | 255 ms |
+| [Dream Eater](moves.md#move-dream-eater) | 130 ms | 320 ms |
+| [Future Sight](moves.md#move-future-sight) | 170 ms | 395 ms |
+| [Psybeam](moves.md#move-psybeam) | 110 ms | 285 ms |
+| [Psychic](moves.md#move-psychic) | 150 ms | 345 ms |
+| [Psywave](moves.md#move-psywave) | 105 ms | 275 ms |
+
+**Psywave** gets its highest damage roll if the foe is confused when the wave lands. Look for the question marks after **Psybeam** or **Confusion**. The hit still shortens confusion by one second. After [Hypnosis](moves.md#move-hypnosis) puts a foe to sleep, move in close for **Dream Eater**. It restores half the HP you take, rounded down, and wakes the foe.
+
+**Future Sight** sets a trap with a 20-pixel radius. The closed eye is safe while the gold rim counts down for one second. When the eye opens, the field turns purple and drifts for up to five seconds. It turns back toward its user near the edge of its 128-pixel roaming range.
+
+The eye stuns the first foe it catches for 0.2 seconds, including a foe already inside when it opens. The ring slides to where it caught them. When the gold marks close in, one blast hits all exposed foes in the **recentered ring**. After hit stop, the blast pushes them back over 0.1 seconds. A catch in the last instant of the five seconds still completes.
+
+Allies can cross safely. Walls and solid cover block the catch and the blast. A well-timed dodge or Protect can spend the trap without taking the stun or damage. An unused eye fades away.
+
+**Psychic** strikes around the user and clears exposed [enemy Spikes](terrain.md#reading-the-ground) within 36 pixels, even when no foe is in reach.
+
+A miss, a blocked blow or a strike that only breaks [terrain](terrain.md) gives no hit stop. Check **Known Moves → View Details** for the timings.
 
 ## Why an attack can miss
 
@@ -56,7 +271,7 @@ Meet a single-hit strike head-on with another single-hit strike, or intercept an
 
 | Condition | What you can observe |
 |---|---|
-| Sleep or freeze | The target is briefly unable to act. A hit can wake a sleeping target or crack the ice. |
+| Sleep or freeze | The target is briefly unable to act. A hit can wake a sleeping target or crack the ice. [False Swipe](moves.md#move-false-swipe) preserves both conditions. |
 | Burn or poison | HP drops over time. Burn also weakens physical attacks. Toxic is a distinct poison effect. |
 | Numbness | Walking slows and stamina is harder to recover. The paralysis remedies treat this field condition. |
 | Confusion | Movement or aim can sway. A Persim Berry or the appropriate remedy clears it. |

@@ -8,16 +8,63 @@ Try this on Route 1 with a Fire move. Aim **Ember** into dry, tall grass and wat
 
 | What you see | What it does | How to use or counter it |
 |---|---|---|
-| Dry tall grass or newly grown grass | Can catch fire. A missed Bullet Seed can sprout allied cover. A grounded ally in its own grown grass gains 20% evasion. | Plant cover across a firing lane. An opponent can burn it away. |
-| Burning or scorched grass | Flames can spread to nearby grass, hurt exposed fighters and inflict a four-second burn. Fire types ignore the ground-fire damage. Burned-out native grass stays scorched for the battle. | Step off the burning patch. Water douses it. Gust and Air Cutter can fan flames and push certain clouds. |
+| Dry tall grass or newly grown grass | Can catch fire. A missed Bullet Seed can sprout allied cover. A grounded ally in its own grown grass gains 20% evasion. | Plant cover across a firing lane. Dragon Claw uproots exposed seeds and planted grass in its arc, even if it misses. Natural tall grass stays in place. |
+| Burning or scorched grass | Flames can spread to nearby grass, hurt exposed fighters and inflict a four-second burn. Fire types ignore the ground-fire damage. Burned-out native grass stays scorched for the battle. | Water and Icy Wind douse the flames. Gust, Air Cutter and Aeroblast can [fan them forward](#moving-clouds-and-fire). |
 | A puddle or liquid Surf water | Electric contact can shock other eligible fighters on the same connected patch, up to 40 pixels from the strike. Ice, sand and insulating mud interrupt the path. | Wet ground before an Electric attack, or break the connection with ice. A [Water Skin](passives.md#passive-water-skin) user can recover on wet ground. |
-| Ice | Provides temporary footing over Surf water. A grounded non-Ice fighter accelerates into a slide and glides after releasing movement. | Fire melts ice into wet ground or liquid water. Factor the glide into your stopping distance. |
-| Exposed sludge | An eligible grounded fighter takes periodic damage every half second of exposure, with a chance of poison. Poison and Steel types can stand on it safely. | Rinse exposed sludge with water or clear it with heat. Ice seals it in place. Melting the ice can expose it again. |
+| Ice on the ground | Provides temporary footing over Surf water. A grounded non-Ice fighter accelerates into a slide and glides after releasing movement. | Fire melts ice. Stomp, Iron Tail, Rock Smash, Earthquake, fully charged Magnitude, Dig and Rock Slide can shatter ice. A frozen puddle becomes wet again. |
+| Exposed sludge | An eligible grounded fighter takes periodic damage every half second of exposure, with a chance of poison. Poison and Steel types and fighters with active Acid Armor stand safely on sludge. | Clear exposed sludge with water, heat or Aromatherapy. Ice seals it in place. Melting the ice can expose it again. |
 | Dry sand / wet sand | On opposing dry sand, a grounded fighter’s accuracy is multiplied by 0.80. Wet sand becomes mud and slows grounded walking by 25%, with Ground types exempt from that walking penalty. | Mud Shot and Mud-Slap leave wet sand. A water hit can turn an existing sand patch to mud. |
-| Web | String Shot, Pin Missile and Twineedle can leave patches that slow grounded walking by 35%. Bug types cross freely. | Clear a path with Fire or Flying moves. Aim along the path you need to use. |
-| A boulder dropped by Rock Tomb | Creates a solid obstacle that interrupts shots and movement. Physical hits chip the boulder and Fighting-type physical hits deal twice the obstacle damage. | Use the boulder as cover, circle it, or break it with a multi-hit physical move. Watch for the warning marker before it lands. |
+| Web | String Shot, Pin Missile and Twineedle can leave patches that slow grounded walking by 35%. Bug types cross freely. | Fire and Flying moves, Cut, Metal Claw, Steel Wing, Fury Cutter, Silver Wind, Twister and a powered Razor Leaf can clear webs. Aim along the path you need to use. |
+| [Spikes](moves.md#move-spikes) | A cluster hurts the first foe to step on it, then disappears. | [Psychic](moves.md#move-psychic) lifts away enemy clusters centered within 36 pixels of you. Friendly clusters stay put. Walls and solid cover protect clusters behind them. |
+| A boulder dropped by Rock Tomb | Creates a solid obstacle that interrupts shots and movement. Two physical hits break it. Crunch, Meteor Mash, Megahorn or a physical Fighting move breaks it in one hit. | Use the boulder as cover, circle it, or break it with a multi-hit physical move. Watch for the warning marker before it lands. |
 
-[Surface interactions](../../runtime/mod/surfaces.lua) · [Breakable rock](../../runtime/mod/rock_terrain.lua) · [Water and shoreline movement](../../runtime/mod/water.lua)
+A swing can change the ground even when the opponent dodges. Aim **Metal Claw** or **Steel Wing** across a web, or sweep **Iron Tail** over ice. Each clears only the part in reach when you release the move. Walls and solid cover protect the ground behind them.
+
+Use [Cut](moves.md#move-cut) when you’re surrounded. Its full circle slices through webs even behind you. [Stomp](moves.md#move-stomp) shatters ice on the ground in front of you, exposing any water or sludge underneath. Both work on a miss and respect cover. A [Sheer Cold ice block](#breakable-cover) is a separate obstacle.
+
+**Powder Snow** frosts open ground within 22 pixels of the user. Farther out, the rest of the burst can freeze puddles, mud and open water. The burst still chills foes on dry ground. A grounded non-Ice fighter standing on ice is vulnerable to **Bone Club**. Its usual 30% stun chance rises to 100% for 0.45 seconds, subject to status protection.
+
+**Earthquake** breaks ice within 100 pixels. Hold **Magnitude** for the full 0.8 seconds to break ice within 64 pixels. A shorter charge leaves ice intact. **Dig** breaks ice where you emerge. **Rock Slide** breaks ice in the landing circle. All four can expose wet ground or sludge even on a miss, and cover protects ice behind it.
+
+**Rollout** picks up dry sand along the roll. A damaging hit then spreads sand within 14 pixels of the target. The new patch belongs to the roller’s side. Mud and ice prevent pickup. Wet ground turns the deposited sand into mud.
+
+**Fury Cutter** cuts webs in front of you, even on a miss. **Silver Wind** clears web patches within 42 pixels in every direction. [Vacuum-Cut](moves.md#move-vacuum-cut) also clears a full circle, including webs behind you. Walls and solid cover protect patches beyond them. Cutting a patch leaves a fighter already rooted by Spider Web in place.
+
+[Razor Leaf](moves.md#move-razor-leaf) powers up after flying 80 pixels, halfway through its range. Watch for the two bright streaks behind the leaf. From that point it cuts webs along its path and breaks a [hedge section](#breakable-cover) in one hit. At close range it only chips the hedge. Step back before you throw to open a gap with one leaf.
+
+[Aromatherapy](moves.md#move-aromatherapy) cures ailments and clears exposed sludge within 40 pixels of the user. Sludge under ice or behind a wall or solid cover stays in place. If you plan to melt a frozen patch, save Aromatherapy until the sludge is exposed again.
+
+**Poison Sting** and **Poison Fang** have a 75% chance to inflict their poison against grounded foes vulnerable to the sludge underfoot, up from 25%. Ice and Acid Armor prevent this bonus. Acid Armor lasts seven seconds. The sludge it leaves can hurt you after the armor expires.
+
+**Dragonbreath** has a 25% chance to numb. If the target stands on a conductive puddle or liquid Surf water, the chance rises to 100%. Ice, sand and insulating mud remove this bonus. Safeguard still protects against numbness. The beam affects only fighters it hits.
+
+## Moving clouds and fire
+
+You can move **Mist, Poison Gas, Smog and Spore** even when the opponent dodges. Each cloud keeps its owner and remaining time. Walls and solid cover block the wind. All the moves below share a **60-pixel travel limit per cloud**. If Gust has already moved a cloud 50 pixels, Aeroblast can push it only 10 more.
+
+| Move | Where to aim |
+|---|---|
+| [Gust](moves.md#move-gust) or [Air Cutter](moves.md#move-air-cutter) | Send the shot past a cloud to push it forward. Nearby flames can spread in the same direction. |
+| [Aeroblast](moves.md#move-aeroblast) | Aim along the lane you want to clear. For every 10 pixels the shot travels beside a cloud, it pushes the cloud 7 pixels, twice as far as Gust or Air Cutter. It can also fan flames. |
+| [Icy Wind](moves.md#move-icy-wind) | Push clouds along the shot’s path and snuff flames within 16 pixels as it passes. |
+| [Twister](moves.md#move-twister) | Bring the funnel within 24 pixels of a cloud’s center to pull it toward the eye. The funnel also tears away webs underneath it. |
+
+[Surface interactions](../../runtime/mod/surfaces.lua) · [Breakable cover](../../runtime/mod/rock_terrain.lua) · [Water and shoreline movement](../../runtime/mod/water.lua)
+
+## Breakable cover
+
+Both sides can use or destroy solid cover. It stops movement and ordinary shots, and counts for [Wall Shelter](passives.md#passive-wall-shelter). A miss can still change the field. Watch the arc at the base of each temporary obstacle. It drains as the obstacle ages and flashes amber in the final second.
+
+| Move | Where to look | How to open a path |
+|---|---|---|
+| [Sheer Cold](moves.md#move-sheer-cold) | An ice block stands for six seconds at the strike, or just beyond a fighter occupying that spot. | Melt it with a damaging Fire move. Iron Tail, Earthquake, a fully charged Magnitude, Rock Slide or [Hyper Voice](moves.md#move-hyper-voice) can shatter it in one hit. A shorter Magnitude chips it. |
+| [Rock Slide](moves.md#move-rock-slide) | Two boulders flank the strike for four seconds. The lane between them stays open. | Slip between the rocks, circle around, or break one to open the flank. |
+| [Frenzy Plant](moves.md#move-frenzy-plant) | The last root eruption grows a hedge across the lane for seven seconds. Each of its three sections breaks separately. | Cut, a powered Razor Leaf or a damaging Fire move clears the sections it strikes. Aim for the middle to open a gap. |
+| [Rock Tomb](moves.md#move-rock-tomb) | A boulder stays at the landing site until broken or the encounter ends. | Break it or go around it. There is no countdown. |
+
+Each block, boulder or hedge section takes two ordinary physical hits. [Crunch](moves.md#move-crunch), Meteor Mash, Megahorn or a physical Fighting move breaks it in one. Either side can chip it first and leave the other side to finish it. A volley can break cover with one shot and send the next through the opening.
+
+Temporary obstacles skip occupied spots and leave clearance near walls, trainers and existing cover. In tight spaces, only part of a hedge or one of the two boulders may appear. On open ground, try firing Sheer Cold across a lane before your opponent enters it, then step around the block while their shot is still in flight.
 
 ## What another hit will do
 
@@ -30,7 +77,7 @@ flowchart LR
     A -->|Fire| C[Dry ground]
     D[Exposed sludge] -->|Ice| E[Sludge under ice]
     E -->|Fire| D
-    D -->|Water or heat| F[Sludge cleared]
+    D -->|Water, heat or Aromatherapy| F[Sludge cleared]
 ```
 
 ## Projectiles, cover and switching

@@ -129,11 +129,14 @@
     },
     "MOVE_SHADOW_BALL": {
       "cost": 25,
-      "description": "Fire a shadow orb with a 25% chance to lower Special Defense for 6 s.",
+      "description": "Fire an orb with a 25% chance to lower Special Defense for six seconds. The chance rises to 100% against confused foes.",
       "behavior": {
         "kind": "projectile"
       },
       "tuning": {
+        "min_hit_stop": 0.125,
+        "hit_stun": 0.35,
+        "confused_status_chance": 1,
         "status": "special_exposed",
         "status_duration": 6,
         "cooldown": 2.6,

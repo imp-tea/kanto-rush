@@ -464,7 +464,7 @@
     },
     "MOVE_AROMATHERAPY": {
       "cost": 30,
-      "description": "Quickly cleanse your ailments with falling petals.",
+      "description": "Quickly cleanse your ailments and clear exposed sludge within 40 px.",
       "behavior": {
         "kind": "self",
         "status": null,
@@ -473,6 +473,7 @@
         "rest": null
       },
       "tuning": {
+        "cleanse_radius": 40,
         "range": 0,
         "radius": 0,
         "damage": 0,

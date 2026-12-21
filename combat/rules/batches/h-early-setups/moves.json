@@ -54,7 +54,7 @@
     },
     "MOVE_SCREECH": {
       "cost": 18,
-      "description": "Unleash a piercing cry that lowers a nearby foe's Defense two stages for five seconds.",
+      "description": "Lower Defense by two stages for five seconds. A successful drop also breaks Reflect.",
       "behavior": {
         "kind": "melee",
         "status": "exposed"

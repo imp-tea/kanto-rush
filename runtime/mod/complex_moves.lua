@@ -111,6 +111,126 @@ return function(K,Finishers,Loadout,nativeMove)
    w.mirrorVolleys[#w.mirrorVolleys+1]={owner=a,cast=copy,recipe=r,age=0,shots=1}
   end
  end
+ -- A roaming eye takes one heading from the battle RNG. Its subsequent
+ -- turns use a private stream so they don't consume other moves' rolls.
+ local function drift(w,f,dt)
+  if f.turnTime<=0 then
+   f.turn=(B.random(f)-.5)*3.6
+   f.turnTime=.7+B.random(f)*.6
+  end
+  f.turnTime=f.turnTime-dt
+  local h=f.heading+f.turn*dt
+  local dx,dy=f.owner.x-f.x,f.owner.y-(f.y-f.emitterY)
+  local distance=math.sqrt(dx*dx+dy*dy)
+  local speed=f.speed
+  -- Start banking before reaching the limit. If the caster runs or blinks
+  -- away, let the eye catch up without snapping it across terrain.
+  if distance>f.leash-18 then
+   local home=math.atan2(dy,dx)
+   local delta=(home-h+math.pi)%(2*math.pi)-math.pi
+   local pull=math.min(1,(distance-f.leash+18)/18)
+   h=h+math.max(-5*dt,math.min(5*dt,delta))*pull
+   if math.abs(delta)<math.pi/2 then
+    speed=speed+math.max(0,math.min(38,(distance-f.leash)*1.5))
+   end
+  end
+  -- Try glancing off either side of a wall before turning all the way back.
+  local side=f.turn<0 and -1 or 1
+  for i=0,5 do
+   local turn=math.ceil(i/2)*(i%2==1 and side or -side)
+   local angle=h+turn*math.pi/3
+   local vx,vy=math.cos(angle)*speed,math.sin(angle)*speed
+   if not S.wallTime(w,f.x,f.y,vx*dt,vy*dt,0,-f.emitterY)then
+    f.heading,f.vx,f.vy=angle,vx,vy
+    f.x,f.y=f.x+vx*dt,f.y+vy*dt
+    return
+   end
+  end
+  f.vx,f.vy=0,0
+ end
+ local function touchesEye(w,f,b)
+  if not active(w,b) or not S.hostile(f.owner,b) or not S.castCanHit(b,f.cast.id)
+   or b.toss or B.phaseAmount(b)>0 then return false end
+  local dx,dy=b.x+b.hurtX-f.x,b.y+b.hurtY-f.y
+  return dx*dx+dy*dy<=(f.radius+b.hurtRadius)^2 and not S.wallTime(w,f.x,f.y,dx,dy,0,-f.emitterY)
+ end
+ local function releaseEye(f)
+  local c=f.focus
+  if c and c.stun and c.target.statuses.stun==c.stun then c.target.statuses.stun=nil end
+ end
+ local function burstEye(w,f,evaded)
+  local c=f.focus
+  releaseEye(f)
+  f.focus=nil
+  f.resolved,f.triggeredAt=true,f.age
+  local fx=S.effect(w,B.config(f.recipe).impact,f.x,f.y,f.cast.facing)
+  if fx then fx.impactKey=f.cast.key end
+  -- Test bystanders against the final ring. The caught foe keeps the
+  -- original push direction even though the eye is now directly overhead.
+  for _,b in ipairs(w.actors)do
+   if b~=evaded and touchesEye(w,f,b)then
+    local x,y=b.x+b.hurtX,b.y+b.hurtY
+    local dx,dy=S.normalize(x-f.x,y-f.y)
+    local caught=c and c.target==b and c.battler==b.battler
+    if caught then dx,dy=c.dx,c.dy end
+    if dx==0 and dy==0 then dx,dy=f.cast.dx,f.cast.dy end
+    S.hit(w,f.owner,b,f.recipe,x,y,f.cast,1,dx,dy,caught and {confirmed=true} or nil)
+   end
+  end
+ end
+ local function catchEye(w,f,b)
+  if not S.hitConnects(w,f.owner,b,f.recipe,f.cast,1)then
+   -- Shields and dodges still spend the trap at the point of contact.
+   burstEye(w,f,b)
+   return
+  end
+  local x,y=b.x+b.hurtX,b.y+b.hurtY
+  local dx,dy=S.normalize(x-f.x,y-f.y)
+  local c={target=b,battler=b.battler,start=f.age,fromX=f.x,fromY=f.y,x=x,y=y,dx=dx,dy=dy,progress=0}
+  f.focus,f.vx,f.vy=c,0,0
+  local immune=b.battler and not f.owner.statuses.odor_sleuth and not B.identifiedBy(f.owner,b)
+   and Types.effectiveness(Types.ID[f.recipe.move_type],b.battler.type1,b.battler.type2)==0
+  if immune or b.statuses.withdraw or S.startupArmored(w,b)then return end
+  -- Control is processed before fields. Keep the stun through the last
+  -- control tick, then release only this eye's stun before dealing damage.
+  local previous=b.statuses.stun
+  if B.status(b,{status='stun',status_duration=f.capture+1e-8},w,f.owner)then
+   if previous and previous.remaining>=b.statuses.stun.remaining then b.statuses.stun=previous
+   else c.stun=b.statuses.stun end
+  end
+ end
+ local function stepEye(w,f,dt)
+  if w.winner or not active(w,f.owner) or f.owner.battler~=f.battler then releaseEye(f);return false end
+  f.age=w.time-f.start
+  if f.resolved then return f.age-f.triggeredAt<.2 end
+  -- Commit to the contact point, even on the last active tick. Forced
+  -- movement or a switch cannot drag the eye after the caught fighter.
+  local c=f.focus
+  if c then
+   local t=math.min(1,(f.age-c.start+1e-8)/f.capture)
+   c.progress=t
+   local u=t*t*(3-2*t)
+   local x,y=c.fromX+(c.x-c.fromX)*u,c.fromY+(c.y-c.fromY)*u
+   if S.wallTime(w,f.x,f.y,x-f.x,y-f.y,0,-f.emitterY)then
+    burstEye(w,f)
+   else
+    f.x,f.y=x,y
+    if t>=1 then burstEye(w,f)end
+   end
+   return true
+  end
+  if f.age+1e-8>=f.delay+f.duration then return false end
+  if f.age+1e-8<f.delay then return true end
+  if not f.armed then
+   f.armed=true
+   f.heading=B.random(w)*2*math.pi
+   f.rngState=w.rngState
+  else drift(w,f,dt) end
+  for _,b in ipairs(w.actors)do
+   if touchesEye(w,f,b)then catchEye(w,f,b);break end
+  end
+  return true
+ end
  function N.attach(s,ground)
   local w=s.world;w.futureStrikes={};w.borrowedRecipes={};w.metronomePool=N.pool(w)
   w.copyableMove=N.copyable;w.ghostActor=N.ghost
@@ -164,7 +284,10 @@ return function(K,Finishers,Loadout,nativeMove)
     if b==c.mimicTarget and N.copyable(source)then borrow(w,a,c,source);S.effect(w,t.impact,a.x+a.hurtX,a.y+a.hurtY,c.facing)end
     return true
    elseif rev=='future'then
-    w.futureStrikes[#w.futureStrikes+1]={owner=a,cast=c,recipe=r,x=c.futureX,y=c.futureY,emitterY=a.emitterY,age=0,delay=1.2,radius=t.radius}
+    w.futureStrikes[#w.futureStrikes+1]={owner=a,battler=a.battler,cast=c,recipe=r,
+     x=c.futureX,y=c.futureY,emitterY=a.emitterY,radius=t.radius,start=w.time,age=0,
+     delay=t.warning_seconds,duration=t.ground_seconds,capture=t.capture_seconds,
+     speed=t.roam_speed,leash=t.roam_range,turnTime=0}
     return true
    elseif rev=='teleport'then
     if not B.blocked(a,'move')and not a.statuses.bound and not a.statuses.binding then
@@ -182,7 +305,7 @@ return function(K,Finishers,Loadout,nativeMove)
       for _,observer in ipairs(w.actors) do
        if S.hostile(observer,a) and observer.hp>0 and not observer.withdrawn then
         S.lockedTarget(w,observer)
-        if observer.id~=1 and a.id==1 then
+        if observer.id~=1 and not s.unionSeat and S.target(w,observer)==a then
          observer.teleportTurn={target=a,battler=a.battler,start=w.time,x=oldX+a.hurtX,y=oldY+a.hurtY}
         end
        end
@@ -230,17 +353,7 @@ return function(K,Finishers,Loadout,nativeMove)
     end
    end
    for i=#w.futureStrikes,1,-1 do
-    local f=w.futureStrikes[i];f.age=f.age+dt
-    if w.winner or not active(w,f.owner)or f.age>f.delay+.2 then table.remove(w.futureStrikes,i)
-    elseif f.age>=f.delay and not f.resolved then
-     f.resolved=true;S.effect(w,B.config(f.recipe).impact,f.x,f.y,f.cast.facing)
-     for _,b in ipairs(w.actors)do if b.id~=f.owner.id and active(w,b)then
-      local x,y=b.x+b.hurtX,b.y+b.hurtY
-      if (x-f.x)^2+(y-f.y)^2<=(f.radius+b.hurtRadius)^2 and not S.wallTime(w,f.x,f.y,x-f.x,y-f.y,0,-f.emitterY)then
-       S.hit(w,f.owner,b,f.recipe,x,y,f.cast)
-      end
-     end end
-    end
+    if not stepEye(w,w.futureStrikes[i],dt)then table.remove(w.futureStrikes,i)end
    end
   end
  end
@@ -263,13 +376,23 @@ return function(K,Finishers,Loadout,nativeMove)
   end
  end
  function N.drawFuture(f,x,y)
-  local g=love.graphics;local fraction=math.min(1,f.age/f.delay)
-  g.setColor(.8,.45,1,f.resolved and .85*(1-(f.age-f.delay)/.2)or .3+.25*fraction)
-  g.setLineWidth(f.resolved and 2 or 1);g.circle('line',x,y,f.radius)
-  if f.resolved then g.circle('line',x,y,f.radius*(f.age-f.delay)/.2)
+  -- Keep the warning, roaming and capture legible with effects disabled.
+  local g=love.graphics
+  local fade=f.resolved and math.max(0,1-(f.age-f.triggeredAt)/.2) or 1
+  g.setColor(.32,.14,.54,fade);g.setLineWidth(2);g.circle('line',x,y,f.radius)
+  if f.armed then
+   g.setColor(.62,.27,1,.42*fade);g.circle('fill',x,y,f.radius)
+   if f.resolved then return end
+   if f.focus then
+    g.setColor(1,.85,.42);g.circle('line',x,y,f.radius*(1-.7*f.focus.progress))
+   end
+   g.setColor(.23,.12,.35);g.ellipse('fill',x,y-30,9,5)
+   g.setColor(1,.85,.42);g.ellipse('fill',x,y-30,6,3)
+   g.setColor(.23,.12,.35);g.ellipse('fill',x,y-30,2,3)
   else
-   g.circle('line',x,y,3+(f.radius-3)*(1-fraction))
-   g.line(x-3,y,x+3,y);g.line(x,y-3,x,y+3)
+   g.line(x-8,y-31,x,y-28,x+8,y-31)
+   g.setColor(1,.85,.42)
+   g.arc('line','open',x,y,f.radius,math.pi*(2*f.age/f.delay-.5),1.5*math.pi,40)
   end
  end
  function N.orb(p,x,y)

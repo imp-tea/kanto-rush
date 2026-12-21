@@ -158,12 +158,16 @@ NUMBERS = (
     )
     | ASSISTANCE
 )
-NUMBERS.update({"end_stun", "regen_fraction", "strafe_power", "status_stages", "impact_scale"})
+NUMBERS.update({"end_stun", "regen_fraction", "strafe_power", "status_stages", "impact_scale", "min_hit_stop"})
+NUMBERS.update({"finisher_hit_stop", "finisher_hit_stun", "conductive_status_chance",
+                "sludge_status_chance", "confused_status_chance", "slippery_status_chance"})
 BOOLEAN.update({"center_on_feet", "impact_on_miss"})
 BOOLEAN.update(
     {"breaks_startup_armor", "through_walls", "move_while_cast", "impact_follow", "no_damage", "pull"}
 )
-STRINGS.add("revision")
+STRINGS.update({"revision", "cover_material"})
+NUMBERS.update({"cover_seconds", "cleanse_radius", "wind_push", "steal_stamina", "taunt_steal"})
+NUMBERS.update({"roam_speed", "roam_range", "capture_seconds"})
 FIELDS = (
     BOOLEAN | STRINGS | NUMBERS | FX_ROLES | {"additional_status", "cleanse_statuses", "presentation_gaps"}
 )
@@ -317,6 +321,11 @@ def validate_recipe(recipe):
         number(tune.get("lunge_seconds")) and tune["lunge_seconds"] > 0
     ):
         fail(where, "lunges require positive lunge_seconds")
+    if "cover_material" in tune or "cover_seconds" in tune:
+        if tune.get("cover_material") not in {"ice", "stone", "hedge"}:
+            fail(where, "temporary cover requires a known material")
+        if any(not number(tune.get(k)) or tune[k] <= 0 for k in ("obstacle_radius", "cover_seconds")):
+            fail(where, "temporary cover requires positive obstacle_radius and cover_seconds")
     if tune.get("regen_fraction") is not None and (
         tune.get("status") != "regenerate"
         or type(tune.get("status_duration")) is not int

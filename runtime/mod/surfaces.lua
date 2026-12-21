@@ -44,6 +44,10 @@ return function(kernel,ground,Terrain)
   local function moveName(recipe) return recipe and recipe.id and (recipe.borrowedFrom or recipe.id):match(":MOVE_(.+)$") or "" end
   local function moveType(recipe) return recipe and recipe.move_type or "NORMAL" end
   local function hasType(a,id) local b=a.battler;return b and (b.type1==id or b.type2==id) or false end
+  local function exposedSludge(a,c)
+    return c and c.sludge and not c.ice and not (a.statuses and a.statuses.acid_armor)
+      and not hasType(a,Types.ID.POISON) and not hasType(a,Types.ID.STEEL)
+  end
   local function grounded(a) return a.hp>0 and not a.withdrawn and not a.toss and B.phaseAmount(a)<1 end
 
   -- -------------------------------------------------------------------------
@@ -255,11 +259,14 @@ return function(kernel,ground,Terrain)
     end)
   end
 
-  function G:clearWeb(x,y,r)
+  function G:clearWeb(x,y,r,onCut)
     if self.webCount==0 then return end
     self:each(x,y,r,function(i,px,py)
       local c=self.cells[i]
-      if c and c.web and not S.wallTime(self.w,x,y,px-x,py-y,0) then removeWeb(self,i,c) end
+      if c and c.web and not S.wallTime(self.w,x,y,px-x,py-y,0) then
+        removeWeb(self,i,c)
+        if onCut then onCut(px,py) end
+      end
     end)
   end
 
@@ -378,10 +385,18 @@ return function(kernel,ground,Terrain)
     heatTrail(p.surfaceGrid,p.x,p.y+offset,dx,dy,p.caster,p.attack,p,chance,drop)
   end
   -- Ice: freezes puddles and Surf water; snuffs flames.
-  function G:freeze(x,y,r,frostOwner)
+  function G:freeze(x,y,r,frostOwner,dryRadius)
     local froze=false
-    self:each(x,y,r,function(i)
-      if self:baseAt(i)=="solid" then return end
+    self:each(x,y,r,function(i,px,py)
+      local base=self:baseAt(i)
+      if base=="solid" then return end
+      -- A dry radius limits frost to visible cells. Beyond it only wet
+      -- ground freezes, as in Powder Snow's outer ring.
+      if dryRadius then
+        local dx,dy=px-x,py-y
+        if dx*dx+dy*dy>dryRadius^2 and base~="water" and not (self.cells[i] and self.cells[i].wet) then return end
+        if S.wallTime(self.w,x,y,dx,dy,0) then return end
+      end
       local c=self:cell(i,true)
       if c.burn then extinguish(self,i,c) end
       if not c.ice then c.wetUnderIce=c.wet end
@@ -452,6 +467,11 @@ return function(kernel,ground,Terrain)
   -- -------------------------------------------------------------------------
   -- Projectile and move hooks
   local function groundPoint(w,p) return p.x,p.y+S.projectileGroundOffset(w,p) end
+  local function poweredLeaf(p,recipe)
+    if moveName(recipe)~="RAZOR_LEAF" then return false end
+    local t=S.config(recipe)
+    return p.distance>=t.range*t.projectile_power_threshold
+  end
   function G:projectileEnded(p,recipe,reason,victim)
     if reason=="clash" then return end
     local w=self.w
@@ -460,7 +480,9 @@ return function(kernel,ground,Terrain)
     if victim and victim.hp then x,y=victim.x,victim.y end
     local name=moveName(recipe)
     local owner=p.caster or w.actors[p.owner]
-    if clearsWeb(t) then self:clearWeb(x,y,p.radius or S.config(recipe).radius or 5) end
+    if self.webCount>0 and (clearsWeb(t) or poweredLeaf(p,recipe)) then
+      self:clearWeb(x,y,p.radius or S.config(recipe).radius or 5,name=="RAZOR_LEAF" and self.onTornWeb)
+    end
     if webRadius[name] then
       if reason=="terrain" then x,y=x-(p.dx or 0),y-(p.dy or 0) end
       if reason=="expiry" or reason=="contact" or reason=="terrain" then self:webPatch(x,y,webRadius[name]) end
@@ -481,25 +503,98 @@ return function(kernel,ground,Terrain)
       self:wet(x,y,wetRadius[moveName(recipe)] or 8)
     elseif t=="FIRE" and name~="FLAMETHROWER" and reason~="extinguished" then
       self:heat(x,y,5,owner,p.attack and p.attack.id,ignition[name] or T.defaultIgnition,p)
+    elseif name=="ICY_WIND" then
+      if reason=="terrain" then x,y=x-p.dx,y-p.dy end
+      self:freeze(x,y,10,nil,10)
     elseif t=="ICE" then
       self:freeze(x,y,10)
     elseif t=="ELECTRIC" and reason~="contact" then
       self:conduct(x,y,p.caster or w.actors[p.owner],nil,p.attack and p.attack.id,p.key)
     end
   end
+  local function shatter(self,i,c)
+    c.ice,c.wet,c.wetUnderIce,c.frostUntil,c.frostTeam=nil,c.wetUnderIce,nil,nil,nil
+    prune(self,i)
+  end
+
+  function G:shatterIce(x,y,radius)
+    self:each(x,y,radius,function(i,px,py)
+      local c=self.cells[i]
+      if c and c.ice and not S.wallTime(self.w,x,y,px-x,py-y,0) then
+        shatter(self,i,c)
+        if self.onIceBreak then self.onIceBreak(px,py) end
+      end
+    end)
+  end
+
+  local function uproot(self,i,c)
+    c.grassTeam,c.seedTeam=nil,nil
+    self.spreadable[i],self.growing[i]=nil,nil
+    prune(self,i)
+  end
+
   function G:moveReleased(a,attack,recipe)
     local name=moveName(recipe)
-    if self.webCount>0 and (clearsWeb(moveType(recipe)) or name=="WHIRLWIND") then
+    if name=="DIG" then
+      self:shatterIce(a.x,a.y,S.config(recipe).range)
+    elseif name=="ROCK_SLIDE" then
+      local tune=S.config(recipe)
+      local x,y=kernel.combat_shapes.strikePoint(self.w,a,attack,tune,B.trackable)
+      y=y-a.emitterY
+      if not S.wallTime(self.w,a.x,a.y,x-a.x,y-a.y,0) then self:shatterIce(x,y,tune.radius) end
+    elseif name=="POWDER_SNOW" then
+      self:freeze(a.x,a.y,S.config(recipe).range,a,22)
+    elseif name=="ROLLOUT" then
+      -- Sample the path actually swept, including a contact at zero travel.
+      attack.onLungeTravel=function()
+        local c=self:at(a.x,a.y)
+        if c and c.sand and not c.wet and not c.ice then
+          attack.rollingSand=true
+          attack.onLungeTravel=nil
+        end
+      end
+      attack.onLungeTravel()
+    elseif name=="AROMATHERAPY" then
+      self:each(a.x,a.y,S.config(recipe).cleanse_radius,function(i,x,y)
+        local c=self.cells[i]
+        if c and c.sludge and not c.ice and not S.wallTime(self.w,a.x,a.y,x-a.x,y-a.y,0) then
+          c.sludge,c.sludgeSkin,c.sludgeCastId=nil,nil,nil
+          prune(self,i)
+          if self.onPurify then self.onPurify(x,y) end
+        end
+      end)
+    elseif name=="SILVER_WIND" or name=="VACUUM_CUT" or name=="CUT" then
+      self:clearWeb(a.x,a.y,S.config(recipe).range,self.onTornWeb)
+    end
+    local cutter=name=="FURY_CUTTER"
+    local blade=name=="METAL_CLAW" or name=="STEEL_WING"
+    local iceBreaker=name=="IRON_TAIL" or name=="STOMP"
+    local claw=name=="DRAGON_CLAW"
+    if claw or iceBreaker or self.webCount>0 and (cutter or blade or clearsWeb(moveType(recipe)) or name=="WHIRLWIND") then
       local tune=S.config(recipe)
       if tune.kind=="melee" then
         local reach,width=tune.range,tune.radius or 0
+        local layer=iceBreaker and "ice" or "web"
         self:each(a.x,a.y,reach+width,function(i,px,py)
           local c=self.cells[i]
-          if not c or not c.web then return end
+          if not c then return end
+          if claw then
+            if c.ice or not (c.seedTeam or c.grassTeam) then return end
+          elseif not c[layer] then return end
           local dx,dy=px-a.x,py-a.y
           if kernel.combat_shapes.touchesSector(dx,dy,attack.dx,attack.dy,reach,
             math.rad(tune.contact_half_angle or 0),width+T.cell/2)
-            and not S.wallTime(self.w,a.x,a.y,dx,dy,0) then removeWeb(self,i,c) end
+            and not S.wallTime(self.w,a.x,a.y,dx,dy,0) then
+            if claw then
+              uproot(self,i,c)
+              if self.onUproot then self.onUproot(px,py) end
+            elseif iceBreaker then
+              shatter(self,i,c)
+              if name=="STOMP" and self.onIceBreak then self.onIceBreak(px,py) end
+            else removeWeb(self,i,c) end
+            if cutter and self.onTornWeb then self.onTornWeb(px,py) end
+            if (name=="IRON_TAIL" or blade) and self.onSteelCut then self.onSteelCut(px,py,iceBreaker) end
+          end
         end)
       end
     end
@@ -531,10 +626,11 @@ return function(kernel,ground,Terrain)
         local along=dx*attack.dx+dy*attack.dy
         local across=dx*attack.dy-dy*attack.dx
         if along<0 or (max(0,along-tune.range)^2+across^2)>width^2 then return end
-        c.ice,c.wet,c.wetUnderIce,c.frostUntil,c.frostTeam=nil,c.wetUnderIce,nil,nil,nil
+        shatter(self,i,c)
+        return
       elseif not smash and not c.ice then
-        c.grassTeam,c.seedTeam=nil,nil
-        self.spreadable[i],self.growing[i]=nil,nil
+        uproot(self,i,c)
+        return
       end
       prune(self,i)
     end)
@@ -544,10 +640,18 @@ return function(kernel,ground,Terrain)
     local t=moveType(recipe)
     if clearsWeb(t) then self:clearWeb(target.x,target.y,7) end
     if damage<=0 then return end
+    if attack.rollingSand then
+      self:depositSand(target.x,target.y,14,false,owner)
+      if self.onSandBurst then self.onSandBurst(target.x,target.y) end
+    end
     if t=="ELECTRIC" then self:conduct(target.x,target.y,owner,target,attack.id,attack.key)
     elseif t=="FIRE" and S.config(recipe).kind~="projectile" then
       self:heat(target.x,target.y,4,owner,attack.id,ignition[moveName(recipe)] or T.defaultIgnition,attack)
-    elseif t=="ICE" then self:freeze(target.x,target.y,8)
+    elseif t=="ICE" then
+      -- Powder Snow paints its footprint at release and Icy Wind on projectile
+      -- end. Duplicating either patch here would bypass their cover checks.
+      local name=moveName(recipe)
+      if name~="POWDER_SNOW" and name~="ICY_WIND" then self:freeze(target.x,target.y,8) end
     elseif t=="WATER" and S.config(recipe).kind~="projectile" then self:wet(target.x,target.y,8) end
   end
 
@@ -563,9 +667,10 @@ return function(kernel,ground,Terrain)
       local p=w.projectiles[i]
       if self.webCount>0 and not p.ended then
         local recipe=w.library.moves[p.key]
-        if clearsWeb(moveType(recipe)) then
+        local leaf=poweredLeaf(p,recipe)
+        if leaf or clearsWeb(moveType(recipe)) then
           local x,y=groundPoint(w,p)
-          self:clearWeb(x,y,p.radius or S.config(recipe).radius or 5)
+          self:clearWeb(x,y,p.radius or S.config(recipe).radius or 5,leaf and self.onTornWeb)
         end
       end
       if p.grounded and not p.ended then
@@ -633,17 +738,42 @@ return function(kernel,ground,Terrain)
     end
   end
 
-  -- Wind: Gust/Air Cutter shove clouds along their flight and fan flames.
+  local function eachCloud(w,visit)
+    for _,c in ipairs(w.mistClouds or {}) do visit(c) end
+    for _,f in ipairs(w.sGroundFields or {}) do if f.kind=="gas" or f.kind=="smog" then visit(f) end end
+    for _,patch in ipairs(w.qSporePatches or {}) do visit(patch) end
+  end
+
+  -- The funnel drags existing clouds, preserving their owners, lifetimes
+  -- and shared wind travel limit. It cannot pull through a solid obstacle.
+  function G:twister(v,dt)
+    local radius=S.config(v.recipe).radius
+    self:clearWeb(v.x,v.y,radius,self.onTornWeb)
+    eachCloud(self.w,function(c)
+      local dx,dy=v.x-c.x,v.y-c.y
+      local distance=sqrt(dx*dx+dy*dy)
+      local used=c.windTravel or 0
+      if distance==0 or distance>radius or used>=T.windTravel or S.wallTime(self.w,c.x,c.y,dx,dy,0) then return end
+      local step=min(60*dt,distance,T.windTravel-used)
+      c.x,c.y=c.x+dx*step/distance,c.y+dy*step/distance
+      c.windTravel=used+step
+    end)
+  end
+
+  -- Icy Wind smothers fire. Aeroblast drives clouds at twice the usual rate.
   function G:wind(dt)
     local w=self.w
     for _,p in ipairs(w.projectiles) do
       local recipe=w.library.moves[p.key]
-      if wind[moveName(recipe)] and not p.grounded then
+      local name=moveName(recipe)
+      local cold=name=="ICY_WIND"
+      if (wind[name] or cold or name=="AEROBLAST") and not p.grounded then
         local x,y=groundPoint(w,p)
         local speed=(p.speed or S.config(recipe).speed or 100)
-        local push=speed*T.windPush*dt
+        local push=speed*(S.config(recipe).wind_push or T.windPush)*dt
         local function shove(cloud)
           if (cloud.x-x)^2+(cloud.y-y)^2>(T.windRadius+(cloud.radius or 0)*.5)^2 then return end
+          if S.wallTime(w,x,y,cloud.x-x,cloud.y-y,0) then return end
           local used=cloud.windTravel or 0
           if used>=T.windTravel then return end
           local step=min(push,T.windTravel-used)
@@ -652,14 +782,22 @@ return function(kernel,ground,Terrain)
             cloud.x,cloud.y=nx,ny;cloud.windTravel=used+step
           end
         end
-        for _,c in ipairs(w.mistClouds or {}) do shove(c) end
-        for _,f in ipairs(w.sGroundFields or {}) do if f.kind=="gas" or f.kind=="smog" then shove(f) end end
-        for _,patch in ipairs(w.qSporePatches or {}) do shove(patch) end
-        -- Fan nearby flames forward.
+        eachCloud(w,shove)
         self:each(x,y,16,function(i,px,py)
           local c=self.cells[i]
-          if c and c.burn and self.rng:random()<T.windFan*T.spreadGenerationScale^c.burnGeneration then
-            self:heat(px+p.dx*T.cell*1.5,py+p.dy*T.cell*1.5,3,c.owner,c.burnCastId,nil,nil,c.burnGeneration+1)
+          if cold then
+            if c and c.burn and not S.wallTime(w,x,y,px-x,py-y,0) then
+              extinguish(self,i,c)
+              self:steam(px,py,2)
+            end
+          elseif c and c.burn and not S.wallTime(w,x,y,px-x,py-y,0) and self.rng:random()<T.windFan*T.spreadGenerationScale^c.burnGeneration then
+            -- Trace from the burning cell. Starting at the projected landing
+            -- point lets a gust carry fire straight through thin cover.
+            self:each(px+p.dx*T.cell*1.5,py+p.dy*T.cell*1.5,3,function(j,tx,ty)
+              if not S.wallTime(w,px,py,tx-px,ty-py,0) then
+                heatCell(self,j,tx,ty,c.owner,c.burnCastId,nil,nil,c.burnGeneration+1)
+              end
+            end)
           end
         end)
       end
@@ -722,7 +860,7 @@ return function(kernel,ground,Terrain)
     -- Standing in flames.
     for _,a in ipairs(w.actors) do
       local c=grounded(a) and self:at(a.x,a.y)
-      if c and c.sludge and S.castCanHit(a,c.sludgeCastId) and not c.ice and not hasType(a,Types.ID.POISON) and not hasType(a,Types.ID.STEEL) then
+      if exposedSludge(a,c) and S.castCanHit(a,c.sludgeCastId) then
         a.sludgeExposure=(a.sludgeExposure or 0)+dt
         local owner=type(c.sludge)=="table" and c.sludge or nil
         while a.sludgeExposure+1e-8>=T.sludgeInterval and a.hp>0 and not w.winner do
@@ -801,7 +939,7 @@ return function(kernel,ground,Terrain)
 
   local function unsafe(a,c)
     return c and ((c.burn and not hasType(a,Types.ID.FIRE)) or
-      (c.sludge and not c.ice and not hasType(a,Types.ID.POISON) and not hasType(a,Types.ID.STEEL)))
+      exposedSludge(a,c))
   end
   function G:steer(a,input)
     if not input or input.dodge or (a.knockback and a.knockback.launchDX) or not grounded(a) then return end
@@ -1037,6 +1175,15 @@ return function(kernel,ground,Terrain)
     local w=s.world
     local g=U.new(s)
     w.surfaces=g;s.surfaces=g
+    w.slipperyFooting=function(a) return g:onIce(a) end
+    w.sludgeFooting=function(a)
+      local c=g:at(a.x,a.y)
+      return exposedSludge(a,c) and grounded(a) and S.castCanHit(a,c.sludgeCastId)
+    end
+    w.conductiveFooting=function(a)
+      local i=g:index(a.x,a.y)
+      return i and grounded(a) and g:conductive(i)
+    end
     -- Frozen Surf water is solid footing for water presentation/movement.
     s.ground.frozen=function(x,y) return g:iceAt(x,y) end
     local released=w.onAttackReleased
@@ -1071,8 +1218,8 @@ return function(kernel,ground,Terrain)
     local started=w.onAttackStarted
     w.onAttackStarted=function(a,c,r) if started then started(a,c,r) end;c.surfaceOwner=a end
     local hit=w.onDamageHit
-    w.onDamageHit=function(target,attack,damage,recipe,armored)
-      if hit then hit(target,attack,damage,recipe,armored) end
+    w.onDamageHit=function(target,attack,damage,recipe,armored,hitIndex)
+      if hit then hit(target,attack,damage,recipe,armored,hitIndex) end
       g:damageHit(target,attack,damage,recipe,attack.surfaceOwner or ownerOf(attack))
     end
     local walk=w.walkVector

@@ -80,6 +80,8 @@
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.105,
+        "hit_stun": 0.3,
         "range": 26,
         "radius": 6,
         "cooldown": 1.2,
@@ -100,6 +102,8 @@
         "status": "confuse"
       },
       "tuning": {
+        "min_hit_stop": 0.09,
+        "hit_stun": 0.255,
         "range": 38,
         "radius": 6,
         "cooldown": 1.4,
@@ -126,6 +130,8 @@
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.1,
+        "hit_stun": 0.275,
         "range": 26,
         "radius": 6,
         "cooldown": 1,

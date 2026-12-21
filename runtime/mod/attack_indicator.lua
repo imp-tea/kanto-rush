@@ -51,7 +51,7 @@ return function(K,Vines,Terrain,Zones,Finishers,GroundZones)
    for _,v in ipairs(w.tFlow and w.tFlow.vortices or {})do if v.cast==c then field=v;break end end
    return {shape('circle',{x=field and field.x or a.x,y=field and field.y or a.y,reach=24,radius=0,clipX=a.x,clipY=a.y,groundOffset=0})}
   end
-  if t.revision=='p_voice'then return {shape('sector',{half=math.rad(35),reach=80})}end
+  if t.revision=='p_voice'then return {shape('sector',{half=math.rad(t.cone_degrees/2),reach=t.range})}end
   if GroundZones and GroundZones.owns(t)and(t.revision=='s_quake'or t.revision=='s_magnitude'or t.revision=='s_gas'or t.revision=='s_smog')then return {GroundZones.describe(w,a,c)}end
   if not live and c.key:match(':MOVE_SURF$') then
    return {shape('sector',{reach=t.lunge_distance+t.range})}

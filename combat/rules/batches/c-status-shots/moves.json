@@ -4,12 +4,15 @@
   "moves": {
     "MOVE_POISON_STING": {
       "cost": 9,
-      "description": "Fire an economical needle that may poison a foe.",
+      "description": "Fire a needle with a 25% chance to poison. The chance rises to 75% against a foe exposed to sludge.",
       "behavior": {
         "kind": "projectile",
         "status": "poison"
       },
       "tuning": {
+        "min_hit_stop": 0.06,
+        "hit_stun": 0.24,
+        "sludge_status_chance": 0.75,
         "range": 145,
         "radius": 3.5,
         "cooldown": 0.7,
@@ -53,6 +56,8 @@
         "status": "slow"
       },
       "tuning": {
+        "min_hit_stop": 0.09,
+        "hit_stun": 0.3,
         "range": 145,
         "radius": 3.5,
         "cooldown": 1.9,
@@ -102,6 +107,8 @@
         "status": "confuse"
       },
       "tuning": {
+        "min_hit_stop": 0.11,
+        "hit_stun": 0.285,
         "range": 145,
         "radius": 3.5,
         "cooldown": 2,
@@ -141,12 +148,14 @@
     },
     "MOVE_ICY_WIND": {
       "cost": 19,
-      "description": "Send a cold gust that slows a foe on contact.",
+      "description": "Slow a foe with a cold gust. Push clouds forward and snuff flames along its path.",
       "behavior": {
         "kind": "projectile",
         "status": "slow"
       },
       "tuning": {
+        "min_hit_stop": 0.075,
+        "hit_stun": 0.265,
         "range": 145,
         "radius": 3.5,
         "cooldown": 2.2,
@@ -190,6 +199,8 @@
         "status": "slow"
       },
       "tuning": {
+        "min_hit_stop": 0.085,
+        "hit_stun": 0.27,
         "range": 145,
         "radius": 3.5,
         "cooldown": 1.6,

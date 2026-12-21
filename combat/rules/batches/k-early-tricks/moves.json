@@ -82,11 +82,13 @@
     },
     "MOVE_SILVER_WIND": {
       "cost": 24,
-      "description": "Pulse silver wind around you; an outer-edge hit grants 20% movement speed for six seconds.",
+      "description": "Clear webs in a 42 px circle. An outer-edge hit grants 20% movement speed for six seconds.",
       "behavior": {
         "kind": "area"
       },
       "tuning": {
+        "min_hit_stop": 0.09,
+        "hit_stun": 0.28,
         "revision": "silver",
         "range": 42,
         "radius": 4,
@@ -108,6 +110,8 @@
         "kind": "beam"
       },
       "tuning": {
+        "min_hit_stop": 0.15,
+        "hit_stun": 0.38,
         "revision": "solar",
         "range": 175,
         "radius": 6,

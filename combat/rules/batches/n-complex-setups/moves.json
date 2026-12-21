@@ -42,15 +42,22 @@
     },
     "MOVE_FUTURE_SIGHT": {
       "cost": 29,
-      "description": "Mark a spot for a powerful psychic explosion 1.2 seconds later.",
+      "description": "After 1 second, the eye roams for 5 seconds. It stuns the first foe for 0.2 seconds and centers on them before bursting.",
       "behavior": {
         "kind": "ground",
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.17,
+        "hit_stun": 0.395,
         "revision": "future",
         "preview_only": null,
         "forecast_seconds": null,
+        "warning_seconds": 1,
+        "ground_seconds": 5,
+        "roam_speed": 22,
+        "roam_range": 128,
+        "capture_seconds": 0.2,
         "range": 100,
         "radius": 20,
         "damage": 30,
@@ -58,6 +65,7 @@
         "cooldown": 5,
         "recovery": 0.3,
         "knockback": 10,
+        "knockback_seconds": 0.1,
         "body_stationary": true
       },
       "presentation": {},

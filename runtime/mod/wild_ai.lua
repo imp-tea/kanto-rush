@@ -33,14 +33,54 @@ return function(sim,ground,moveCost,behaviors,dodgeCost,tactical)
   phase(b,'watch',now or 0,random(b,.25,.40),'Opening observation')
   return b
  end
+ local function available(w,a,other)
+  return sim.hostile(a,other) and w.actors[other.id]==other and other.hp>0 and not other.withdrawn
+ end
+ -- Sample nearby opponents alongside the other public tells. A clear lane
+ -- and a small commitment bias keep two passing enemies from stealing aim
+ -- back and forth. The next plan still waits for the new target's history.
+ local function preferredTarget(w,a,current)
+  local best,score,hidden=nil,math.huge
+  for _,other in ipairs(w.actors)do
+   if available(w,a,other)then
+    if behaviors.trackable(other)then
+     local body=other.substitute or other
+     local dx,dy=body.x-a.x,body.y-a.y
+     local cost=math.sqrt(dx*dx+dy*dy)-(other==current and 24 or 0)
+     if cost<score and sim.wallTime(w,a.x,a.y,dx,dy,0)then cost=cost+64 end
+     if cost<score then best,score=other,cost end
+    else hidden=hidden or other end
+   end
+  end
+  return best or current or hidden
+ end
+ local function focus(w,a,b)
+  local target=b.target
+  if not available(w,a,target)then
+   target=preferredTarget(w,a)
+  elseif not (a.attack or a.chargingHydro or a.teleportTurn) and available(w,a,b.preferred)
+    and behaviors.trackable(b.preferred)then
+   target=b.preferred
+  end
+  if target~=b.target then
+   b.preferred,b.nextScan=nil,w.time+.35
+   if a.teleportTurn and a.teleportTurn.target~=target then a.teleportTurn=nil end
+  end
+  a.selectedTarget=target and target.id
+  return target
+ end
  local function observe(b,target,now,w,a,reaction,s)
   if b.target~=target then
-   b.target=target;b.seenAttack=nil;b.evade=nil;b.observed=nil;b.observations={};b.nextObserve=now;b.move=nil
+   b.target=target;b.seenAttack=nil;b.evade=nil;b.observed=nil;b.observations={};b.nextObserve=math.max(now,b.nextObserve);b.move=nil
    if b.transitions>1 then phase(b,'watch',now,b.reaction+.06,'Reacquire switched target')end
   end
   if now>=b.nextObserve then
    local visible=behaviors.trackable(target) and not target.withdrawn
    local snap={at=now,visible=visible,shots={},rangedCasts={}}
+   if #w.actors>2 and now>=b.nextScan then
+    snap.preferred=preferredTarget(w,a,target)
+    b.nextScan=now+.35
+   end
    for _,p in ipairs(w.projectiles or {})do
     if p.owner~=a.id then
      local recipe=w.library.moves[p.key];local t=sim.config(recipe)
@@ -111,6 +151,7 @@ return function(sim,ground,moveCost,behaviors,dodgeCost,tactical)
   end
   while b.observations[1] and b.observations[1].at<=now-reaction+1e-8 do
    b.observed=table.remove(b.observations,1)
+   if b.observed.preferred then b.preferred=b.observed.preferred end
    if b.observed.attackType then
     b.seenAttack={at=b.observed.at,kind=b.observed.attackType,category=b.observed.attackCategory,delivery=b.observed.attackDelivery,status=b.observed.attackStatus,damaging=b.observed.attackDamaging}
    end
@@ -133,12 +174,12 @@ return function(sim,ground,moveCost,behaviors,dodgeCost,tactical)
   return true
  end
  -- Local flock separation, not assigned formation slots. Use teammates' current
- -- positions and the player's delayed observation; terrain always wins.
+ -- positions and the target's delayed observation; terrain always wins.
  local function spread(w,a,o,dx,dy,mode)
   local nx,ny=sim.normalize(o.x-a.x,o.y-a.y)
   local tx,ty=-ny,nx;local pushX,pushY=0,0
   for _,ally in ipairs(w.actors)do
-   if ally~=a and ally.id~=1 and not sim.hostile(a,ally) and ally.hp>0 and not ally.withdrawn then
+   if ally~=a and not sim.hostile(a,ally) and ally.hp>0 and not ally.withdrawn then
     local vx,vy=a.x-ally.x,a.y-ally.y;local d=math.sqrt(vx*vx+vy*vy)
     local gap=math.max(44,a.r+ally.r+22)
     if d<gap then
@@ -583,12 +624,14 @@ return function(sim,ground,moveCost,behaviors,dodgeCost,tactical)
   return {}
  end
  function AI.input(s,actor,brain)
-  local w,b=s.world,brain or s.brain;local a,target=actor or w.actors[2],w.actors[1];local now=w.time
+  local w,b=s.world,brain or s.brain;local a=actor or w.actors[2];local now=w.time
   a.tacticalControlled=false
   if s.dojo and not s.dojo.ai then
    a.speed=b.walkSpeed;a.aiAim=nil;a.aiReserve=nil;a.aiChannelHeld=nil;a.aiChargeHeld=nil;a.aiContactHeld=nil;a.aiContactGoal=nil;a.aiAreaHeld=nil;a.aiAreaGoal=nil;a.manualAim=false;return {}
   end
   if w.winner or a.hp<=0 or a.withdrawn then return {}end
+  local target=focus(w,a,b)
+  if not target then a.aiAim=nil;return {} end
   a.manualAim=true
   b.pressure=b.pressure*2^(-math.max(0,now-b.pressureAt)/6);b.pressureAt=now
   local delay=.025+(a.statuses.confuse and confusionDelay or 0)

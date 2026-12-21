@@ -4,11 +4,13 @@
   "moves": {
     "MOVE_DRAGON_RAGE": {
       "cost": 28,
-      "description": "Fire a homing dragon shot for fixed damage. The cap scales with the foe's maximum HP.",
+      "description": "Fire a homing shot for fixed damage capped at 40% of the target\u2019s maximum HP.",
       "behavior": {
         "kind": "projectile"
       },
       "tuning": {
+        "min_hit_stop": 0.15,
+        "hit_stun": 0.375,
         "damage": 40,
         "range": 145,
         "speed": 125,

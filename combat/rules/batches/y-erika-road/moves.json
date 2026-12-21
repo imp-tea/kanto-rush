@@ -4,11 +4,14 @@
   "moves": {
     "MOVE_BONE_CLUB": {
       "cost": 17,
-      "description": "Swing a heavy bone that knocks foes back and can stun them.",
+      "description": "Knock foes back with a 30% chance to stun for 0.45 s. The stun is guaranteed on slippery ice.",
       "behavior": {
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.12,
+        "hit_stun": 0.33,
+        "slippery_status_chance": 1,
         "range": 29,
         "radius": 6,
         "cooldown": 1.5,
@@ -64,11 +67,15 @@
     },
     "MOVE_ROCK_SLIDE": {
       "cost": 25,
-      "description": "Drop rocks onto a wide patch ahead, knocking back foes caught beneath them.",
+      "description": "Knock foes back and shatter ice. Leave two flanking boulders for 4s.",
       "behavior": {
         "kind": "strike"
       },
       "tuning": {
+        "cover_material": "stone",
+        "cover_seconds": 4,
+        "obstacle_radius": 8,
+        "min_hit_stop": 0.125,
         "range": 76,
         "min_range": 0,
         "radius": 19,
@@ -77,7 +84,7 @@
         "recovery": 0.3,
         "track_target_on_release": true,
         "fixed_range": true,
-        "hit_stun": 0.32,
+        "hit_stun": 0.34,
         "knockback": 10,
         "knockback_seconds": 0.12
       },
@@ -138,6 +145,8 @@
         "kind": "area"
       },
       "tuning": {
+        "min_hit_stop": 0.125,
+        "hit_stun": 0.31,
         "range": 42,
         "radius": 0,
         "damage": 16,

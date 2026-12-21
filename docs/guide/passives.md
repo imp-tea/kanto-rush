@@ -112,7 +112,7 @@ In battle the badge by the nameplate gives the passive’s name. A hollow diamon
 |---|---|
 | <a name="passive-stone-guard"></a>[Stone Guard](#passive-stone-guard) | Every 10 s, prime a guard that reduces the next direct hit by 50%. Start battle with it ready. The cooldown begins on consumption. |
 | <a name="passive-heavy-impact"></a>[Heavy Impact](#passive-heavy-impact) | Increase the knockback of Physical attacks by 30%. A Physical hit whose move has no knockback gains a 4 px push, once per move use. |
-| <a name="passive-wall-shelter"></a>[Wall Shelter](#passive-wall-shelter) | Gain 20% Defense and 20% faster stamina regeneration while the edge of your collision circle is within 12 px of a wall or Rock Tomb boulder. |
+| <a name="passive-wall-shelter"></a>[Wall Shelter](#passive-wall-shelter) | Gain 20% Defense and 20% faster stamina regeneration while the edge of your collision circle is within 12 px of a wall or [breakable cover](terrain.md#breakable-cover). |
 
 ## Ghost
 

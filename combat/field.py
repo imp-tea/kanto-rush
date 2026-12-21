@@ -96,10 +96,17 @@ def build_field(target, library, inputs):
     # These overrides belong to the FireRed playtest. The arena reviewer keeps
     # its own tuning, and the packed runtime, HUD and Summary all see the same values.
     field_tuning = {
-        "QUICK_ATTACK": dict(lunge_return_seconds=0.12),
+        "QUICK_ATTACK": dict(
+            min_hit_stop=0.07, hit_stun=0.235,
+            lunge_return_seconds=0.12,
+        ),
         "MEGA_KICK": dict(lunge_return_seconds=0.14, melee_active_seconds=0.18),
-        "CUT": dict(center_on_feet=True, radial_push=True, range=24, radius=0, cooldown=1.2, recovery=0.25),
-        "STEEL_WING": dict(startup_armor=True),
+        "CUT": dict(
+            min_hit_stop=0.105, hit_stun=0.29,
+            center_on_feet=True, radial_push=True, range=24, radius=0, cooldown=1.2, recovery=0.25,
+        ),
+        "METAL_CLAW": dict(min_hit_stop=0.075, hit_stun=0.275),
+        "STEEL_WING": dict(startup_armor=True, min_hit_stop=0.1, hit_stun=0.3),
         "FIRE_PUNCH": dict(
             cooldown=1.6,
             recovery=0.22,
@@ -109,6 +116,8 @@ def build_field(target, library, inputs):
             knockback_seconds=0.10,
         ),
         "ICE_PUNCH": dict(
+            min_hit_stop=0.11,
+            hit_stun=0.325,
             cooldown=1.6,
             recovery=0.22,
             status_duration=5,
@@ -192,6 +201,7 @@ def build_field(target, library, inputs):
             additional_status=dict(status="slow", status_duration=4, status_multiplier=0.65),
         ),
         "BITE": dict(
+            min_hit_stop=0.1, hit_stun=0.285,
             cooldown=1.2,
             recovery=0.22,
             status_duration=None,
@@ -201,8 +211,14 @@ def build_field(target, library, inputs):
             knockback=4,
             knockback_seconds=0.08,
         ),
-        "ABSORB": dict(cooldown=1.6, recovery=0.22, drain_fraction=0.5),
+        "ABSORB": dict(
+            min_hit_stop=0.075, hit_stun=0.25,
+            cooldown=1.6, recovery=0.22, drain_fraction=0.5),
+        "BRICK_BREAK": dict(min_hit_stop=0.11, hit_stun=0.30),
         "DOUBLE_KICK": dict(
+            min_hit_stop=0.075,
+            finisher_hit_stop=0.12,
+            finisher_hit_stun=0.31,
             range=28,
             cooldown=1.25,
             recovery=0.22,
@@ -251,6 +267,7 @@ def build_field(target, library, inputs):
             expire_impact=False,
         ),
         "RAZOR_LEAF": dict(
+            min_hit_stop=0.09, hit_stun=0.28,
             range=160,
             radius=3,
             speed=145,
@@ -262,6 +279,7 @@ def build_field(target, library, inputs):
             projectile_far_power=63,
         ),
         "VINE_WHIP": dict(
+            min_hit_stop=0.085, hit_stun=0.255,
             startup_armor=True,
             body_speed=1.75,
             range=40,
@@ -284,7 +302,10 @@ def build_field(target, library, inputs):
             vine_stun=0.5,
         ),
         "SCRATCH": {"knockback": 2, "knockback_seconds": 0.08},
-        "TACKLE": {"knockback": 8, "knockback_seconds": 0.11},
+        "TACKLE": dict(
+            min_hit_stop=0.085, hit_stun=0.25,
+            lunge_distance=9, lunge_seconds=0.1, knockback=8, knockback_seconds=0.11,
+        ),
         "STRENGTH": {
             "startup_armor": True,
             "range": 32,
@@ -298,6 +319,7 @@ def build_field(target, library, inputs):
             contact_half_angle=60, knockback=100, fixed_knockback=True, knockback_seconds=0.32, end_stun=0.5, spin_target=True
         ),
         "GUST": dict(
+            min_hit_stop=0.085, hit_stun=0.255, cooldown=2.4,
             radius=14,
             suction_radius=32,
             suction_speed=40,
@@ -306,9 +328,13 @@ def build_field(target, library, inputs):
         ),
         "IRON_TAIL": dict(range=25),
         "ROCK_THROW": dict(
+            min_hit_stop=0.095,
+            hit_stun=0.29,
             range=100, speed=105, radius=5, cooldown=1.2, knockback=10, knockback_seconds=0.12
         ),
         "ROCK_TOMB": dict(
+            min_hit_stop=0.115,
+            hit_stun=0.325,
             range=72,
             radius=17,
             cooldown=6,
@@ -328,6 +354,8 @@ def build_field(target, library, inputs):
             preview_only=None,
         ),
         "DIG": dict(
+            min_hit_stop=0.125,
+            hit_stun=0.35,
             emerge_attack=True, phase_speed=1.15, knockback=6, knockback_seconds=0.10, radial_push=True
         ),
         "REST": dict(cooldown=10),
@@ -353,11 +381,16 @@ def build_field(target, library, inputs):
             fixed_knockback=True,
             knockback_seconds=0.06,
         ),
-        "SWIFT": dict(cooldown=2, knockback=4, knockback_seconds=0.08),
+        "SWIFT": dict(
+            min_hit_stop=0.085, hit_stun=0.265,
+            cooldown=2, knockback=4, knockback_seconds=0.08,
+        ),
         "AGILITY": dict(status_duration=7, status_multiplier=1.35),
         "HARDEN": dict(cooldown=4.5, status_duration=6, status_multiplier=None),
         "DEFENSE_CURL": dict(cooldown=4, status_duration=7, status_multiplier=None),
-        "AERIAL_ACE": dict(cooldown=1.2, knockback=6, knockback_seconds=0.10),
+        "AERIAL_ACE": dict(
+            min_hit_stop=0.09, hit_stun=0.265,
+            cooldown=1.2, knockback=6, knockback_seconds=0.10),
     }
     field_behavior = {
         "CUT": dict(kind="area"),
@@ -379,7 +412,8 @@ def build_field(target, library, inputs):
         "WHIRLWIND": "Sweep a wide arc, blowing foes back up to 100 px. They spin during the slide and stay stunned for half a second when they stop.",
         "GUST": "Send a moving vortex that draws nearby foes toward its core and hits the first foe it catches.",
         "QUICK_ATTACK": "Dash forward to strike, then spring back to where you started.",
-        "CUT": "Sweep in a full circle, striking foes and clearing cultivated cover.",
+        "TACKLE": "Rush forward up to 9 px and knock the foe back.",
+        "CUT": "Sweep in a circle to hit foes, slice webs and clear planted cover.",
         "SAND_ATTACK": "Throw sand that spoils a foe’s aim and deposits loose sand at impact.",
         "ROCK_SMASH": "Smash ice in front of you and leave a struck foe’s defenses exposed.",
         "FIRE_PUNCH": "Strike with a fiery fist that may leave a lasting burn.",
@@ -392,17 +426,18 @@ def build_field(target, library, inputs):
         "THUNDER_WAVE": "Send a widening electric wave that stuns, then slows foes.",
         "BITE": "Snap at a nearby foe; interrupting a windup staggers it longer.",
         "ABSORB": "Drain a nearby foe, healing half the HP you take.",
+        "BRICK_BREAK": "Shatter Reflect and Light Screen after a damaging hit.",
         "DOUBLE_KICK": "Kick twice, holding the foe briefly between hits.",
         "WATER_GUN": "Fire a fast water jet that nudges you backward.",
         "BUBBLE": "Scatter small bubbles that slow foes and leave puddles where they burst.",
         "EMBER": "Fan out six embers that settle at different distances and can ignite grass.",
-        "RAZOR_LEAF": "Throw a leaf that grows stronger in the outer half of its flight.",
+        "RAZOR_LEAF": "The leaf gains power halfway through its flight. From there it cuts webs and slices through a hedge section in one hit.",
         "VINE_WHIP": "Snap two vines without flinching during startup; their meeting point hits harder and stuns.",
         "FLAMETHROWER": "Hold to spray flames. Each shot spends stamina and rolls its own range from 90 to 150 px. Hits push the target 5 px.",
         "SWIFT": "Send a guided star that ignores accuracy penalties.",
         "AGILITY": "Accelerate briefly to open or close a gap.",
         "HARDEN": "Harden your body against physical hits while you keep moving.",
-        "DIG": "Burrow beneath attacks and erupt where you steer.",
+        "DIG": "Burrow beneath attacks. Erupt where you steer, shattering ice around you.",
         "REST": "Fall asleep to cleanse ailments and recover half your HP.",
         "DEFENSE_CURL": "Curl up to raise your physical Defense for seven seconds.",
         "AERIAL_ACE": "Make a precise crossing cut that ignores accuracy loss.",

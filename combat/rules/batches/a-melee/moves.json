@@ -11,6 +11,7 @@
         "hit_count": null
       },
       "tuning": {
+        "min_hit_stop": 0.095,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,
@@ -34,7 +35,7 @@
         "sure_hit": null,
         "min_range": null,
         "interrupt_stun": null,
-        "hit_stun": null,
+        "hit_stun": 0.26,
         "range": 22,
         "radius": 6,
         "recovery": 0.22,
@@ -55,6 +56,7 @@
         "hit_count": null
       },
       "tuning": {
+        "min_hit_stop": 0.07,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,
@@ -78,7 +80,7 @@
         "sure_hit": null,
         "min_range": null,
         "interrupt_stun": null,
-        "hit_stun": null,
+        "hit_stun": 0.235,
         "range": 22,
         "radius": 6,
         "recovery": 0.22,
@@ -242,6 +244,7 @@
         "hit_count": null
       },
       "tuning": {
+        "min_hit_stop": 0.1,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,
@@ -265,7 +268,7 @@
         "sure_hit": null,
         "min_range": null,
         "interrupt_stun": null,
-        "hit_stun": null,
+        "hit_stun": 0.285,
         "range": 22,
         "radius": 6,
         "recovery": 0.22,
@@ -281,13 +284,14 @@
     },
     "MOVE_STOMP": {
       "cost": 18,
-      "description": "Stamp down on a nearby foe and leave it briefly staggered.",
+      "description": "Stagger a nearby foe and break surface ice in front of you.",
       "behavior": {
         "kind": "melee",
         "status": null,
         "hit_count": null
       },
       "tuning": {
+        "min_hit_stop": 0.145,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,
@@ -335,6 +339,7 @@
         "hit_count": null
       },
       "tuning": {
+        "min_hit_stop": 0.115,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,
@@ -358,7 +363,7 @@
         "sure_hit": null,
         "min_range": null,
         "interrupt_stun": null,
-        "hit_stun": null,
+        "hit_stun": 0.32,
         "radius": 6,
         "recovery": 0.22,
         "cooldown": 1.0,

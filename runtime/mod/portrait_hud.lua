@@ -84,7 +84,7 @@ return function(Status,Style)
   end
  end
  function H:artFor(side)
-  local s=self.s;local mon=side==1 and s.mon or s.foe
+  local s=self.s;local mon=side==1 and (s.watchedAlly and s.watchedAlly.labMon or s.mon) or s.foe
   local species=Pokemon.monPicSpecies(mon);local shiny=Pokemon.isShiny(mon)
   local trainerId
   if side==1 then trainerId=s.game.session.gender==1 and Constants.TRAINER_PIC_LEAF or Constants.TRAINER_PIC_RED
@@ -101,7 +101,7 @@ return function(Status,Style)
  end
  function H:party(side)
   local s=self.s;local kinds={}
-  if side==2 and not s.trainerId then return kinds end
+  if s.lab and s.group or side==2 and not s.trainerId then return kinds end
   local roster=side==1 and(s.partyRoster or s.team)or s.opponents
   for i=1,6 do
    local mon=roster[i];local actor
@@ -162,16 +162,21 @@ return function(Status,Style)
  function H:drawSide(side,width,height,moveWidth)
   local s=self.s;local a=s.world.actors[side==1 and 1 or(s.targetId or 2)];local mon=side==1 and s.mon or s.foe
   local name=side==1 and s.playerName or s.enemyName
+  if side==1 and s.watchedAlly then
+   a=s.watchedAlly
+   mon,name=a.labMon,s.world.library.bodies[tostring(a.species)].name
+  end
   local level=tostring(mon.level)
   local levelWidth=Font.advance(Font.CHAR_LV_2,{small=true})+Font.measure(level,{small=true})
   local balls=self:party(side)
+  local counts=s.lab and s.group
   local art=self:artFor(side)
   local gender=side==2 and s.towerGhost=="mother" and mon.gender or Pokemon.gender(mon.species or mon.speciesId,mon.personality or 0)
   local symbol=gender=='M' and '♂'or gender=='F' and '♀'or nil
   local genderWidth=symbol and Font.measure(symbol,{small=true})+3 or 0
   local caught=side==2 and not (s.trainerId or s.dojo or s.towerGhost=='hidden') and Dex.isCaught(s.game.session.dex,mon.species)
   local markerWidth=caught and 10 or 0
-  local p=H.layout(width,height,side,Font.measure(name,{small=true})+3+levelWidth+genderWidth+markerWidth,#balls>0,art.trainer~=nil,self.motion[side].amount)
+  local p=H.layout(width,height,side,Font.measure(name,{small=true})+3+levelWidth+genderWidth+markerWidth,counts or #balls>0,art.trainer~=nil,self.motion[side].amount)
   self.panels=self.panels or {};self.panels[side]=p
   p.gender=symbol
   self.s.hud:mark(p.x,p.y,p.w,p.h+2)
@@ -210,6 +215,18 @@ return function(Status,Style)
   g.setColor(Style.edge);g.rectangle('fill',image.x,side==2 and image.y+image.h or image.y-1,image.w,1)
   end
   s.meters:draw(a,p.x+4,p.barsY,p.w-8)
+  if counts then
+   local alive,total=0,0
+   for _,actor in ipairs(s.world.actors)do
+    if actor.team==side and actor.labMon~=s.lab.empty then
+     total=total+1
+     if actor.hp>0 and not actor.withdrawn then alive=alive+1 end
+    end
+   end
+   local label=(side==1 and "Team " or "Foes ")..alive.."/"..total
+   local x=p.x+math.floor((p.w-Font.measure(label,{small=true}))/2)
+   text(label,x,p.partyY-4)
+  end
   s.tPartyCenters=s.tPartyCenters or {}
   for i,kind in ipairs(balls)do
    local x=p.x+math.floor((p.w-58)/2)+(i-1)*10

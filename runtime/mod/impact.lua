@@ -93,10 +93,14 @@ function Impact.updateNumbers(s,dt)
   end
 end
 
-function Impact.hit(s,target,attack,damage,authoredDamage,soft,armored)
+function Impact.hit(s,target,attack,damage,tune,armored,hitIndex)
   local follow=target.impact and attack.id~=nil and target.impact.cast==attack.id
+  local authoredDamage=tune.damage
   local weight=authoredDamage>=16 and 3 or authoredDamage>=9 and 2 or 1
   local duration=Impact.duration(damage,target.maxHP)
+  local last=hitIndex and hitIndex==tune.hit_count
+  local minimum=last and tune.finisher_hit_stop or tune.min_hit_stop
+  if damage>0 and minimum then duration=math.max(duration,minimum) end
   -- Hold the crest at contact for another 3–6 frames at 60 Hz.
   if attack.hydroPower and damage>0 then duration=duration+.05+.05*attack.hydroPower end
   if duration>=s.hitLag then
@@ -104,7 +108,7 @@ function Impact.hit(s,target,attack,damage,authoredDamage,soft,armored)
     s.hitFeedback={age=0,duration=duration,power=math.min(3,1+math.floor(damage/math.max(1,target.maxHP)*8)),
       flash=.12*math.min(1,damage/math.max(1,target.maxHP)/.25)}
   end
-  if not armored then target.hurt=soft and .045 or math.max(target.hurt,.18+(weight-1)*.035)end
+  if not armored then target.hurt=tune.channel and .045 or math.max(target.hurt,.18+(weight-1)*.035)end
   -- The encounter clock already includes the unused part of this update.
   -- Date the flash at the substep that connected, even on a slow frame.
   target.impact={cast=attack.id,start=s.age-s.accumulator,

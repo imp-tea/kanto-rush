@@ -4,12 +4,14 @@
   "moves": {
     "MOVE_EARTHQUAKE": {
       "cost": 36,
-      "description": "Shake the ground around you, hitting hardest up close.",
+      "description": "Shake the ground and shatter ice within 100 px. Hits hardest up close.",
       "behavior": {
         "kind": "area",
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.15,
+        "hit_stun": 0.38,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,
@@ -74,12 +76,14 @@
     },
     "MOVE_MAGNITUDE": {
       "cost": 26,
-      "description": "Hold a rumbling tremor, then release a larger and stronger quake.",
+      "description": "Hold to build a wider, stronger quake. A full charge shatters ice within 64 px.",
       "behavior": {
         "kind": "area",
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.125,
+        "hit_stun": 0.33,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,
@@ -151,6 +155,10 @@
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.065,
+        "hit_stun": 0.22,
+        "finisher_hit_stop": 0.125,
+        "finisher_hit_stun": 0.335,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,
@@ -281,12 +289,14 @@
     },
     "MOVE_PSYCHIC": {
       "cost": 27,
-      "description": "Distort the field and strike in a 36 px radius around yourself. Hits lower Special Defense for five seconds.",
+      "description": "Strike within 36 px and lift away enemy Spikes in clear view. Hits lower Special Defense for five seconds.",
       "behavior": {
         "kind": "area",
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.15,
+        "hit_stun": 0.345,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,
@@ -426,6 +436,8 @@
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.083,
+        "hit_stun": 0.28,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,

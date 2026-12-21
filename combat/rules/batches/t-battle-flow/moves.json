@@ -392,12 +392,14 @@
     },
     "MOVE_TWISTER": {
       "cost": 19,
-      "description": "Send a small whirlwind forward to damage once and draw foes inward.",
+      "description": "Draw foes and clouds inward with a moving whirlwind. It tears up webs and damages each foe once.",
       "behavior": {
         "kind": "ground",
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.09,
+        "hit_stun": 0.275,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,

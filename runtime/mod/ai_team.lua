@@ -128,13 +128,13 @@ return function(K,M)
  end
  function A.collateral(w,a,o,d,x,y)
   if not o.allies or #o.allies==0 then return end
-  if d.areaPolicy=='fissure' or d.zone=='spikes' then return end -- native hostile-only filters
+  if d.areaPolicy=='fissure' or d.areaPolicy=='future' or d.zone=='spikes' then return end -- hostile-only traps
   if d.zone then return M.zones.collateral(w,a,o,d,x,y)end
   for _,ally in ipairs(o.allies)do
    if Types.effectiveness(Types.ID[d.type],ally.type1,ally.type2)>0 then
     local ax,ay=ally.footX or ally.x,ally.footY or ally.y
     local body={r=ally.r or 8,hurtRadius=ally.r or 8,hurtX=ally.hurtX or 0,hurtY=ally.hurtY or 0}
-    if d.areaPolicy and (d.self or d.areaPolicy=='future' or d.areaPolicy=='twister')then
+    if d.areaPolicy and (d.self or d.areaPolicy=='twister')then
      local f=M.areas.placement(w,a,o,d,x,y)
      if M.areas.touch(w,f,body,ax,ay,ax,ay,f.starts,math.min(f.duration,f.starts+.7))
       and not S.wallTime(w,f.x,f.y,ax-f.x,ay-f.y,0)then return 'Area would hit a teammate' end

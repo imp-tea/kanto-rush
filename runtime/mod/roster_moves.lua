@@ -165,8 +165,7 @@ return function(K, stats)
     local released=w.onAttackReleased
     w.onAttackReleased=function(a,c,r)
       if released then released(a,c,r) end
-      if r.id:match(':MOVE_POWDER_SNOW$') then s.surfaces:freeze(a.x,a.y,22,a)
-      elseif B.config(r).revision=='special_overload' then
+      if B.config(r).revision=='special_overload' then
         -- Snapshot the caster's pre-release stages for the whole burst, including late projectile hits.
         c.overloadStage=stats.stage(a,'spAtk')
         stats.set(a,'special_overload',7,{stages={spAtk=-2},label=r.name})

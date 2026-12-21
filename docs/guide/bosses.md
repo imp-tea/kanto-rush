@@ -80,7 +80,7 @@ Compare slots 1 and 3. The second Koffing can erase stat changes with Haze and t
 
 ## Sabrina
 
-Slowbro can threaten sleep with Yawn and hit physically with Headbutt or Brick Break. Alakazam can change position with Teleport and leave a Future Sight attack waiting for you.
+Slowbro can threaten sleep with Yawn and hit physically with Headbutt or Brick Break. Alakazam can change position with Teleport. Watch its Future Sight trap even after you leave the ring. The field starts roaming when the eye opens.
 
 | Pokémon in roster order | Returning moves | Extra field moves |
 | --- | --- | --- |

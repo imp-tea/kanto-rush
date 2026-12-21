@@ -48,11 +48,16 @@
     },
     "MOVE_FRENZY_PLANT": {
       "cost": 43,
-      "description": "Send four root eruptions forward, damaging and rooting the first foe struck for one second.",
+      "description": "Send four roots forward to hurt and pin a foe for 1s. The last eruption grows a breakable hedge for 7s.",
       "behavior": {
         "kind": "area"
       },
       "tuning": {
+        "min_hit_stop": 0.145,
+        "hit_stun": 0.365,
+        "cover_material": "hedge",
+        "cover_seconds": 7,
+        "obstacle_radius": 8,
         "revision": "frenzy",
         "body_stationary": true,
         "range": 96,

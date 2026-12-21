@@ -263,7 +263,25 @@ local Water = module("water.lua")
 -- Stored on Misty: openEncounter is at LuaJIT's 60-upvalue limit.
 Misty.Flames = module("flames.lua",module("flame_sources.lua",kernel,Emitters))
 Water.Moves = module("water_moves.lua",kernel,Emitters)
-Misty.Vfx = module("vfx_feedback.lua")(kernel,library,module("vfx.lua"),ground,Misty.Flames,Water.Moves,Electric.Moves)
+Misty.SteelMoves = module("steel_moves.lua",kernel,library.moves)
+Misty.DragonMoves = module("dragon_moves.lua",kernel,library.moves,Emitters)
+Misty.MoveArt = {
+  order={"BUG","GHOST","POISON","ICE","GROUND","ROCK","GRASS","DARK","FLYING","NORMAL","FIGHTING","PSYCHIC"},
+  PSYCHIC=module("psychic_moves.lua",kernel,library.moves,Emitters),
+  FIGHTING=module("fighting_moves.lua",kernel,library.moves),
+  NORMAL=module("normal_moves.lua",kernel,library.moves,Emitters,module("sound_moves.lua",kernel,Emitters),
+    module("combo_moves.lua",kernel,Emitters)),
+  GRASS=module("grass_moves.lua",kernel,library.moves,Emitters,Vines),
+  DARK=module("dark_moves.lua",kernel,library.moves,Emitters),
+  FLYING=module("flying_moves.lua",kernel,library.moves,Emitters),
+  ICE=module("ice_moves.lua",kernel,library.moves,Emitters),
+  GROUND=module("ground_moves.lua",kernel,library.moves,Emitters,Misty.Ground),
+  ROCK=module("rock_moves.lua",kernel,library.moves,Emitters,module("cover_art.lua")),
+  BUG=module("bug_moves.lua",kernel,library.moves,Emitters),
+  GHOST=module("ghost_moves.lua",kernel,library.moves,Emitters),
+  POISON=module("poison_moves.lua",kernel,library.moves,Emitters)
+}
+Misty.Vfx = module("vfx_feedback.lua")(kernel,library,module("vfx.lua"),ground,Misty.Flames,Water.Moves,Electric.Moves,Misty.SteelMoves,Misty.DragonMoves,Misty.MoveArt)
 Misty.Roster = module("roster_moves.lua")(kernel,Misty.Stats)
 Misty.Surfaces = module("surfaces.lua")(kernel,ground,GroundTerrain)
 Misty.Clashes = module("clashes.lua")(kernel,nativeMove,Misty.Surfaces)
@@ -279,7 +297,7 @@ local AttackIndicator = module("attack_indicator.lua")(kernel,Vines,RockTerrain,
 local SpriteFitting = module("sprite_fitting.lua")(kernel)
 Misty.attachFeed=module("combat_feed.lua")
 local CombatControls=module("combat_controls.lua")(kernel,Loadout,Items,HudStyle)
-local view = module("view.lua")(mod,library,kernel,ground,Items,Cinematic,Impact,Transfer,AimIndicator,Vines,Electric,Emitters,AttackIndicator,SpriteFitting,SetupMoves,ZoneMoves,TrickMoves,FinisherMoves,CombatControls,ComplexMoves,Misty.Stats,Misty.Status,Misty.Flow,Misty.Shots,Misty.Ground,Water,Misty.Highlight,Misty.Vermilion,Misty.Finale,module("confusion_view.lua"),Misty.TowerGhost,module("safari_view.lua"),Misty.Safari.pilot,Misty.Flames)
+local view = module("view.lua")(mod,library,kernel,ground,Items,Cinematic,Impact,Transfer,AimIndicator,Vines,Electric,Emitters,AttackIndicator,SpriteFitting,SetupMoves,ZoneMoves,TrickMoves,FinisherMoves,CombatControls,ComplexMoves,Misty.Stats,Misty.Status,Misty.Flow,Misty.Shots,Misty.Ground,Water,Misty.Highlight,Misty.Vermilion,Misty.Finale,module("confusion_view.lua"),Misty.TowerGhost,module("safari_view.lua"),Misty.Safari.pilot,Misty.Flames,Misty.SteelMoves,Misty.DragonMoves,Misty.MoveArt)
 module("old_man.lua")(mod,library,kernel,SoundBank,CombatAudio,Misty.Capture,Misty.Highlight)
 module("sleeping_snorlax.lua")(mod,view.fieldBody)
 module("pokedex_fieldwork.lua")(mod,EncounterPolicy,module("pokedex_habitats.lua"))
@@ -350,6 +368,7 @@ mod.hooks:wrap("exp.gain",function(nextHook,ctx)
 end)
 
 local function control(s)
+  if s.lab and s.world.actors[1].hp<=0 then return {} end
   local keys=s.keys
   local mx=s.lx+(keys.d and 1 or 0)-(keys.a and 1 or 0)+(keys.right and 1 or 0)-(keys.left and 1 or 0)
   local my=s.ly+(keys.s and 1 or 0)-(keys.w and 1 or 0)+(keys.down and 1 or 0)-(keys.up and 1 or 0)
@@ -752,7 +771,7 @@ local function update(s,dt)
   end
   if s.lossSpeech then return end
   Impact.updateNumbers(s,dt)
-  if s.dojo and (s.world.winner or s.lab and s.world.actors[1].hp<=0) then
+  if s.dojo and (s.world.winner or s.lab and s.world.practice and s.world.actors[1].hp<=0) then
     s.audio:sync()
     s.endAge=s.endAge+dt
     local hold=.8
@@ -996,8 +1015,8 @@ function Misty.attachMoves(s)
   AttackIndicator.attach(s)
   w.onNoEffect=function(owner,target) Impact.noEffect(s,target) end
   w.onAccuracyMiss=function(owner,target) Impact.missed(s,target) end
-  w.onDamageHit=function(target,attack,damage,recipe,armored)
-    Impact.hit(s,target,attack,damage,Sim.config(recipe).damage,Sim.config(recipe).channel,armored)
+  w.onDamageHit=function(target,attack,damage,recipe,armored,hitIndex)
+    Impact.hit(s,target,attack,damage,Sim.config(recipe),armored,hitIndex)
     if recipe.move_type=="ELECTRIC" and not armored then target.hurt=target.hurt+.15 end
   end
   w.payAction=function(actor,key)
@@ -1144,7 +1163,7 @@ local function openEncounter(nextHook,game,enc)
     foe.isShiny=row.isShiny
     opponents[#opponents+1]=foe
   end
-  local s={lab=enc.lab,dojoGroup=enc.lab and #rows>1,dojoRosterMoves=enc.lab and enc.lab.moves,staticNpc=staticNpc,trainerTower=enc.trainerTower,trainerPic=enc.foe.trainerPicId,roamer=enc.foe.roamer,towerGhost=ghost,dojo=enc.dojo,world=w,game=game,mon=team[1],team=team,teamSlots=teamSlots,slot=1,opponents=opponents,enemySlot=1,
+  local s={lab=enc.lab,dojoRosterMoves=enc.lab and enc.lab.moves,staticNpc=staticNpc,trainerTower=enc.trainerTower,trainerPic=enc.foe.trainerPicId,roamer=enc.foe.roamer,towerGhost=ghost,dojo=enc.dojo,world=w,game=game,mon=team[1],team=team,teamSlots=teamSlots,slot=1,opponents=opponents,enemySlot=1,
     foe=opponents[1],partyRoster=enc.party,complete=enc.complete,cancel=enc.cancel,ground=stage,
     trainerId=tid,trainerClass=trainerClass,trainerName=enc.foe.trainerName,aiSkill=Leaders.aiSkill(tid,trainerClass,enc.trainerTower),leaderTuning=Leaders.tuning(tid,trainerClass),prize=tid and not enc.trainerTower and math.min(Prize.calc(tid,{double=enc.fieldPair}),Prize.MAX_MONEY-game.session.money),
     firstBattle=enc.firstBattle,earlyRival=enc.earlyRival,singleWild=enc.singleWild,
@@ -1174,7 +1193,9 @@ local function openEncounter(nextHook,game,enc)
       if not Player.surfing then Misty.Safari.pilot.dryGround(stage,w) end
     end
   end
-  if tid then
+  if enc.lab then
+    Misty.Groups.stageLab(s,bind)
+  elseif tid then
     if not ground.placeSendOut(stage,w,a,stage.trainer,stage.rival,Sim) then return decline("no reachable lead spawn") end
     if not ground.placeSendOut(stage,w,b,b.fieldTrainer or stage.rival,a,Sim) then return decline("no reachable foe spawn") end
   else
@@ -1183,17 +1204,7 @@ local function openEncounter(nextHook,game,enc)
       if not ground.placeReplacement(stage,w,b,a,Sim) then return decline("no clear foe footprint") end
     elseif not ground.placeWild(stage,w,b,Sim,hook,s.safari and s.safari.pilot and Misty.Safari.pilot.landing(s,Sim)) then return decline("no reachable wild spawn") end
   end
-  if Misty.Groups.attach(s,bind)==false then return decline("no partner spawn") end
-  if enc.lab then
-    for i,f in ipairs(enc.lab.fighters) do
-      w.actors[i].x,w.actors[i].y=f.x,f.y
-      w.actors[i].labSkill=f.skill
-    end
-    if #enc.lab.fighters==1 then
-      w.practice=true
-      b.withdrawn,b.hp,b.moves,b.x,b.y=true,0,{},-w.w,-w.h
-    end
-  end
+  if not enc.lab and Misty.Groups.attach(s,bind)==false then return decline("no partner spawn") end
   if enc.foe.wildPool then
     local seen={}
     if ghost~='hidden' then
@@ -1296,16 +1307,19 @@ mod.events:on("game.ready",function(ev)
     return module("combat_lab_roster.lua")(library,module,Misty.Passives,Misty.Held.ids,nativeMove)
   end
   local function battle(config,roster)
-    local lab={fighters=config.fighters,moves={},enemies={}}
+    local lab={fighters=config.fighters,moves={},settings={},enemies={},allies={}}
     local player
     for i,f in ipairs(config.fighters) do
       local mon,moves=roster.individual(f,i)
-      lab.moves[mon]=moves
-      if i==1 then player=mon else lab.enemies[#lab.enemies+1]=mon end
+      lab.moves[mon],lab.settings[mon]=moves,f
+      if i==1 then player=mon
+      elseif f.team==1 then table.insert(lab.allies,mon)
+      else table.insert(lab.enemies,mon) end
     end
     if #lab.enemies==0 then
       -- Several moves expect a stable target even when fired into empty space.
       local empty=roster.individual(config.fighters[1],2)
+      lab.empty=empty
       lab.enemies[1],lab.moves[empty]=empty,{}
     end
     game.session.party={player}
@@ -1314,6 +1328,7 @@ mod.events:on("game.ready",function(ev)
       {lab=lab,dojo=ai,party={player},foe=lab.enemies[1],cancel=function() end})
     active.intro,active.introPrompt=0,nil
     active.focusX,active.focusY=config.fighters[1].x,config.fighters[1].y
+    if active.group then Cinematic.follow(active,0,true) end
   end
   game.kantoCombatLab=module("combat_lab.lua")(game,makeRoster,module("combat_lab_maps.lua"),
     kernel,library,ground,view,battle,function() if active then close(active) end end)
@@ -1626,7 +1641,7 @@ local function press(s,button)
   end
   if button~='back' then Misty.Exit.cancelRun(s)end
   if s.lab and button=="back" then s.game.kantoCombatLab.reset();return end
-  if s.lab and (s.world.winner or s.world.actors[1].hp<=0) then return end
+  if s.lab and (s.world.winner or s.world.actors[1].hp<=0 and button~="start") then return end
   if s.dojo and button=="back" then s.game.kantoDojo.menu(); return end
   if s.transfer then return end
   if Cinematic.message(s) then

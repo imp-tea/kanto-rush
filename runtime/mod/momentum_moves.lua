@@ -46,6 +46,7 @@ return function(K)
   if used>0 then
    local x,y=a.x,a.y;local obstacle=S.sweepBody(w,a,c.dx*spec.distance*used/spec.seconds,c.dy*spec.distance*used/spec.seconds,true)
    c.oDistance=(c.oDistance or 0)+math.sqrt((a.x-x)^2+(a.y-y)^2)
+   if c.onLungeTravel and (x~=a.x or y~=a.y) then c.onLungeTravel(x,y) end
    -- Enemy footprints and trainers return "body". They clip movement without
    -- masquerading as terrain or swallowing the contact query immediately after.
    if obstacle=='wall'then c.oWallPending=true end
@@ -53,8 +54,9 @@ return function(K)
   c.remainingLunge=c.oWallPending and 0 or spec.distance*(1-phase/spec.seconds)
   return false -- Shared melee sector/LOS/accuracy/hit latches still own contact.
  end
- function O.steal(a,b)
-  local amount=math.min(8,math.max(0,b.stamina or 0),math.max(0,100-(a.stamina or 0)))
+ function O.steal(a,b,tune)
+  local limit=b.statuses.taunt and tune.taunt_steal or tune.steal_stamina
+  local amount=math.min(limit,math.max(0,b.stamina or 0),math.max(0,100-(a.stamina or 0)))
   b.stamina=(b.stamina or 0)-amount;a.stamina=(a.stamina or 0)+amount
   return amount
  end
@@ -150,7 +152,7 @@ return function(K)
    if amount<=0 then return end
    if rev=='o_body'then B.status(b,{status='numb',status_duration=4,status_multiplier=.7,status_chance=.25},w,a)
    elseif rev=='o_thief'then
-    local stolen=O.steal(a,b)
+    local stolen=O.steal(a,b,t)
     if stolen>0 then w.oContactFX[#w.oContactFX+1]={owner=a,x=b.x+b.hurtX,y=b.y+b.hurtY,age=0,duration=.3,amount=stolen}end
    end
   end

@@ -9,6 +9,8 @@
         "kind": "beam"
       },
       "tuning": {
+        "min_hit_stop": 0.04,
+        "hit_stun": 0.045,
         "range": 150,
         "radius": 5,
         "speed": null,
@@ -65,6 +67,8 @@
         "status": "confuse"
       },
       "tuning": {
+        "min_hit_stop": 0.1,
+        "hit_stun": 0.3,
         "range": 150,
         "radius": 5,
         "speed": null,
@@ -161,12 +165,15 @@
     },
     "MOVE_DRAGONBREATH": {
       "cost": 22,
-      "description": "Breathe a thin line of draconic energy that may numb a foe.",
+      "description": "A beam with a 25% chance to numb. Conductive water under the target raises it to 100%.",
       "behavior": {
         "kind": "beam",
         "status": "numb"
       },
       "tuning": {
+        "min_hit_stop": 0.1,
+        "hit_stun": 0.3,
+        "conductive_status_chance": 1,
         "range": 150,
         "radius": 5,
         "speed": null,
@@ -366,6 +373,8 @@
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.085,
+        "hit_stun": 0.265,
         "range": 145,
         "radius": 3.5,
         "speed": 125,

@@ -121,7 +121,7 @@ return function(K, Ground, moveCost, Effects, Actions, Fields, Control, Zones, C
    cost=cost,damage=not t.no_damage and (t.damage or 0) or 0,status=t.status,duration=t.status_duration or 0,
    heal=t.heal_fraction or t.regen_fraction or (t.rest and .5),self=t.kind=='self',
    ranged=t.kind=='projectile' or t.kind=='ground' or t.kind=='beam' or t.kind=='electric' or t.kind=='strike',
-   channel=t.channel,createsCover=t.kind=='ground' and t.obstacle_radius~=nil}
+   channel=t.channel,createsCover=t.obstacle_radius~=nil}
   M.actions.describe(d,w,a);M.fields.describe(d);M.control.describe(d);M.zones.describe(d);M.copying.describe(d,w,a,r);M.survival.describe(d,w,a);M.conditions.describe(d);M.strikes.describe(d,w,a);M.mobility.describe(d,w,a);M.areas.describe(d,w,a);M.reactive.describe(d,w,a);M.team.describe(d);M.effects.describe(d,w,a);M.conditions.timing(a,d)
   return d
  end
@@ -178,7 +178,10 @@ return function(K, Ground, moveCost, Effects, Actions, Fields, Control, Zones, C
   local b=a.battler or {};local function is(kind)return b.type1==Types.ID[kind] or b.type2==Types.ID[kind]end
   if cell then
    if cell.burn and not is('FIRE')then hazard=hazard+4 end
-   if cell.sludge and not cell.ice and not is('POISON') and not is('STEEL')then hazard=hazard+3 end
+   if cell.sludge and not cell.ice and not is('POISON') and not is('STEEL') then
+    local armor=a.statuses and a.statuses.acid_armor
+    if not armor or armor.remaining<=(future or 0) then hazard=hazard+3 end
+   end
    if cell.web and not is('BUG')then hazard=hazard+.5 end
    if cell.ice and not is('ICE')then hazard=hazard+.25 end
   end

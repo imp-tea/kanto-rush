@@ -327,7 +327,8 @@ return function(K,palettes)
     w.mistyStatFX[#w.mistyStatFX+1]={kind='haze',x=a.x,y=a.y,age=0,duration=.4,radius=56}
    else done=false end
    if not done then return release and release(a,c,r)end
-   S.effect(w,t.impact,a.x+a.hurtX,a.y+a.hurtY,c.facing,a,t.impact_speed)
+   local effect=S.effect(w,t.impact,a.x+a.hurtX,a.y+a.hurtY,c.facing,a,t.impact_speed)
+   if effect and rev=='r_dance'then effect.impactKey=c.key end
    S.event(w,'self',a,r.name);return true
   end
   local damage=w.contactDamage
@@ -345,7 +346,11 @@ return function(K,palettes)
     local changed=M.haze(w,b)
     if changed and w.afterStatus then w.afterStatus(a,b,r,c,true)end
    end
-   if amount>0 and M.managesShields(w,a,b,r,c)then
+   -- Resolve the breaking blow with the existing screens. Only a damaging
+   -- hit opens the target to the next attack. Barrier has separate layers.
+   if amount>0 and (r.borrowedFrom or r.id or ''):match(':MOVE_BRICK_BREAK$') then
+    b.statuses.reflect,b.statuses.light_screen=nil,nil
+   elseif amount>0 and M.managesShields(w,a,b,r,c)then
     local isPhysical=r.category=='physical'
     if isPhysical and not M.bypassPhysical(r,c)and not config(r).damage_mode then
      if b.statuses.reflect then b.statuses.reflect.pulse=.22 end

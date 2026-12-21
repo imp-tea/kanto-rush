@@ -80,7 +80,20 @@ local function primaryStatus(a,tune,world,owner,noFreeze)
  if status=='freeze' and noFreeze then return false end
  if status=='sleep'and a.statuses.sleepless then return false end
  if not tune.unblockable_status and harmful[status]and owner~=a and(a.statuses.safeguard or a.statuses.protect or(stats[status]and a.statuses.mist))then return false end
- if world and not B.roll(world,tune.status_chance or 1)then return false end
+ local chance=tune.status_chance or 1
+ if tune.conductive_status_chance and world and world.conductiveFooting and world.conductiveFooting(a) then
+  chance=tune.conductive_status_chance
+ elseif tune.slippery_status_chance and world and world.slipperyFooting and world.slipperyFooting(a) then
+  chance=tune.slippery_status_chance
+ elseif tune.sludge_status_chance and world and world.sludgeFooting and world.sludgeFooting(a) then
+  chance=tune.sludge_status_chance
+ elseif tune.confused_status_chance and a.statuses.confuse then
+  chance=tune.confused_status_chance
+ end
+ if world and not B.roll(world,chance)then return false end
+ -- A one-stage Shadow Ball cannot replace a stronger drop or extend its timer.
+ if status=='special_exposed' and a.statuses.special_exposed
+   and (a.statuses.special_exposed.stages or 2)>(tune.status_stages or 2) then return false end
  if status=='slow' and tune.freeze_slowed_seconds and (a.statuses.slow or B.multiplier(a,'slow')<1) then
   local frozen=B.status(a,{status='freeze',status_duration=tune.freeze_slowed_seconds},world,owner,noFreeze)
   if frozen then a.statuses.sticky_contact=nil;a.statuses.slow=nil;a.statuses.clinging_growth=nil;a.statuses.frostbite=nil end
@@ -317,6 +330,10 @@ function delivery.strike(world,a,attack,recipe,S,tune,x,y)
    end
   end
  end
+ -- Resolve all targets against the original terrain before adding cover.
+ if tune.cover_material and world.placeCover then
+  world.placeCover(attack,recipe,sx,sy-a.emitterY,x,y-a.emitterY)
+ end
  if not attack.hadHit then S.event(world,'miss',a,'Miss') end
 end
 function delivery.self(world,a,attack,recipe,S,tune)
@@ -369,7 +386,10 @@ function delivery.projectile(world,a,attack,recipe,S,tune,x,y,shot)
 end
 function delivery.area(world,a,attack,recipe,S,tune,x,y)
  if tune.revision=='uproar' then B.status(a,{status='sleepless',status_duration=tune.status_duration},world,a) end
- if tune.area_effect and tune.revision~='poison' then S.effect(world,tune.area_effect,x,y,attack.facing,nil,tune.impact_speed)end
+ if tune.area_effect and tune.revision~='poison' then
+  local fx=S.effect(world,tune.area_effect,x,y,attack.facing,nil,tune.impact_speed)
+  if fx and tune.revision=='uproar' then fx.releaseKey=attack.key end
+ end
  if tune.ring_waves then
   local tick=world.library.timebase.seconds_per_tick/(tune.release_speed or 1)
   table.insert(world.bursts,{rings=true,castId=attack.id,x=x,y=y,owner=a.id,key=attack.key,facing=attack.facing,age=0,duration=51*tick,tickSeconds=tick,radius=tune.range})

@@ -4,6 +4,7 @@ local Map=require("src.core.game3.map")
 local Schema=require("src.core.game3.save_schema_firered")
 local g=love.graphics
 local editorId="kanto_combat_lab"
+local quickSize=8
 local skills={"passive","wild","trainer","gym"}
 local skillName={passive="Passive",wild="Wild",trainer="Trainer",gym="Boss"}
 local function clamp(v,lo,hi) return math.max(lo,math.min(hi,v)) end
@@ -11,13 +12,13 @@ local function clamp(v,lo,hi) return math.max(lo,math.min(hi,v)) end
 return function(game,makeRoster,maps,kernel,library,ground,view,startBattle,stopBattle)
   local L={}
   local sim,sizeScale=kernel.sim,kernel.combat_shapes.sizeScale
-  local config,roster
+  local config,roster,sizes
   local page,at,side,slot,choices,choiceTitle
   local cursorX,cursorY,carry,camX,camY
   local axisX,axisY,held
   local repeatKey,repeatSource,repeatAfter
   local clock=0
-  local stage,world
+  local stage,world,warning
   local function go(dest,index)
     page,at=dest,index or 1
     repeatKey=nil
@@ -37,25 +38,66 @@ return function(game,makeRoster,maps,kernel,library,ground,view,startBattle,stop
   end
   local function place(f,x,y)
     roster.body(f.dex)
-    if fit(f,x,y) then f.x,f.y=x,y;return end
+    if fit(f,x,y) then f.x,f.y=x,y;return true end
     local best=math.huge
     for id in pairs(stage.passable) do
       local px,py=(id%stage.columns+.5)*16,(math.floor(id/stage.columns)+.5)*16
       local distance=(x-px)^2+(y-py)^2
       if distance<best and fit(f,px,py) then best,f.x,f.y=distance,px,py end
     end
-    assert(best<math.huge,"Combat Lab has no clear starting position")
+    if best<math.huge then return true end
+    warning=clock+120
+    return false
+  end
+  local function numberTeams()
+    sizes={0,0}
+    for _,f in ipairs(config.fighters) do
+      sizes[f.team]=sizes[f.team]+1
+      f.number=sizes[f.team]
+    end
+  end
+  local function label(i)
+    if i==1 then return "Player" end
+    local f=config.fighters[i]
+    if f.team==1 then return "Ally "..(f.number-1) end
+    return "Enemy "..f.number
+  end
+  -- Fan out from the two leads, then start another column behind them.
+  -- place() searches for the nearest clear tile if the formation hits cover.
+  local function spawn(f)
+    local n=f.number
+    local dir=f.team==1 and -1 or 1
+    local row=(n-1)%5
+    local y=12+math.ceil(row/2)*(row%2==1 and -3 or 3)
+    local x=12+dir*(3+math.floor((n-1)/5)*3)
+    return place(f,x*16+8,y*16+8)
+  end
+  local function addFighter(team)
+    local f=roster.new()
+    f.team=team
+    f.number=sizes[team]+1
+    if not spawn(f) then return false end
+    sizes[team]=f.number
+    table.insert(config.fighters,f)
+    return true
   end
   local function stageArena()
+    local oldStage,oldWorld=stage,world
+    local positions={}
+    for i,f in ipairs(config.fighters) do positions[i]={f.x,f.y} end
     world=sim.new(library)
     stage=assert(ground.stage(game,world,nil,sim))
     for _,f in ipairs(config.fighters) do f.x,f.y=nil,nil end
-    local spawns={{9,12},{15,12},{17,9},{17,15}}
-    for i,f in ipairs(config.fighters) do
-      place(f,spawns[i][1]*16+8,spawns[i][2]*16+8)
+    for _,f in ipairs(config.fighters) do
+      if not spawn(f) then
+        for j,other in ipairs(config.fighters) do other.x,other.y=unpack(positions[j]) end
+        stage,world=oldStage,oldWorld
+        return false
+      end
     end
     cursorX,cursorY=config.fighters[1].x,config.fighters[1].y
     camX,camY=cursorX-120,cursorY-80
+    return true
   end
   local function loadArena(delta)
     config.layout=(config.layout-1+delta)%#maps+1
@@ -83,7 +125,9 @@ return function(game,makeRoster,maps,kernel,library,ground,view,startBattle,stop
     loadArena(0)
     roster=makeRoster()
     config.fighters={roster.new(4),roster.new()}
-    stageArena()
+    config.fighters[1].team,config.fighters[2].team=1,2
+    numberTeams()
+    assert(stageArena())
     editor()
   end
   function L.reset() editor() end
@@ -119,17 +163,25 @@ return function(game,makeRoster,maps,kernel,library,ground,view,startBattle,stop
     if page=="setup" then
       add("Begin live combat",begin)
       add("Position fighters",function() go("place") end)
-      add("Arena",function(delta) loadArena(delta or 1);stageArena() end,maps[config.layout].name)
+      add("Arena",function(delta)
+        local old=config.layout
+        loadArena(delta or 1)
+        if not stageArena() then loadArena(old-config.layout) end
+      end,maps[config.layout].name)
       for i,f in ipairs(config.fighters) do
-        local label=i==1 and "Player" or "Enemy "..(i-1)
-        add(label,function() side=i;go("fighter") end,roster.species[tostring(f.dex)].name.."  Lv"..f.level)
+        add(label(i),function() side=i;go("fighter") end,roster.species[tostring(f.dex)].name.."  Lv"..f.level)
       end
-      if #config.fighters<4 then
-        add("Add enemy",function()
-          local f=roster.new()
-          config.fighters[#config.fighters+1]=f
-          place(f,config.fighters[1].x+80,config.fighters[1].y)
-          side=#config.fighters;go("fighter")
+      local function editNew(team)
+        if addFighter(team) then side=#config.fighters;go("fighter") end
+      end
+      add("Add enemy",function() editNew(2) end)
+      add("Add ally",function() editNew(1) end)
+      if sizes[1]<=quickSize and sizes[2]<=quickSize and #config.fighters<quickSize*2 then
+        add("Fill to 8 vs 8",function()
+          for team=1,2 do
+            for i=sizes[team]+1,quickSize do if not addFighter(team) then return end end
+          end
+          go("setup")
         end)
       end
       add("Return to title",leave)
@@ -157,7 +209,13 @@ return function(game,makeRoster,maps,kernel,library,ground,view,startBattle,stop
           slot=i;choose("Move "..i,roster.moveOptions(f.dex),f.moves[i] or false)
         end,roster.moveName(f.moves[i]))
       end
-      if side~=1 then add("Remove enemy",function() table.remove(config.fighters,side);go("setup") end) end
+      if side~=1 then
+        add(f.team==1 and "Remove ally" or "Remove enemy",function()
+          table.remove(config.fighters,side)
+          numberTeams()
+          go("setup")
+        end)
+      end
       add("Done",function() go("setup",side+3) end)
     end
     return result
@@ -172,7 +230,12 @@ return function(game,makeRoster,maps,kernel,library,ground,view,startBattle,stop
       if key=="cancel" then go("fighter");return end
       if key=="ok" then
         local f=config.fighters[side]
-        if at~=f.dex then roster.changeSpecies(f,at);place(f,f.x,f.y) end
+        if at~=f.dex then
+          local old=f.dex
+          f.dex=at
+          if not place(f,f.x,f.y) then f.dex=old;return end
+          roster.changeSpecies(f,at)
+        end
         go("fighter");return
       end
       if key=="prev" or key=="next" then gridPage(key=="prev" and -1 or 1);return end
@@ -218,6 +281,7 @@ return function(game,makeRoster,maps,kernel,library,ground,view,startBattle,stop
     end
   end
   function L.input(key)
+    warning=nil
     local oldPage,oldAt,oldCarry=page,at,carry
     local f=page=="fighter" and config.fighters[side]
     local oldArena,oldLevel,oldSkill=config.layout,f and f.level,f and f.skill
@@ -300,9 +364,9 @@ return function(game,makeRoster,maps,kernel,library,ground,view,startBattle,stop
       for i,f in ipairs(config.fighters) do
         roster.body(f.dex)
         add(f.x,f.y,function(x,y)
-          g.setColor(i==1 and .25 or .95,i==1 and .85 or .43,.40,.9)
+          g.setColor(i==1 and UI.gold or f.team==1 and UI.cyan or UI.red)
           g.ellipse("line",x,y,9,4)
-          view.fieldBody(("body.%03d.07"):format(f.dex),i==1 and 2 or 6,0,x,y)
+          view.fieldBody(("body.%03d.07"):format(f.dex),f.team==1 and 2 or 6,0,x,y)
         end)
       end
       if page=="place" then
@@ -339,7 +403,32 @@ return function(game,makeRoster,maps,kernel,library,ground,view,startBattle,stop
     local function bob(i) return math.sin(clock*.073+i)*1.5 end
     if page~="setup" or #fighters==1 then
       local i=page=="setup" and 1 or side
-      UI.sprite(fighters[i].dex,43,91+bob(i),1,i==1)
+      UI.sprite(fighters[i].dex,43,91+bob(i),1,fighters[i].team==1)
+    elseif sizes[1]>1 or #fighters>4 then
+      local i=at-3
+      local f=fighters[i]
+      if f then
+        UI.sprite(f.dex,43,82+bob(i),.94,f.team==1)
+        UI.text(label(i),43,116,f.team==1 and UI.cyan or UI.gold,"center")
+      else
+        -- Two compact rows per team. The scrollable list covers larger rosters.
+        for team=1,2 do
+          local top=team==1 and 48 or 87
+          UI.rect(5,top,76,37,team==1 and UI.cyan or UI.red)
+          UI.rect(6,top+1,74,35,UI.navy)
+          for _,member in ipairs(fighters) do
+            if member.team==team and member.number<=8 then
+              local n=member.number-1
+              local cols=math.min(4,sizes[team]-math.floor(n/4)*4)
+              local x=43+(n%4-(cols-1)/2)*18
+              local y=top+(sizes[team]<=4 and 18 or 10+math.floor(n/4)*17)
+              g.push();g.translate(x,y);g.scale(.75);UI.portrait(member.dex,0,0,team==1);g.pop()
+            end
+          end
+        end
+      end
+      UI.slash(8,125,66,15,UI.ink)
+      UI.text(sizes[1].." vs "..sizes[2],43,132,UI.white,"center")
     elseif #fighters==2 then
       UI.sprite(fighters[1].dex,25,70+bob(1),.75,true)
       UI.sprite(fighters[2].dex,59,116+bob(2),.75)
@@ -358,7 +447,7 @@ return function(game,makeRoster,maps,kernel,library,ground,view,startBattle,stop
   local function drawOptions()
     local choosing=page=="choice"
     local list=choosing and choices or rows()
-    local title=page=="setup" and "Combat Lab" or choosing and choiceTitle or side==1 and "Player" or "Enemy "..(side-1)
+    local title=page=="setup" and "Combat Lab" or choosing and choiceTitle or label(side)
     drawMatchup()
     UI.panel(85,5,151,135)
     UI.rect(87,7,147,16,UI.ink)
@@ -370,9 +459,9 @@ return function(game,makeRoster,maps,kernel,library,ground,view,startBattle,stop
       local selected=i==at
       if selected then UI.highlight(88,y-6,145,12) end
       local row=list[i]
-      UI.text(row.name,95,y,selected and UI.gold or UI.white,nil,false,133)
+      UI.text(row.name,95,y,selected and UI.gold or UI.white,nil,false,page=="setup" and row.value and 46 or 133)
       if row.value then
-        UI.text(row.value,229,y,selected and UI.gold or UI.cyan,"right",false,96)
+        UI.text(row.value,229,y,selected and UI.gold or UI.cyan,"right",false,page=="setup" and 85 or 96)
       end
     end
     if page=="setup" then UI.footer("A","Choose","B","Top","Select","Fight")
@@ -388,6 +477,7 @@ return function(game,makeRoster,maps,kernel,library,ground,view,startBattle,stop
       UI.background(clock,true)
       if page=="species" then drawGrid() else drawOptions() end
     end
+    if warning and clock<warning then UI.footer("!","No clear starting position") end
     g.pop()
   end
   return L

@@ -2,11 +2,11 @@
 -- (damage contacts, projectile ends, ground bursts, knockback, dodges and
 -- knockouts) and spawns presentation only; no rule or timing outside the
 -- knockout freeze changes. See vfx.lua for the renderer.
-return function(kernel,lib,VFX,ground,flames,waterMoves,electricMoves)
+return function(kernel,lib,VFX,ground,flames,waterMoves,electricMoves,steelMoves,dragonMoves,moveArt)
   local S=kernel.sim
   local F={}
   local P=VFX.palettes
-  local claw={SCRATCH=true,FURY_SWIPES=true,SLASH=true,METAL_CLAW=true,CRUSH_CLAW=true,DRAGON_CLAW=true,FALSE_SWIPE=true,CUT=true}
+  local claw={SCRATCH=true,FURY_SWIPES=true,SLASH=true,CRUSH_CLAW=true,FALSE_SWIPE=true,CUT=true}
   local bite={BITE=true,CRUNCH=true,HYPER_FANG=true,SUPER_FANG=true,POISON_FANG=true,LEECH_LIFE=true}
   local debrisTypes={ROCK=true,GROUND=true,FIGHTING=true,STEEL=true}
   F.koFreeze=.30
@@ -14,7 +14,7 @@ return function(kernel,lib,VFX,ground,flames,waterMoves,electricMoves)
   local function name(recipe) return recipe and recipe.id and recipe.id:match(":MOVE_(.+)$") or "" end
   local function kind(recipe) return recipe and recipe.move_type or "NORMAL" end
   local function palette(recipe,t)
-    return t=="ELECTRIC" and electricMoves.ramp(recipe.id) or VFX.palette(t)
+    return t=="ELECTRIC" and electricMoves.ramp(recipe.id) or t=="DRAGON" and dragonMoves.replaces(recipe.id) or VFX.palette(t)
   end
   local function bright(ramp) return ramp[1] end
   local function mid(ramp) return ramp[math.min(#ramp,2)] end
@@ -68,7 +68,7 @@ return function(kernel,lib,VFX,ground,flames,waterMoves,electricMoves)
 
   -- The shared hit response: light, ring, sparks, type extras, ground scar,
   -- screen trauma and a type-tinted flash.
-  local function hit(s,target,attack,damage,recipe,armored)
+  local function hit(s,target,attack,damage,recipe,armored,hitIndex)
     local fx=s.vfx
     local w=s.world
     local t=kind(recipe)
@@ -82,24 +82,30 @@ return function(kernel,lib,VFX,ground,flames,waterMoves,electricMoves)
     if dx==0 and dy==0 then dx,dy=0,1 end
     local super=attack.effectiveness and (attack.effectiveness[target] or 1)>1
     local ko=target.hp<=0
-    local scale=channel and .45 or 1
+    -- Leave space for the close-range silhouettes during the contact hold.
+    local customContact=t=="NORMAL" and moveArt.NORMAL.replacesContact(attack.key)
+    local scale=customContact and .34 or channel and .45 or 1
     -- No light burst on ordinary hits (playtest feedback); knockouts keep theirs.
-    if not channel then
+    if not channel and not customContact then
       addHitRing(fx,{x=x,y=y-z,r0=3,r1=math.min(28,10+q*44),life=.18+q*.25,ramp=ramp,edge=ramp[math.min(#ramp,3)],breakup=.7})
       if super then addHitRing(fx,{x=x,y=y-z,r0=4,r1=math.min(32,14+q*50),life=.3,ramp=t=="ELECTRIC" and ramp or P.GOLD,width=2,delay=.03}) end
     end
     local sparks=math.floor(math.min(20,5+q*40)*(super and 1.5 or 1)*scale+.5)
     fx:emit{x=x,y=y,z=z,n=sparks,kind="streak",speed={80,190},dir={dx,dy},spread=1.25,vz={-30,60},drag=8,life={.12,.26},ramp=ramp,edge=dark(ramp),thick=q>=.1}
-    typeExtras(fx,t,ramp,x,y,z,dx,dy,q,channel)
+    local art=moveArt[t]
+    local custom=art and art.hit(s,target,attack,recipe,damage,hitIndex)
+    if not (custom or t=="STEEL" and steelMoves.hit(fx,attack,x,y-z) or t=="DRAGON" and dragonMoves.hit(fx,attack,x,y-z)) then
+      typeExtras(fx,t,ramp,x,y,z,dx,dy,q,channel)
+    end
     local move=name(recipe)
-    if claw[move] then
+    if not custom and claw[move] then
       fx:addSlash{x=x,y=y-z,dx=dx,dy=dy,life=.28,count=3,length=math.min(16,9+q*30),spacing=4,edge=mid(ramp),dark=dark(ramp)}
-    elseif bite[move] then
+    elseif not custom and bite[move] then
       fx:addSlash{x=x,y=y-z-3,dx=1,dy=0,life=.2,count=2,length=5,spacing=7,edge={1,.6,.6}}
     end
     if not channel and q>=.12 then
       local kindOfScar=t=="FIRE" and "scorch" or debrisTypes[t] and "crack" or t=="WATER" and "wet" or "scuff"
-      if wet(s,target.x,target.y) then kindOfScar=nil end
+      if move=="EARTHQUAKE" or move=="MAGNITUDE" or wet(s,target.x,target.y) then kindOfScar=nil end
       if kindOfScar then fx:addDecal(kindOfScar,target.x+dx*3,target.y+dy*2,math.min(14,5+q*30)) end
     end
     local trauma=.27+1.8*q
@@ -125,7 +131,10 @@ return function(kernel,lib,VFX,ground,flames,waterMoves,electricMoves)
     fx:emit{x=x,y=y,z=z,n=26,kind="streak",speed={110,230},vz={-40,80},drag=6,life={.18,.36},ramp=ramp,add=true}
     fx:emit{x=x,y=y,z=z,n=12,speed={8,24},vz={20,40},drag=1.5,life={.8,1.3},ramp=ramp,add=true,size={1,2},jitter=6}
     dust(s,fx,target.x,target.y,8,{speed={20,60},grow={2,5},life={.5,.9},jitter=8,radius=12})
-    fx:addDecal(kind(recipe)=="FIRE" and "scorch" or "crack",target.x,target.y+1,14)
+    local move=name(recipe)
+    if move~="EARTHQUAKE" and move~="MAGNITUDE" then
+      fx:addDecal(kind(recipe)=="FIRE" and "scorch" or "crack",target.x,target.y+1,14)
+    end
     fx:addTrauma(1,dx,dy,4)
   end
 
@@ -149,7 +158,7 @@ return function(kernel,lib,VFX,ground,flames,waterMoves,electricMoves)
     end
   end
 
-  local trailRate={FIRE=60,ELECTRIC=34,WATER=18,ICE=22,GRASS=10,BUG=10,POISON=12,PSYCHIC=16,GHOST=16,DRAGON=16,ROCK=8,GROUND=8}
+  local trailRate={FIRE=60,ELECTRIC=34,WATER=18,GRASS=10,POISON=12,PSYCHIC=16,GHOST=16,DRAGON=16,ROCK=8,GROUND=8}
   local glowFor={FIRE={7,.55},ELECTRIC={6,.5},ICE={5,.35},PSYCHIC={5,.35},GHOST={5,.3},DRAGON={6,.35},WATER={4,.18}}
   local function projectiles(s,fx,dt)
     local w=s.world
@@ -176,7 +185,7 @@ return function(kernel,lib,VFX,ground,flames,waterMoves,electricMoves)
               if fx.rng:random()<.15 then fx:emit{x=x,y=y,z=1,n=1,kind="puff",speed={1,4},vz={8,16},drag=2,life={.4,.6},ramp=P.SMOKE,grow={1,2},alpha=.35} end
             elseif t=="ELECTRIC" then fx:emit{x=x,y=y,z=0,n=1,kind="streak",speed={40,90},drag=12,life={.05,.1},ramp=ramp,add=true}
             elseif t=="WATER" then fx:emit{x=x,y=y,z=0,n=1,speed={4,12},vz={0,20},gravity=200,life={.2,.35},ramp=P.SPLASH,jitter=2}
-            elseif t=="GRASS" or t=="BUG" then fx:emit{x=x,y=y,z=0,n=1,kind="leaf",speed={4,12},gravity=40,life={.3,.5},ramp=ramp}
+            elseif t=="GRASS" then fx:emit{x=x,y=y,z=0,n=1,kind="leaf",speed={4,12},gravity=40,life={.3,.5},ramp=ramp}
             elseif t=="POISON" then fx:emit{x=x,y=y,z=0,n=1,kind="bubble",speed={2,6},vz={6,14},life={.3,.5},ramp=ramp,size=1}
             elseif t=="ROCK" or t=="GROUND" then fx:emit{x=x,y=y,z=0,n=1,speed={2,8},vz={0,10},gravity=120,life={.2,.35},ramp=P.DUST}
             else fx:emit{x=x,y=y,z=0,n=1,speed={2,10},life={.25,.45},ramp=ramp,add=true,jitter=2} end
@@ -189,18 +198,23 @@ return function(kernel,lib,VFX,ground,flames,waterMoves,electricMoves)
 
   -- Ground shock: staggered disintegrating rings, a crater, flying rubble and
   -- dust that follows the leading edge outward.
-  function F.quake(s,x,y,radius,power)
+  function F.quake(s,x,y,radius,power,rolling)
     local fx=s.vfx
     radius=math.max(16,radius or 60)
     power=power or 1
-    for i=0,2 do
-      fx:addRing{x=x,y=y,r0=4,r1=radius*(1-i*.18),life=.45+i*.06,ramp=P.DUST,squash=.55,width=2,breakup=.85,delay=i*.07,alpha=.9}
+    if rolling then
+      -- Leave the planks and stones visible as the shader lifts them.
+      fx:emit{x=x,y=y,z=2,n=math.floor(6+8*power),speed={32,105},vz={48,110},gravity=380,life={.52,.83},ramp=P.ROCK,size={1,2},bounce=.35,fade=.25,jitter=6}
+    else
+      for i=0,2 do
+        fx:addRing{x=x,y=y,r0=4,r1=radius*(1-i*.18),life=.45+i*.06,ramp=P.DUST,squash=.55,width=2,breakup=.85,delay=i*.07,alpha=.9}
+      end
+      fx:addRing{x=x,y=y,r0=3,r1=radius*.55,life=.25,ramp=P.NORMAL,squash=.55,add=true,breakup=.6}
+      fx:addDecal("crack",x,y+1,math.min(26,8+radius*.18*power))
+      fx:emit{x=x,y=y,z=2,n=math.floor(10+14*power),speed={40,130},vz={60,150},gravity=380,life={.7,1.2},ramp=P.ROCK,size={1,2},bounce=.35,fade=.25,jitter=6}
+      fx.quakes=fx.quakes or {}
+      fx.quakes[#fx.quakes+1]={x=x,y=y,radius=radius,age=0,duration=.45,next=0}
     end
-    fx:addRing{x=x,y=y,r0=3,r1=radius*.55,life=.25,ramp=P.NORMAL,squash=.55,add=true,breakup=.6}
-    fx:addDecal("crack",x,y+1,math.min(26,8+radius*.18*power))
-    fx:emit{x=x,y=y,z=2,n=math.floor(10+14*power),speed={40,130},vz={60,150},gravity=380,life={.7,1.2},ramp=P.ROCK,size={1,2},bounce=.35,fade=.25,jitter=6}
-    fx.quakes=fx.quakes or {}
-    fx.quakes[#fx.quakes+1]={x=x,y=y,radius=radius,age=0,duration=.45,next=0}
     fx:addTrauma(.55+.35*power)
   end
   local function quakeDust(s,fx,dt)
@@ -230,6 +244,15 @@ return function(kernel,lib,VFX,ground,flames,waterMoves,electricMoves)
   end
   local function surfaceHooks(s,fx,g)
     g.onSteam=function(x,y,n) F.steam(s,x,y,n) end
+    g.onIceBreak=function(x,y)
+      fx:emit{x=x,y=y,n=2,speed={12,44},vz={48,98},gravity=345,life={.21,.43},size=2,ramp=P.ICE}
+    end
+    g.onPurify=function(x,y)
+      fx:emit{x=x,y=y,z=1,n=2,speed={3,12},vz={19,36},gravity=46,life={.33,.6},size=1,ramp=P.GRASS,add=true}
+    end
+    g.onSandBurst=function(x,y)
+      fx:emit{x=x,y=y,n=18,speed={15,65},vz={24,66},gravity=220,life={.18,.42},size=1,ramp=P.GROUND}
+    end
     g.onIgnite=function(x,y)
       fx:emit{x=x,y=y,z=1,n=4,speed={6,20},vz={20,50},gravity=-10,drag=2,life={.3,.6},ramp=P.FIRE,size={1,2},shrink=true}
     end
@@ -297,7 +320,7 @@ return function(kernel,lib,VFX,ground,flames,waterMoves,electricMoves)
       fx:addTrauma(math.min(1,w.shake.power/3))
     end
     for _,f in ipairs(w.sGroundFX or {}) do
-      if f.kind=="quake" and not f.vfx then f.vfx=true;F.quake(s,f.x,f.y,f.radius,math.min(1.2,f.radius/100)) end
+      if f.kind=="quake" and not f.vfx then f.vfx=true;F.quake(s,f.x,f.y,f.radius,math.min(1.2,f.radius/100),true) end
     end
     for _,burst in ipairs(w.bursts or {}) do
       if not burst.vfx and burst.key and S.config(lib.moves[burst.key]).phase_kind=="earth" then
@@ -351,20 +374,35 @@ return function(kernel,lib,VFX,ground,flames,waterMoves,electricMoves)
     local afterStep=w.afterStep
     w.afterStep=function(dt)
       if afterStep then afterStep(dt) end
-      if not (w.winner or s.cut or s.transfer) then flames.update(s,dt) end
+      if not (w.winner or s.cut or s.transfer) then
+        flames.update(s,dt)
+        dragonMoves.track(s)
+      end
     end
     local onHit=w.onDamageHit
-    w.onDamageHit=function(target,attack,damage,recipe,armored)
-      if onHit then onHit(target,attack,damage,recipe,armored) end
-      hit(s,target,attack,damage,recipe,armored)
+    w.onDamageHit=function(target,attack,damage,recipe,armored,hitIndex)
+      if onHit then onHit(target,attack,damage,recipe,armored,hitIndex) end
+      hit(s,target,attack,damage,recipe,armored,hitIndex)
     end
     local ended=w.onProjectileEnded
     w.onProjectileEnded=function(owner,p,recipe,reason,victim,connected,obstacle)
       if ended then ended(owner,p,recipe,reason,victim,connected,obstacle) end
       waterMoves.ended(s,p)
+      dragonMoves.ended(fx,p,reason,connected)
       endProjectile(s,owner,p,recipe,reason,victim,connected,obstacle)
     end
     if s.surfaces then surfaceHooks(s,fx,s.surfaces) end
+    steelMoves.attach(s)
+    dragonMoves.attach(s)
+    fx.cover={}
+    fx.moveLayers={}
+    for i,kind in ipairs(moveArt.order) do
+      local name=kind:lower()
+      fx.moveLayers[i]=name
+      fx[name]={}
+      moveArt[kind].attach(s)
+    end
+    fx.moveLayers[#fx.moveLayers+1]="cover"
     fx.observe=function(dt) observe(s,fx,dt) end
     return fx
   end

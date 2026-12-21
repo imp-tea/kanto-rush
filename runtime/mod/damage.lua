@@ -42,7 +42,7 @@ end
 function FieldDamage.bind(actor,mon)
   local previousMon=actor.battler and actor.battler.mon
   actor.shiny=Pokemon.isShiny(mon)
-  actor.battler=State.makeBattler(mon,actor.id==1 and "player" or "enemy")
+  actor.battler=State.makeBattler(mon,(actor.team or actor.id)==1 and "player" or "enemy")
   local passive = actor.battler.customPassive and Pokemon.customPassive(mon)
   actor.negativeDurationScale = actor.battler.customPassive=="shed_skin" and .7 or nil
   actor.controlLossScale = actor.battler.customPassive=="majestic" and .75 or nil
@@ -83,6 +83,8 @@ local function calculateBudget(owner,target,moveId,power,ignorePhysicalBuffs,cas
   local hp,info=MistyStats.withNative(owner,target,bypass,function()
     if Held then user,foe=Held.damageBattler(owner,user),Held.damageBattler(target,foe) end
     return Damage.calc(user,foe,moveId,{noCrit=not direHit or (cast and cast.heldCritical~=nil),noRandom=true,power=power,
+      -- Sample confusion at contact, before the usual one-second reduction.
+      psywaveRoll=moveId==moves.MOVE_PSYWAVE and target.statuses.confuse and 10 or nil,
       badgeState=owner.fieldBadges or target.fieldBadges,
       neutralizeTypeDisadvantage=ignoresResistance(owner,target),
       noExplosionDefenseHalving=cast and cast.mistyNoExplosionDefenseHalving})
@@ -111,7 +113,12 @@ function FieldDamage.contact(owner,target,recipe,cast,shot,count,contact)
     local amount=budget(owner,target,id==moves.MOVE_SHEER_COLD and moves.MOVE_POWDER_SNOW or moves.MOVE_SCRATCH,1)
     return amount and math.max(1,math.floor(target.maxHP*.45))
   end
-  if tune and tune.revision=='triple_kick' then return budget(owner,target,id,10*math.min(3,shot or 1)) end
+  if tune and tune.revision=='triple_kick' then
+    -- Melee pulses are zero-based. The projectile shot argument stays at 1
+    -- for all three kicks. Count swings even if one missed the target.
+    local kick=cast.pulse and cast.pulse+1 or shot or 1
+    return budget(owner,target,id,10*math.min(3,kick))
+  end
   if id==moves.MOVE_BEAT_UP then return budget(owner,target,id,15) end
   if tune and tune.status=='identified' then return 0 end
   if tune and tune.revision=='p_icicles' then return budget(owner,target,id,10)end

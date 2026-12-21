@@ -44,6 +44,8 @@
         "kind": "area"
       },
       "tuning": {
+        "min_hit_stop": 0.145,
+        "hit_stun": 0.37,
         "phase_kind": "sky",
         "charge_seconds": 1.2,
         "emerge_attack": true,

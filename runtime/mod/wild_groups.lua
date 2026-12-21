@@ -40,7 +40,7 @@ return function(S,ground,AI,policy,library)
  end
  function G.selected(s)return s.world.actors[s.targetId or 2]end
  function G.select(s,id,lock)
-  local a=s.world.actors[id];if not a then return end
+  local a=s.world.actors[id];if not S.hostile(s.world.actors[1],a) then return end
   s.targetId=id;s.enemySlot=a.groupSlot or s.enemySlot or 1;s.foe=s.opponents[s.enemySlot]
   s.enemyName=library.bodies[tostring(a.species)].name;s.enemyLevel=s.foe.level
   s.brain=s.brains and s.brains[id]or s.brain
@@ -54,7 +54,7 @@ return function(S,ground,AI,policy,library)
   local w=s.world;local current=s.targetId or 2
   for step=1,#w.actors-1 do
    local id=2+(current-2+step)%(#w.actors-1);local a=w.actors[id]
-   if a.hp>0 and not a.withdrawn then G.select(s,id,true);return true end
+   if S.hostile(w.actors[1],a) and a.hp>0 and not a.withdrawn then G.select(s,id,true);return true end
   end
   return false
  end
@@ -65,11 +65,11 @@ return function(S,ground,AI,policy,library)
   player.lockTarget,player.suspendedLock,player.phaseLock=nil,nil,nil
   s.reacquireTarget=nil
   local foe=G.selected(s)
-  if not foe or foe.hp<=0 or foe.withdrawn then
+  if not S.hostile(player,foe) or foe.hp<=0 or foe.withdrawn then
    foe=nil
    for i=2,#w.actors do
     local other=w.actors[i]
-    if other.hp>0 and not other.withdrawn then
+    if S.hostile(player,other) and other.hp>0 and not other.withdrawn then
      foe=foe or other
      if S.trackable(other) then foe=other;break end
     end
@@ -80,6 +80,43 @@ return function(S,ground,AI,policy,library)
   player.lockTarget=foe.id
   S.faceTarget(w,player)
   s.reacquireTarget=not player.lockTarget and not player.suspendedLock or nil
+ end
+ -- The editor already checked every footprint. Keep the lead and first foe
+ -- in their usual slots, with active allies separate from both reserve lists.
+ function G.stageLab(s,bind)
+  local w,lab=s.world,s.lab
+  w.target=function(a)return S.target(w,a)end
+  s.targetId=2
+  s.group=#s.opponents>1 or #lab.allies>0
+  s.brains={}
+  local function deploy(mon,id,team,slot)
+   local a=w.actors[id]
+   if not a then
+    a=S.new(library).actors[2]
+    a.id,a.team=id,team
+    bind(s,a,mon)
+    w.actors[id]=a
+   end
+   a.team,a.groupSlot,a.labMon=team,slot,mon
+   if mon==lab.empty then
+    w.practice=true
+    a.withdrawn,a.hp,a.moves,a.x,a.y=true,0,{},-w.w,-w.h
+   else
+    local f=lab.settings[mon]
+    a.x,a.y,a.labSkill=f.x,f.y,f.skill
+    a.facing=team==1 and 2 or 6
+   end
+   if id~=1 then
+    local brain=AI.new(a,w.time,nil,s.leaderTuning)
+    -- Spread the 20 Hz observations across the six simulation ticks.
+    if #lab.fighters>4 then brain.nextObserve=w.time+(id-2)%6/120 end
+    s.brains[id]=brain
+   end
+  end
+  deploy(s.mon,1,1)
+  for slot,mon in ipairs(s.opponents)do deploy(mon,slot+1,2,slot) end
+  for _,mon in ipairs(lab.allies)do deploy(mon,#w.actors+1,1) end
+  if not w.practice then G.select(s,2,false) end
  end
  function G.attach(s,bind)
   local w=s.world
@@ -122,8 +159,11 @@ return function(S,ground,AI,policy,library)
  function G.sync(s)
   if not s.group then return end
   for i=2,#s.world.actors do local a=s.world.actors[i]
-   s.opponents[a.groupSlot].hp=a.hp
-   if a.hp>0 and not a.withdrawn then s.groupParticipants[i][s.slot]=true end
+   if a.labMon then a.labMon.hp=a.hp
+   else
+    s.opponents[a.groupSlot].hp=a.hp
+    if a.hp>0 and not a.withdrawn then s.groupParticipants[i][s.slot]=true end
+   end
   end
  end
  function G.inputs(s,player)
@@ -131,7 +171,7 @@ return function(S,ground,AI,policy,library)
   for i=2,#s.world.actors do
    local actor=s.world.actors[i]
    -- An absent input also skips terrain-avoidance steering for practice targets.
-   if actor.labSkill~='passive' then
+   if actor.labSkill~='passive' and not (s.lab and s.world.practice) then
     inputs[i]=AI.input(s,actor,s.brains and s.brains[i]or s.brain)
    end
   end
@@ -145,7 +185,7 @@ return function(S,ground,AI,policy,library)
   return false
  end
  function G.living(s)
-  local count=0;for i=2,#s.world.actors do local a=s.world.actors[i];if a.hp>0 and not a.withdrawn then count=count+1 end end
+  local count=0;for i=2,#s.world.actors do local a=s.world.actors[i];if S.hostile(s.world.actors[1],a) and a.hp>0 and not a.withdrawn then count=count+1 end end
   return count
  end
  function G.resume(s)
@@ -158,8 +198,24 @@ return function(S,ground,AI,policy,library)
  function G.poll(s,cinematic,award,finish,transfer)
   if s.reacquireTarget then
    for i=2,#s.world.actors do local foe=s.world.actors[i]
-    if not foe.withdrawn and S.trackable(foe)then G.select(s,i,true);break end
+    if S.hostile(s.world.actors[1],foe) and not foe.withdrawn and S.trackable(foe)then G.select(s,i,true);break end
    end
+  end
+  if s.lab then
+   local player=s.world.actors[1]
+   for _,a in ipairs(s.world.actors)do
+    if a.hp<=0 then a.withdrawn=true
+    elseif player.hp<=0 and a.team==player.team and (not s.watchedAlly or s.watchedAlly.hp<=0) then
+     s.watchedAlly=a
+    end
+   end
+   if s.world.practice then return false end
+   local selected=G.selected(s)
+   local watched=s.watchedAlly and s.world.actors[s.watchedAlly.selectedTarget]
+   if watched and watched.hp>0 and not watched.withdrawn and watched~=selected then
+    G.select(s,watched.id,false)
+   elseif selected.hp<=0 or selected.withdrawn then G.cycle(s) end
+   return false
   end
   if s.rocket then return s.rocket:poll(cinematic,award,finish,transfer)end
   if not s.group or s.world.actors[1].hp<=0 then return false end

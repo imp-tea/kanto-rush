@@ -4,11 +4,14 @@
   "moves": {
     "MOVE_AEROBLAST": {
       "cost": 28,
-      "description": "Fire a powerful lance of compressed air that blows its target back.",
+      "description": "Fire a compressed air lance that pushes clouds, fans fire and blows foes back.",
       "behavior": {
         "kind": "projectile"
       },
       "tuning": {
+        "min_hit_stop": 0.15,
+        "hit_stun": 0.375,
+        "wind_push": 0.7,
         "range": 125,
         "damage": 25,
         "cooldown": 3.5,
@@ -54,6 +57,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.105,
+        "hit_stun": 0.31,
         "range": 32,
         "damage": 18,
         "cooldown": 5,
@@ -75,6 +80,10 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.055,
+        "hit_stun": 0.25,
+        "finisher_hit_stop": 0.115,
+        "finisher_hit_stun": 0.31,
         "range": 27,
         "damage": 16,
         "cooldown": 2.9,
@@ -119,6 +128,8 @@
         "status": "freeze"
       },
       "tuning": {
+        "min_hit_stop": 0.03,
+        "hit_stun": 0.045,
         "range": 85,
         "damage": 27,
         "cooldown": 4,
@@ -176,6 +187,8 @@
         "kind": "area"
       },
       "tuning": {
+        "min_hit_stop": 0.125,
+        "hit_stun": 0.335,
         "range": 25,
         "damage": 22,
         "cooldown": 4,
@@ -392,6 +405,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.15,
+        "hit_stun": 0.365,
         "range": 26,
         "damage": 18,
         "cooldown": 2.8,
@@ -407,11 +422,13 @@
     },
     "MOVE_DRAGON_CLAW": {
       "cost": 20,
-      "description": "Rake a wide arc with your claws and drive the foe back.",
+      "description": "Rake a wide arc, tear up planted cover and drive the foe back.",
       "behavior": {
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.125,
+        "hit_stun": 0.35,
         "range": 30,
         "damage": 21,
         "cooldown": 2.5,
@@ -511,11 +528,14 @@
     },
     "MOVE_FOCUS_PUNCH": {
       "cost": 27,
-      "description": "Commit to a vulnerable windup, then deliver a punishing straight punch.",
+      "description": "Risk a long windup to punch through a foe\u2019s startup armor.",
       "behavior": {
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.17,
+        "hit_stun": 0.42,
+        "breaks_startup_armor": true,
         "range": 33,
         "damage": 30,
         "cooldown": 4,
@@ -661,6 +681,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.075,
+        "hit_stun": 0.235,
         "range": 23,
         "damage": 12,
         "cooldown": 1.3,
@@ -820,11 +842,13 @@
     },
     "MOVE_POWDER_SNOW": {
       "cost": 18,
-      "description": "Scatter snow around yourself, chilling nearby foes and frosting the ground.",
+      "description": "Chill nearby foes and frost the ground. The outer burst also freezes puddles, mud and open water.",
       "behavior": {
         "kind": "area"
       },
       "tuning": {
+        "min_hit_stop": 0.085,
+        "hit_stun": 0.275,
         "range": 37,
         "damage": 14,
         "cooldown": 2.6,
@@ -842,11 +866,13 @@
     },
     "MOVE_PSYWAVE": {
       "cost": 17,
-      "description": "Send a wavering psychic pulse with variable level-based damage.",
+      "description": "Fire a wave with variable level-based damage. It rolls maximum power against a confused foe.",
       "behavior": {
         "kind": "projectile"
       },
       "tuning": {
+        "min_hit_stop": 0.105,
+        "hit_stun": 0.275,
         "range": 85,
         "damage": 16,
         "cooldown": 2.5,
@@ -944,11 +970,16 @@
     },
     "MOVE_SHEER_COLD": {
       "cost": 32,
-      "description": "Call a chilling strike that takes a chunk of the target\u2019s HP after a visible windup.",
+      "description": "Strike after a windup for a chunk of HP. Leave a breakable ice block for 6s.",
       "behavior": {
         "kind": "strike"
       },
       "tuning": {
+        "cover_material": "ice",
+        "cover_seconds": 6,
+        "obstacle_radius": 9,
+        "min_hit_stop": 0.16,
+        "hit_stun": 0.4,
         "range": 55,
         "damage": 27,
         "cooldown": 5,
@@ -991,6 +1022,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.17,
+        "hit_stun": 0.425,
         "range": 38,
         "damage": 28,
         "cooldown": 4.3,
@@ -1052,6 +1085,8 @@
         "kind": "projectile"
       },
       "tuning": {
+        "min_hit_stop": 0.125,
+        "hit_stun": 0.35,
         "range": 96,
         "damage": 22,
         "cooldown": 3,
@@ -1073,6 +1108,8 @@
         "kind": "area"
       },
       "tuning": {
+        "min_hit_stop": 0.11,
+        "hit_stun": 0.275,
         "range": 45,
         "damage": 14,
         "cooldown": 2,
@@ -1281,11 +1318,15 @@
     },
     "MOVE_TRIPLE_KICK": {
       "cost": 19,
-      "description": "Strike with three rapid kicks, the third dealing the most damage.",
+      "description": "Kick three times at rising power, even if an earlier kick misses.",
       "behavior": {
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.06,
+        "hit_stun": 0.25,
+        "finisher_hit_stop": 0.125,
+        "finisher_hit_stun": 0.325,
         "range": 26,
         "damage": 17,
         "cooldown": 2.8,
@@ -1303,11 +1344,13 @@
     },
     "MOVE_VACUUM_CUT": {
       "cost": 20,
-      "description": "Cut the air in a circle to hit surrounding foes with a Flying attack.",
+      "description": "Slice the air in a circle, cutting webs and striking foes in reach.",
       "behavior": {
         "kind": "area"
       },
       "tuning": {
+        "min_hit_stop": 0.095,
+        "hit_stun": 0.275,
         "range": 49,
         "damage": 17,
         "cooldown": 2.5,
@@ -1326,6 +1369,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.13,
+        "hit_stun": 0.295,
         "range": 25,
         "damage": 14,
         "cooldown": 1.9,
@@ -1388,11 +1433,13 @@
     },
     "MOVE_WIDE_SLASH": {
       "cost": 17,
-      "description": "Slash across a broad arc to catch several nearby foes.",
+      "description": "Sweep a broad arc to hit nearby foes and cut down one incoming shot.",
       "behavior": {
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.13,
+        "hit_stun": 0.32,
         "range": 31,
         "damage": 18,
         "cooldown": 2.1,
