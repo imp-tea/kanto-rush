@@ -1047,6 +1047,108 @@ return function(kernel,ground,Terrain)
       x+jx+(mirror and 8 or 0),y+jy,0,mirror and -1 or 1,1)
   end
 
+  -- Weave a patch across adjacent tiles. Keep the threads one native pixel
+  -- wide and paint each intersection once, even at the hub.
+  local webArt={}
+  local function weave(gfx,w,h)
+    local key=w*10+h
+    if webArt[key] then return webArt[key] end
+    -- Give a single 8 px row or column room for a legible outer loop.
+    local dx,dy=w==1 and 3 or 0,h==1 and 3 or 0
+    local width,height=w*T.cell+2*dx,h*T.cell+2*dy
+    local pixels=love.image.newImageData(width,height)
+    local cx,cy=floor((width-1)/2),floor((height-1)/2)
+    local function thread(x,y,u,v,a)
+      x,y,u,v=floor(x+.5),floor(y+.5),floor(u+.5),floor(v+.5)
+      local steps=max(1,abs(u-x),abs(v-y))
+      for k=0,steps do
+        local i,j=floor(x+(u-x)*k/steps+.5),floor(y+(v-y)*k/steps+.5)
+        local _,_,_,old=pixels:getPixel(i,j)
+        if old<a then pixels:setPixel(i,j,.93,.98,1,a) end
+      end
+    end
+    local sides=min(w,h)>=2 and 8 or 6
+    local rotation=sides==6 and w>h and .5 or 0
+    local loops=min(w,h)>=3 and 2 or 1
+    local function spoke(k,r)
+      local ang=(k+rotation)*2*math.pi/sides
+      return cx+cx*r*math.cos(ang),cy+cy*r*math.sin(ang)
+    end
+    for k=1,sides do
+      local x,y=spoke(k,1)
+      thread(cx,cy,x,y,.46)
+      for j=1,loops do
+        local r=j==loops and .87 or .46
+        local ax,ay=spoke(k,r)
+        local bx,by=spoke(k+1,r)
+        local mx,my=spoke(k+.5,r*(sides==6 and .65 or .74))
+        thread(ax,ay,mx,my,.56)
+        thread(mx,my,bx,by,.56)
+      end
+    end
+    -- A faint underside keeps the silk legible on sand and ice.
+    for y=height-1,1,-1 do
+      for x=0,width-1 do
+        local _,_,_,a=pixels:getPixel(x,y)
+        local _,_,_,above=pixels:getPixel(x,y-1)
+        if a==0 and above>0 then pixels:setPixel(x,y,.16,.16,.33,.23) end
+      end
+    end
+    local art={image=gfx.newImage(pixels),dx=dx,dy=dy}
+    art.image:setFilter("nearest","nearest")
+    for j=0,h-1 do for i=0,w-1 do
+      art[j*w+i]=gfx.newQuad(i*T.cell,j*T.cell,T.cell+dx*2,T.cell+dy*2,width,height)
+    end end
+    webArt[key]=art
+    return art
+  end
+
+  -- Cache only drawing data outside the simulation. Check actual occupancy:
+  -- clearing one cell and adding another can leave webCount unchanged.
+  local webTiles={}
+  local function webLayout(self,gfx)
+    if self.cols==webTiles.cols and self.webCount==#webTiles then
+      local current=true
+      for _,tile in ipairs(webTiles) do
+        local c=self.cells[tile.id]
+        if not (c and c.web) then current=false;break end
+      end
+      if current then return webTiles end
+    end
+    local ids,seen={},{}
+    for i,c in pairs(self.cells) do if c.web then ids[#ids+1]=i end end
+    table.sort(ids) -- group in world order, independent of camera and draw order
+    webTiles={cols=self.cols}
+    for _,id in ipairs(ids) do
+      if not seen[id] then
+        local left,top=id%self.cols,floor(id/self.cols)
+        local right,bottom=left,top
+        local patch={}
+        -- Keep the hub inside a compact patch. Split long trails into
+        -- several webs instead of stretching a single ring along the path.
+        local function join(x,y)
+          local i=y*self.cols+x
+          if seen[i] or not has(self,x,y,"web") then return end
+          local w,h=max(right,x)-min(left,x)+1,max(bottom,y)-top+1
+          if max(w,h)>4 or abs(w-h)>1 or w*h>(#patch+1)*1.5 then return end
+          seen[i]=true
+          patch[#patch+1]=i
+          left,right,bottom=min(left,x),max(right,x),max(bottom,y)
+          join(x-1,y);join(x+1,y);join(x,y-1);join(x,y+1)
+        end
+        join(left,top)
+        local w=right-left+1
+        local art=weave(gfx,w,bottom-top+1)
+        for _,i in ipairs(patch) do
+          local x,y=i%self.cols,floor(i/self.cols)
+          webTiles[#webTiles+1]={id=i,image=art.image,quad=art[(y-top)*w+x-left],
+            x=x*T.cell-art.dx,y=y*T.cell-art.dy}
+        end
+      end
+    end
+    return webTiles
+  end
+
   local function drawGroundFire(gfx,x,y,cx,cy,time,life)
     gfx.setColor(.95,.42,.1,.28*life);gfx.rectangle("fill",x,y+3,8,5)
     -- Tapered tongues: 3 px red base, 2 px orange body, 1 px flickering tip.
@@ -1129,23 +1231,20 @@ return function(kernel,ground,Terrain)
         end
         if hash(cx,cy,3)>.55 then gfx.setColor(1,1,1,.55);gfx.rectangle("fill",x+2,y+5,1,1);gfx.rectangle("fill",x+3,y+4,1,1);gfx.rectangle("fill",x+4,y+3,1,1) end
       end
-      if c.web then
-        -- Fine spokes and cross-threads leave the underlying floor visible.
-        local knot=2+floor(hash(cx,cy,23)*3)
-        gfx.setLineWidth(1);gfx.setLineStyle("rough")
-        gfx.setColor(.28,.32,.37,.55)
-        gfx.line(x,y+2,x+knot,y+5,x+7,y+7)
-        gfx.setColor(.89,.92,.92,.85)
-        gfx.line(x,y+1,x+knot,y+4,x+7,y+6)
-        gfx.line(x+6,y,x+knot,y+4,x+1,y+7)
-        gfx.setColor(.77,.82,.85,.68)
-        gfx.line(x+1,y+2,x+4,y+2,x+6,y+4,x+6,y+5)
-      end
       if c.burn then
         drawGroundFire(gfx,x,y,cx,cy,time,min(1,c.burnAge/.15,(T.burnSeconds-c.burnAge)/.3))
       end
     end
     for i,c in pairs(self.cells) do drawCell(i,c) end
+    if self.webCount>0 then
+      gfx.setColor(1,1,1,1)
+      for _,tile in ipairs(webLayout(self,gfx)) do
+        local x,y=floor(ox+tile.x+.5),floor(oy+tile.y+.5)
+        if not camera or (x>=-16 and y>=-16 and x<=camera.width and y<=camera.height) then
+          gfx.draw(tile.image,tile.quad,x,y)
+        end
+      end
+    end
     for _,trail in ipairs(self.w.cinderTrails or {}) do
       for _,p in ipairs(trail.points) do
         if not self:burningAt(p.x,p.y) then
