@@ -65,10 +65,12 @@ Both sides can use or destroy solid cover. It stops movement and ordinary shots,
 |---|---|---|
 | [Sheer Cold](moves.md#move-sheer-cold) | An ice block stands for six seconds at the strike, or just beyond a fighter occupying that spot. | Melt it with a damaging Fire move. Iron Tail, Earthquake, a fully charged Magnitude, Rock Slide or [Hyper Voice](moves.md#move-hyper-voice) can shatter it in one hit. A shorter Magnitude chips it. |
 | [Rock Slide](moves.md#move-rock-slide) | Two boulders flank the strike for four seconds. The lane between them stays open. | Slip between the rocks, circle around, or break one to open the flank. |
-| [Frenzy Plant](moves.md#move-frenzy-plant) | The last root eruption grows a hedge across the lane for seven seconds. Each of its three sections breaks separately. | Cut, a powered Razor Leaf or a damaging Fire move clears the sections it strikes. Aim for the middle to open a gap. |
+| [Frenzy Plant](moves.md#move-frenzy-plant) | The last root eruption grows a hedge across the lane for seven seconds. Each of its three sections breaks separately. | Cut, [Guillotine](moves.md#move-guillotine), a powered Razor Leaf or a damaging Fire move clears the sections it strikes. Aim for the middle to open a gap. |
 | [Rock Tomb](moves.md#move-rock-tomb) | A boulder stays at the landing site until broken or the encounter ends. | Break it or go around it. There is no countdown. |
 
 Each block, boulder or hedge section takes two ordinary physical hits. [Crunch](moves.md#move-crunch), [Horn Drill](moves.md#move-horn-drill), [Hyper Beam](moves.md#move-hyper-beam), Meteor Mash, Megahorn or a physical Fighting move breaks it in one. Either side can chip it first and leave the other side to finish it. A volley can break cover with one shot and send the next through the opening. Hyper Beam stops at the first obstacle, even when it breaks it.
+
+Aim [Strength](moves.md#move-strength) at a foe standing in front of cover. The collision breaks the first obstacle the foe slides into and stops them at the gap. A direct blow to the obstacle only chips it.
 
 Temporary obstacles skip occupied spots and leave clearance near walls, trainers and existing cover. In tight spaces, only part of a hedge or one of the two boulders may appear. On open ground, try firing Sheer Cold across a lane before your opponent enters it, then step around the block while their shot is still in flight.
 

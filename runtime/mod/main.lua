@@ -273,7 +273,7 @@ Misty.MoveArt = {
   FIGHTING=module("fighting_moves.lua",kernel,library.moves,module("heavy_fighting.lua",kernel)),
   NORMAL=module("normal_moves.lua",kernel,library.moves,Emitters,module("sound_moves.lua",kernel,Emitters),
     module("combo_moves.lua",kernel,Emitters),module("power_moves.lua",kernel,Emitters),
-    module("strike_moves.lua",kernel,Emitters,Misty.Needles)),
+    module("strike_moves.lua",kernel,Emitters,Misty.Needles),module("wild_moves.lua",kernel,Emitters)),
   GRASS=module("grass_moves.lua",kernel,library.moves,Emitters,Vines),
   DARK=module("dark_moves.lua",kernel,library.moves,Emitters),
   FLYING=module("flying_moves.lua",kernel,library.moves,Emitters),

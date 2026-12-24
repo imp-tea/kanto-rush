@@ -310,7 +310,7 @@ function M.sweepBody(world,a,dx,dy,voluntary)
  if voluntary==false and world.forcedTravelScale then
   local scale=world.forcedTravelScale(a);dx,dy=dx*scale,dy*scale
  end
- local stop,_,wall=M.wallTime(world,a.x,a.y,dx,dy,a.r)
+ local stop,rock,wall=M.wallTime(world,a.x,a.y,dx,dy,a.r)
  local obstacle=stop and "wall"
  for _,body in ipairs(world.solidBodies or {}) do
   local hit=M.circleSweep(a.x,a.y,dx,dy,body.x,body.y,a.r+body.r)
@@ -329,7 +329,7 @@ function M.sweepBody(world,a,dx,dy,voluntary)
  local x,y=a.x,a.y
  M.move(world,a,dx*fraction,dy*fraction)
  if voluntary and (x~=a.x or y~=a.y) then a.voluntaryMotion=true end
- return obstacle
+ return obstacle,obstacle=="wall" and rock or nil
 end
 -- Steer from the incoming direction on every tick. Holding the stick cannot
 -- accumulate turn or change the distance of a shove.
@@ -347,9 +347,16 @@ local function advanceKnockback(world,a,dt,input)
  if slide.launchDX then
   slide.dx,slide.dy=M.knockbackDirection(slide.launchDX,slide.launchDY,input.mx or 0,input.my or 0)
  end
- local obstacle=M.sweepBody(world,a,slide.dx*travel,slide.dy*travel,slide.voluntary==true)
+ local obstacle,rock=M.sweepBody(world,a,slide.dx*travel,slide.dy*travel,slide.voluntary==true)
  slide.remaining=remaining
- if obstacle=="wall" then a.hurt=a.hurt+slide.wallStun end
+ if obstacle=="wall" then
+  a.hurt=a.hurt+slide.wallStun
+  -- Stop at the original contact even if the impact removes the obstacle.
+  if rock and slide.shatter and world.breakObstacle then
+   rock.hp=0
+   world.breakObstacle(rock)
+  end
+ end
  if obstacle or remaining==0 then
   a.knockback=nil
   if slide.endStun then
@@ -689,6 +696,7 @@ function M.hit(world,owner,target,recipe,x,y,attack,shot,hitDX,hitDY,contact)
   if tune.knockback_seconds then
    if tune.spin_target then B.interrupt(target);target.dodge=nil end
    target.knockback={dx=dx,dy=dy,distance=push,duration=tune.knockback_seconds,
+     shatter=tune.shatter_on_collision,
      spinFacing=tune.spin_target and target.facing,remaining=tune.knockback_seconds,wallStun=tune.wall_stun or 0,endStun=tune.end_stun,source=owner}
    if not tune.pull then target.knockback.launchDX,target.knockback.launchDY=dx,dy end
   else

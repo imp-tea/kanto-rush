@@ -71,7 +71,7 @@ local function response(rock,recipe,move,tune,attack,distance,reach)
           (name=="MAGNITUDE" and attack.sChargeFraction==1) then return 2 end
     elseif rock.material=="hedge" then
       if fire then return 2,"burn" end
-      if name=="CUT" then return 2 end
+      if name=="CUT" or name=="GUILLOTINE" then return 2 end
       if name=="RAZOR_LEAF" and distance and distance>=reach*tune.projectile_power_threshold then
         return 2
       end

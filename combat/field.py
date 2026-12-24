@@ -301,12 +301,15 @@ def build_field(target, library, inputs):
             vine_sweet_power=55,
             vine_stun=0.5,
         ),
-        "SCRATCH": {"knockback": 2, "knockback_seconds": 0.08},
+        "SCRATCH": dict(min_hit_stop=0.07, hit_stun=0.23, knockback=2, knockback_seconds=0.08),
         "TACKLE": dict(
             min_hit_stop=0.085, hit_stun=0.25,
             lunge_distance=9, lunge_seconds=0.1, knockback=8, knockback_seconds=0.11,
         ),
         "STRENGTH": {
+            "min_hit_stop": 0.14,
+            "hit_stun": 0.34,
+            "shatter_on_collision": True,
             "startup_armor": True,
             "range": 32,
             "knockback": 50,

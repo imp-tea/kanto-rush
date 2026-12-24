@@ -73,6 +73,8 @@
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.095,
+        "hit_stun": 0.28,
         "revision": "o_flail",
         "range": 22,
         "radius": 6,

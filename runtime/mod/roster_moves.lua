@@ -55,6 +55,7 @@ return function(K, stats)
   function R.attach(s)
     local w=s.world
     w.rosterSpikes={}
+    w.gifts={}
     local wishes={}
     if s.track then s.track(wishes) end
     w.wishRemaining=function(a)return math.max(0,(wishes[a.id] or 0)-w.time)end
@@ -82,7 +83,12 @@ return function(K, stats)
     local ended=w.onProjectileEnded
     w.onProjectileEnded=function(owner,p,r,reason,victim,connected,obstacle)
       if ended then ended(owner,p,r,reason,victim,connected,obstacle) end
-      if reason=='expiry' and p.shot==3 and (r.borrowedFrom or p.key):match(':MOVE_SPIKE_CANNON$') then
+      if reason~='expiry' then return end
+      local tune=B.config(r)
+      if tune.gift_stamina then
+        w.gifts[#w.gifts+1]={x=p.x,y=p.y+S.projectileGroundOffset(w,p),
+          stamina=tune.gift_stamina,expiresAt=w.time+tune.gift_seconds}
+      elseif p.shot==3 and (r.borrowedFrom or p.key):match(':MOVE_SPIKE_CANNON$') then
         w.rosterSpikes[#w.rosterSpikes+1]={x=p.x,y=p.y+S.projectileGroundOffset(w,p),
           owner=owner,castId=p.attack.id,expiresAt=w.time+3}
       end
@@ -195,6 +201,24 @@ return function(K, stats)
       for i=#w.rosterSpikes,1,-1 do
         local expiry=w.rosterSpikes[i].expiresAt
         if expiry and w.time>=expiry then table.remove(w.rosterSpikes,i) end
+      end
+      -- A full fighter leaves the parcel for someone else. Use roster order
+      -- for simultaneous pickups, regardless of team or original thrower.
+      for i=#w.gifts,1,-1 do
+        local gift=w.gifts[i]
+        if w.time>=gift.expiresAt then
+          table.remove(w.gifts,i)
+        else
+          for _,a in ipairs(w.actors) do
+            if present(w,a) and a.stamina and a.stamina<100 and B.phaseAmount(a)<1
+                and (a.x-gift.x)^2+(a.y-gift.y)^2<=(5+a.r)^2 then
+              a.stamina=math.min(100,a.stamina+gift.stamina)
+              table.remove(w.gifts,i)
+              if w.onGiftCollected then w.onGiftCollected(a,gift) end
+              break
+            end
+          end
+        end
       end
       local weather=w.weather
       if weather and weather.name=='hail' then

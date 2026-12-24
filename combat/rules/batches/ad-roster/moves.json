@@ -559,6 +559,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.18,
+        "hit_stun": 0.43,
         "range": 25,
         "damage": 30,
         "cooldown": 7,

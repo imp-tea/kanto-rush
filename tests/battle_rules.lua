@@ -1644,6 +1644,92 @@ return function(game)
       print("PASS Heavy Fighting contacts, wall stun, directed Spikes clearing and Seismic Toss cover")
     end
     do
+      local strength,cut,gift="068:MOVE_STRENGTH","099:MOVE_GUILLOTINE","225:MOVE_PRESENT"
+      local previousHP=a.hp
+      local function cover(d,material)
+        local body={x=a.x+d,y=a.y,r=7,material=material,breakable=true,hp=2,maxHp=2}
+        w.solidBodies[#w.solidBodies+1]=body
+        return body
+      end
+      for _,row in ipairs({{cut,22,.18,.43},{"004:MOVE_SCRATCH",21,.07,.23},
+          {strength,27,.14,.34},{"020:MOVE_SUPER_FANG",23,.125,.32},
+          {"128:MOVE_TAKE_DOWN",39,.14,.4},{"129:MOVE_FLAIL",21,.095,.28},
+          {gift,50,.105,.29}}) do
+        local key=row[1]
+        prepare(key,row[2])
+        a.hp=a.maxHP
+        cast(a,key,1)
+        for tick=1,90 do S.step(w,dt,{});if b.hp<1000 then break end end
+        assert(b.hp<1000 and s.hitLag>=row[3] and b.hurt==row[4],key)
+        assert(#w.gifts==0)
+      end
+      a.hp=previousHP
+
+      local seeds="103:MOVE_BARRAGE"
+      prepare(seeds,33)
+      cast(a,seeds,1)
+      local count=0
+      for tick=1,140 do
+        local hp=b.hp
+        s.hitLag=0
+        S.step(w,dt,{})
+        if b.hp<hp then
+          count=count+1
+          assert(b.hurt==(count==4 and .31 or .20))
+          assert(s.hitLag>=(count==4 and .115 or .045))
+        end
+      end
+      assert(count==4 and b.x>a.x+33)
+
+      -- A direct Strength still chips. Only an actual collision shatters
+      -- cover, and a second piece behind the first remains protected.
+      for _,row in ipairs({{strength,"stone",1},{cut,"stone",1},{cut,"hedge",0}}) do
+        prepare(row[1],84)
+        local front=cover(24,row[2])
+        cast(a,row[1],1)
+        for tick=1,22 do S.step(w,dt,{}) end
+        assert(b.hp==1000 and front.hp==row[3],row[1])
+      end
+      prepare(strength,27)
+      local first,second=cover(65,"ice"),cover(85,"stone")
+      cast(a,strength,1)
+      for tick=1,25 do S.step(w,dt,{});if first.hp==0 then break end end
+      assert(first.hp==0 and second.hp==2 and not b.knockback and b.hurt>.4)
+      assert(math.abs(b.x-(first.x-first.r-b.r))<.1)
+
+      prepare(gift,90)
+      cover(40,"stone")
+      cast(a,gift,1)
+      for tick=1,55 do S.step(w,dt,{}) end
+      assert(#w.projectiles==0 and #w.gifts==0 and b.hp==1000)
+      local function drop()
+        prepare(gift,70)
+        b.y=b.y+50
+        cast(a,gift,1)
+        for tick=1,160 do S.step(w,dt,{});if #w.gifts>0 then break end end
+        local p=assert(w.gifts[1])
+        assert(#w.gifts==1 and math.abs(p.expiresAt-w.time-3)<.001 and p.stamina==18)
+        return p
+      end
+      local p=drop()
+      b.x,b.y,b.stamina=p.x,p.y,100
+      w.stepRevisions(dt)
+      assert(#w.gifts==1)
+      b.stamina=50
+      w.stepRevisions(dt);w.stepRevisions(dt)
+      assert(#w.gifts==0 and b.stamina==68)
+      p=drop()
+      a.x,a.y,a.stamina=p.x,p.y,95
+      w.stepRevisions(dt)
+      assert(#w.gifts==0 and a.stamina==100)
+      p=drop()
+      p.expiresAt=w.time
+      b.x,b.y,b.stamina=p.x,p.y,10
+      w.stepRevisions(dt)
+      assert(#w.gifts==0 and b.stamina==10)
+      print("PASS Normal impacts, Barrage finisher, hedge cut, Strength collision and contested gifts")
+    end
+    do
       local psychic,wave,dream="065:MOVE_PSYCHIC","200:MOVE_PSYWAVE","094:MOVE_DREAM_EATER"
       local traps,forecasts,oldHP,oldSleep=w.rosterSpikes,w.futureStrikes,a.hp,b.sleep
       w.rosterSpikes,w.futureStrikes={},{}

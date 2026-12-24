@@ -30,7 +30,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 
 | Move | Type · category | Stamina | Cooldown (s) | What it does |
 |---|---|---|---|---|
-| <a name="move-barrage"></a>**Barrage** | Normal · Physical | 21 | 3.6 | Lob four seeds in a quick, spreading volley. Misses sprout into allied cover. |
+| <a name="move-barrage"></a>**Barrage** | Normal · Physical | 21 | 3.6 | Lob four seeds. The fourth knocks foes back. Misses grow allied cover. |
 | <a name="move-barrier"></a>**Barrier** | Psychic · Status | 26 | 9 | Raise two layers that soften the next two physical hits. |
 | <a name="move-baton-pass"></a>**Baton Pass** | Normal · Status | 22 | 7 | Switch to your selected teammate and pass your strongest temporary stat boost. |
 | <a name="move-beat-up"></a>**Beat Up** | Dark · Physical | 17 | 2.9 | Land a flurry of three quick dark strikes. |
@@ -152,7 +152,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-growl"></a>**Growl** | Normal · Status | 14 | 3.75 | Weaken a foe's physical attacks with a growl. |
 | <a name="move-growth"></a>**Growth** | Normal · Status | 20 | 6 | Raise Special Attack for seven seconds. Sunshine also raises Attack. |
 | <a name="move-grudge"></a>**Grudge** | Ghost · Status | 21 | 6 | For 3.5 s, the next move that damages you gets 3 s of extra cooldown. |
-| <a name="move-guillotine"></a>**Guillotine** | Normal · Physical | 32 | 7 | Snap your pincers after a heavy windup to carve away a chunk of the target’s health. |
+| <a name="move-guillotine"></a>**Guillotine** | Normal · Physical | 32 | 7 | Wind up a heavy cut that takes a chunk of HP or severs a hedge section. |
 | <a name="move-gust"></a>**Gust** | Flying · Special | 22 | 3.6 | Send a moving vortex that draws nearby foes toward its core and hits the first foe it catches. |
 
 ## H
@@ -278,7 +278,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-poisonpowder"></a>**Poisonpowder** | Poison · Status | 21 | 6.75 | Quickly poison nearby foes with a wider dust burst that clings to those hit. |
 | <a name="move-pound"></a>**Pound** | Normal · Physical | 10 | 0.65 | Deliver a quick, economical close-range blow. |
 | <a name="move-powder-snow"></a>**Powder Snow** | Ice · Special | 18 | 2.6 | Chill nearby foes and frost the ground. The outer burst also freezes puddles, mud and open water. |
-| <a name="move-present"></a>**Present** | Normal · Physical | 16 | 1.5 | Toss a gift that bursts on contact. |
+| <a name="move-present"></a>**Present** | Normal · Physical | 16 | 1.5 | A full-range miss leaves a gift for three seconds. Either side can collect up to 18 stamina. |
 | <a name="move-protect"></a>**Protect** | Normal · Status | 30 | 5 | Briefly shield yourself from incoming hits. |
 | <a name="move-psybeam"></a>**Psybeam** | Psychic · Special | 22 | 3 | Fire a prismatic shot that may disorient a foe. |
 | <a name="move-psych-up"></a>**Psych Up** | Normal · Status | 20 | 6 | Copy stronger temporary stat boosts from a nearby locked foe. |
@@ -369,7 +369,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-steel-wing"></a>**Steel Wing** | Steel · Physical | 20 | 0.6 | Brace through the windup, then strike with a hardened wing. The swing cuts webs even on a miss. |
 | <a name="move-stockpile"></a>**Stockpile** | Normal · Status | 12 | 2 | Store up to three charges for Spit Up or Swallow. |
 | <a name="move-stomp"></a>**Stomp** | Normal · Physical | 18 | 1.5 | Stagger a nearby foe and break surface ice in front of you. |
-| <a name="move-strength"></a>**Strength** | Normal · Physical | 22 | 2 | Drive a foe back up to 50 px with a heavy blow. |
+| <a name="move-strength"></a>**Strength** | Normal · Physical | 22 | 2 | Drive a foe back up to 50 px. The collision shatters breakable cover. |
 | <a name="move-string-shot"></a>**String Shot** | Bug · Status | 14 | 3.75 | Spit a strand that slows a foe on contact. |
 | <a name="move-stun-spore"></a>**Stun Spore** | Grass · Status | 22 | 6.75 | Scatter spores that slow nearby foes and halve their stamina recovery for five seconds. |
 | <a name="move-submission"></a>**Submission** | Fighting · Physical | 22 | 1.7 | Drive the foe back and take recoil equal to a quarter of the damage dealt. |

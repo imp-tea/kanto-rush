@@ -200,7 +200,7 @@ class RescueRoster:
                     name="Present",
                     native_move_id=277,
                     source_recipe=None,
-                    field_description="Toss a gift that bursts on contact.",
+                    field_description="A gift that misses at full range restores 18 stamina to the first fighter who needs it.",
                     required_effects=[22, 142],
                     visual_gaps=[],
                     design_note="Field adaptation of Delibird's gift toss.",
@@ -208,5 +208,8 @@ class RescueRoster:
                 recipe["source"]["effect_slots"] = {"unk0": 22, "unk2": None, "unk4": None, "unk6": 142}
                 recipe["presentation"] = {"precast": 22, "projectile": 142}
                 recipe["adaptation"].update(precast=22, projectile=142)
+                for section in ("tuning", "adaptation"):
+                    recipe[section].update(min_hit_stop=0.105, hit_stun=0.29,
+                                           gift_stamina=18, gift_seconds=3)
             out[key] = recipe
         return out

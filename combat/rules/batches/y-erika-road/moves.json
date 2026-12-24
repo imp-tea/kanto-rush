@@ -120,11 +120,16 @@
     },
     "MOVE_BARRAGE": {
       "cost": 21,
-      "description": "Lob four seeds in a quick, spreading volley. Misses sprout into allied cover.",
+      "description": "Lob four seeds. The last knocks foes back and misses grow allied cover.",
       "behavior": {
         "kind": "projectile"
       },
       "tuning": {
+        "min_hit_stop": 0.045,
+        "hit_stun": 0.2,
+        "finisher_hit_stop": 0.115,
+        "finisher_hit_stun": 0.31,
+        "finisher_push": 4,
         "range": 108,
         "radius": 3,
         "speed": 125,

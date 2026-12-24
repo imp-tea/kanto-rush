@@ -184,6 +184,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.125,
+        "hit_stun": 0.32,
         "range": 27,
         "cooldown": 3.8,
         "revision": "super_fang",

@@ -191,6 +191,8 @@ Gust costs 22 stamina and cools down in 3.6 seconds. Aim along the edge of a Spo
 | [Extremespeed](moves.md#move-extremespeed) | 105 ms | 300 ms |
 | [Fake Out](moves.md#move-fake-out) | 85 ms | 240 ms |
 | [False Swipe](moves.md#move-false-swipe) | 85 ms | 250 ms |
+| [Flail](moves.md#move-flail) | 95 ms | 280 ms |
+| [Guillotine](moves.md#move-guillotine) | 180 ms | 430 ms |
 | [Headbutt](moves.md#move-headbutt) | 100 ms | 270 ms |
 | [Horn Attack](moves.md#move-horn-attack) | 115 ms | 320 ms |
 | [Horn Drill](moves.md#move-horn-drill) | 170 ms | 420 ms |
@@ -199,14 +201,19 @@ Gust costs 22 stamina and cools down in 3.6 seconds. Aim along the edge of a Spo
 | [Hyper Voice](moves.md#move-hyper-voice) | 160 ms | 360 ms |
 | [Pay Day](moves.md#move-pay-day) | 75 ms | 240 ms |
 | [Pound](moves.md#move-pound) | 95 ms | 260 ms |
+| [Present](moves.md#move-present) | 105 ms | 290 ms |
 | [Quick Attack](moves.md#move-quick-attack) | 70 ms | 235 ms |
 | [Rapid Spin](moves.md#move-rapid-spin) | 85 ms | 255 ms |
+| [Scratch](moves.md#move-scratch) | 70 ms | 230 ms |
 | [Skull Bash](moves.md#move-skull-bash) | 160 ms | 390 ms |
 | [Snore](moves.md#move-snore) | 110 ms | 275 ms |
 | [Sonicboom](moves.md#move-sonicboom) | 95 ms | 260 ms |
 | [Stomp](moves.md#move-stomp) | 145 ms | 500 ms |
+| [Strength](moves.md#move-strength) | 140 ms | 340 ms |
+| [Super Fang](moves.md#move-super-fang) | 125 ms | 320 ms |
 | [Swift](moves.md#move-swift) | 85 ms | 265 ms |
 | [Tackle](moves.md#move-tackle) | 85 ms | 250 ms |
+| [Take Down](moves.md#move-take-down) | 140 ms | 400 ms |
 | [Uproar](moves.md#move-uproar) | 125 ms | 310 ms |
 | [Vicegrip](moves.md#move-vicegrip) | 130 ms | 295 ms |
 | [Wide Slash](moves.md#move-wide-slash) | 130 ms | 320 ms |
@@ -222,6 +229,12 @@ Gust costs 22 stamina and cools down in 3.6 seconds. Aim along the edge of a Spo
 | [Tri Attack](moves.md#move-tri-attack) | 50 / 250 ms | 105 / 310 ms |
 
 The third strike gets the longer pause even if the first two miss. **Fury Swipes** strikes every 280 ms, leaving a 75 ms window to dodge after a clean hit. **Comet Punch** pushes the foe away on the second punch. Its last hit is a traveling shockwave, so a foe can escape by moving out of its path.
+
+[Barrage](moves.md#move-barrage) fires four seeds. The first three give 45 ms of minimum hit stop and 200 ms of hit stun each. Watch for the larger fourth seed. It knocks the foe back and gives 115 ms of minimum hit stop and 310 ms of hit stun even if the earlier seeds missed. Misses still grow allied cover.
+
+**Strength** drives a foe up to 50 pixels. Hitting a wall or solid cover adds 250 ms of stagger. If the obstacle is breakable, the foe stops there and [breaks it](terrain.md#breakable-cover). **Guillotine** can cut through a hedge section in one swing.
+
+**Present** bursts on contact. If it travels the full 145 pixels without hitting anything, it leaves a wrapped gift for three seconds. The first fighter below full stamina to touch it regains up to 18 stamina. Either team can claim it, including the thrower.
 
 **Skull Bash** adds 200 ms of stagger if the knockback drives the foe into a wall or solid cover. **Horn Drill** breaks a boulder, ice block or hedge section in one thrust. The obstacle still shields a fighter behind it.
 

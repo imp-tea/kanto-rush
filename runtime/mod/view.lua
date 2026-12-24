@@ -283,6 +283,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       return
     end
     local fx=s.vfx and s.vfx.enabled and s.vfx
+    if w.gifts and #w.gifts>0 then moveArt.NORMAL.gifts(w,add,fx) end
     if not fx then
       for _,patch in ipairs(w.rosterSpikes or {}) do
         local floor=add(patch.x,patch.y,function(x,y)

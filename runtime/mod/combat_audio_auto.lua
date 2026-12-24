@@ -8,14 +8,16 @@ local outragePitches={1.13,1,.72}
 local strikePitches={DOUBLE_KICK={1.1,.84},TRIPLE_KICK={1.18,1,.79},
  SEISMIC_TOSS={.79},SKY_UPPERCUT={1.15},ROLLING_KICK={1.12},ROCK_SMASH={.95},
  JUMP_KICK={1.08},HI_JUMP_KICK={.85},DYNAMICPUNCH={.82},SUPERPOWER={.74}}
-local comboPitches={THRASH={1.09,.93,.68},SPIKE_CANNON={1.22,1.36,.85},
+local comboPitches={BARRAGE={1.1,1.18,1.27,.8},THRASH={1.09,.93,.68},SPIKE_CANNON={1.22,1.36,.85},
  COMET_PUNCH={1.05,1.23,.72},FURY_SWIPES={1.22,1.08,.84},
  FURY_ATTACK={.97,1.16,.81},DOUBLESLAP={1.24,1.44,.91}}
-local callPitches={HORN_DRILL=.76,SKULL_BASH=.77,FAKE_OUT=1.28,SONICBOOM=.79,SPIKE_CANNON=1.34,
+local callPitches={GUILLOTINE=.72,STRENGTH=.87,TAKE_DOWN=.96,FLAIL=1.22,SUPER_FANG=.82,PRESENT=1.35,
+ HORN_DRILL=.76,SKULL_BASH=.77,FAKE_OUT=1.28,SONICBOOM=.79,SPIKE_CANNON=1.34,
  SEISMIC_TOSS=.84,ROLLING_KICK=1.22,JUMP_KICK=1.13,HI_JUMP_KICK=.87,DYNAMICPUNCH=.9,SUPERPOWER=.8,
  HYPER_BEAM=.84,GROWL=.91,SNORE=.69,HYPER_VOICE=.8,UPROAR=.95,
  WIDE_SLASH=.8,VICEGRIP=.74,DIZZY_PUNCH=1.32,FALSE_SWIPE=1.27}
-local replyPitches={SKULL_BASH=.72,HEADBUTT=.84,HORN_DRILL=.71,EGG_BOMB=.82,SONICBOOM=1.19,FAKE_OUT=1.2,
+local replyPitches={GUILLOTINE=.72,STRENGTH=.73,TAKE_DOWN=.86,FLAIL=1.17,SUPER_FANG=1.2,PRESENT=1.42,
+ SKULL_BASH=.72,HEADBUTT=.84,HORN_DRILL=.71,EGG_BOMB=.82,SONICBOOM=1.19,FAKE_OUT=1.2,
  HYPER_BEAM=1.26,SING=1.26,SUPERSONIC=.74,SCREECH=.78,SNORE=.86,HYPER_VOICE=.74}
 local function chain(w,key,fn)
  local prior=w[key]
@@ -40,7 +42,10 @@ function Auto.new(audio,profiles,bank,kernel)
  chain(w,'onProjectileSpawned',function(a,c,r,shot)
   local p=self:profile(c.key)
   if p and not p.channel then
-   if shot and (shot.shot or 1)>1 and (r.borrowedFrom or c.key):match(':MOVE_SPIKE_CANNON$') then
+   local name=(r.borrowedFrom or c.key):match(':MOVE_(.+)$')
+   if shot and (shot.shot or 1)>1 and name=='BARRAGE' then
+    audio:cue(p.release,a,{gain=p.release_gain*.72,pitch=comboPitches.BARRAGE[shot.shot],maxAge=.18,role='release'})
+   elseif shot and (shot.shot or 1)>1 and name=='SPIKE_CANNON' then
     audio:cue(p.release,a,{gain=p.release_gain,pitch=shot.shot==2 and 1.48 or .95,maxAge=.32,role='release'})
    else self:release(a,c,p) end
   end
@@ -95,7 +100,7 @@ function Auto:impact(a,b,r,c,shot)
  elseif r and r.move_type=="NORMAL" then
   local name=(r.borrowedFrom or r.id):match(":MOVE_(.+)$")
   local pitches=comboPitches[name]
-  local beat=name=="SPIKE_CANNON" and shot or (c.pulse or 0)+1
+  local beat=(name=="SPIKE_CANNON" or name=="BARRAGE") and shot or (c.pulse or 0)+1
   pitch=pitches and pitches[beat] or replyPitches[name]
  elseif r and r.move_type=="FIGHTING" then
   local pitches=strikePitches[(r.borrowedFrom or r.id):match(":MOVE_(.+)$")]
