@@ -15,10 +15,10 @@ Try this on Route 1 with a Fire move. Aim **Ember** into dry, tall grass and wat
 | Exposed sludge | An eligible grounded fighter takes periodic damage every half second of exposure, with a chance of poison. Poison and Steel types and fighters with active Acid Armor stand safely on sludge. | Clear exposed sludge with water, heat or Aromatherapy. Ice seals it in place. Melting the ice can expose it again. |
 | Dry sand / wet sand | On opposing dry sand, a grounded fighter’s accuracy is multiplied by 0.80. Wet sand becomes mud and slows grounded walking by 25%, with Ground types exempt from that walking penalty. | Mud Shot and Mud-Slap leave wet sand. A water hit can turn an existing sand patch to mud. |
 | Web | String Shot, Pin Missile and Twineedle can leave patches that slow grounded walking by 35%. Bug types cross freely. | Fire and Flying moves, Cut, Rapid Spin, Egg Bomb, Metal Claw, Steel Wing, Fury Cutter, Silver Wind, Twister and a powered Razor Leaf can clear webs. Aim along the path you need to use. |
-| [Spikes](moves.md#move-spikes) | A cluster hurts the first foe to step on it, then disappears. | [Psychic](moves.md#move-psychic) lifts away enemy clusters centered within 36 pixels of you. [Rapid Spin](moves.md#move-rapid-spin) clears enemy clusters inside its spin radius. Friendly clusters stay put. Walls and solid cover protect clusters behind them. |
+| [Spikes](moves.md#move-spikes) | A cluster hurts the first foe to step on it, then disappears. | [Psychic](moves.md#move-psychic) lifts away enemy clusters centered within 36 pixels of you. [Rapid Spin](moves.md#move-rapid-spin) clears enemy clusters inside its spin radius. [Rock Smash](moves.md#move-rock-smash) clears enemy clusters in its forward sweep. Friendly clusters stay put. Walls and solid cover protect clusters behind them. |
 | A boulder dropped by Rock Tomb | Creates a solid obstacle that interrupts shots and movement. Two physical hits break it. Crunch, Horn Drill, Hyper Beam, Meteor Mash, Megahorn or a physical Fighting move breaks it in one hit. | Use the boulder as cover, circle it, or break it with a multi-hit physical move. Watch for the warning marker before it lands. |
 
-The third shot of [Spike Cannon](moves.md#move-spike-cannon) plants a **three-second Spikes cluster** if it travels its full 145 pixels without hitting anything. Aim past a foe to cover its retreat. The first enemy to step on the cluster takes Spikes damage and consumes it. Psychic and Rapid Spin can clear it. Ordinary Spikes have no timer.
+The third shot of [Spike Cannon](moves.md#move-spike-cannon) plants a **three-second Spikes cluster** if it travels its full 145 pixels without hitting anything. Aim past a foe to cover its retreat. The first enemy to step on the cluster takes Spikes damage and consumes it. Psychic, Rapid Spin and Rock Smash can clear it. Ordinary Spikes have no timer.
 
 [Egg Bomb](moves.md#move-egg-bomb) bursts on contact or at the end of its flight. The blast clears exposed webbing within 20 pixels, even if the egg misses. Walls and solid cover shield webs behind them. Only a direct hit damages a foe.
 
@@ -56,6 +56,8 @@ You can move **Mist, Poison Gas, Smog and Spore** even when the opponent dodges.
 [Surface interactions](../../runtime/mod/surfaces.lua) · [Breakable cover](../../runtime/mod/rock_terrain.lua) · [Water and shoreline movement](../../runtime/mod/water.lua)
 
 ## Breakable cover
+
+[Seismic Toss](moves.md#move-seismic-toss) breaks exposed cover within 18 pixels of a damaging landing. Throw a foe into an ice block to break it. A second block directly behind the first stays intact.
 
 Both sides can use or destroy solid cover. It stops movement and ordinary shots, and counts for [Wall Shelter](passives.md#passive-wall-shelter). A miss can still change the field. Watch the arc at the base of each temporary obstacle. It drains as the obstacle ages and flashes amber in the final second.
 

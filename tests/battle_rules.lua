@@ -1585,6 +1585,65 @@ return function(game)
       print("PASS Fighting impacts, screens, armored startup and kick power by swing")
     end
     do
+      local toss,smash,power="057:MOVE_SEISMIC_TOSS","074:MOVE_ROCK_SMASH","031:MOVE_SUPERPOWER"
+      for _,row in ipairs({{smash,.10,.28},{power,.16,.365},{"107:MOVE_SKY_UPPERCUT",.135,.355},
+          {"237:MOVE_ROLLING_KICK",.105,.285},{"106:MOVE_JUMP_KICK",.115,.305},
+          {"106:MOVE_HI_JUMP_KICK",.155,.385},{"068:MOVE_DYNAMICPUNCH",.17,.4}}) do
+        local key=row[1]
+        prepare(key,23)
+        cast(a,key,1);S.step(w,dt,{})
+        assert(b.hp<1000 and s.hitLag>=row[2] and b.hurt==row[3],key)
+      end
+      prepare(power,23)
+      w.walls={{x=b.x+b.r+4,y=a.y-15,w=3,h=30}}
+      cast(a,power,1)
+      for _=1,8 do S.step(w,dt,{}) end
+      assert(not b.knockback and b.hurt>.45 and b.x<=a.x+27.01)
+
+      local saved=w.rosterSpikes
+      prepare(smash,90)
+      local function trap(owner,x,y) return {x=a.x+x,y=a.y+y,owner=owner} end
+      local friendly,side,back,far=trap(a,21,0),trap(b,19,13),trap(b,-19,0),trap(b,38,0)
+      local short=trap(b,22,2)
+      short.expiresAt=w.time+3
+      w.rosterSpikes={friendly,trap(b,18,0),side,short,back,far}
+      cast(a,smash,1);S.step(w,dt,{})
+      local left=w.rosterSpikes
+      assert(#left==4 and left[1]==friendly and left[2]==side and left[3]==back and left[4]==far)
+      assert(b.hp==1000 and s.hitLag==0)
+      prepare(smash,90)
+      w.rosterSpikes={trap(b,23,0)}
+      w.walls={{x=a.x+14,y=a.y-10,w=2,h=20}}
+      cast(a,smash,1);S.step(w,dt,{})
+      assert(#w.rosterSpikes==1)
+      w.rosterSpikes=saved
+
+      -- A block stops the throw. The landing breaks it and exposed cover
+      -- to the side but cannot reach through it to a second block.
+      prepare(toss,23)
+      local function block(x,y,material)
+        local body={x=a.x+x,y=a.y+y,r=4,material=material,breakable=true,hp=2,maxHp=2}
+        w.solidBodies[#w.solidBodies+1]=body
+        return body
+      end
+      local front=block(62,0,"ice")
+      local hidden=block(71,0,"stone")
+      local flank=block(62-b.r-4,16,"hedge")
+      local outside=block(62-b.r-4,27,"stone")
+      cast(a,toss,1);S.step(w,dt,{})
+      assert(b.toss and b.toss.duration==.31 and b.hp==1000)
+      for _=1,40 do S.step(w,dt,{});if not b.toss then break end end
+      assert(not b.toss and b.hp<1000 and s.hitLag>=.155 and b.hurt==.315)
+      assert(front.hp==0 and hidden.hp==2 and flank.hp==0 and outside.hp==2)
+      prepare(toss,23)
+      local safe=block(62,0,"stone")
+      b.statuses.protect={remaining=1}
+      cast(a,toss,1)
+      for _=1,45 do S.step(w,dt,{}) end
+      assert(not b.toss and b.hp==1000 and safe.hp==2)
+      print("PASS Heavy Fighting contacts, wall stun, directed Spikes clearing and Seismic Toss cover")
+    end
+    do
       local psychic,wave,dream="065:MOVE_PSYCHIC","200:MOVE_PSYWAVE","094:MOVE_DREAM_EATER"
       local traps,forecasts,oldHP,oldSleep=w.rosterSpikes,w.futureStrikes,a.hp,b.sleep
       w.rosterSpikes,w.futureStrikes={},{}

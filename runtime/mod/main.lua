@@ -270,7 +270,7 @@ Misty.Needles = module("needle_art.lua")
 Misty.MoveArt = {
   order={"BUG","GHOST","POISON","ICE","GROUND","ROCK","GRASS","DARK","FLYING","NORMAL","FIGHTING","PSYCHIC"},
   PSYCHIC=module("psychic_moves.lua",kernel,library.moves,Emitters),
-  FIGHTING=module("fighting_moves.lua",kernel,library.moves),
+  FIGHTING=module("fighting_moves.lua",kernel,library.moves,module("heavy_fighting.lua",kernel)),
   NORMAL=module("normal_moves.lua",kernel,library.moves,Emitters,module("sound_moves.lua",kernel,Emitters),
     module("combo_moves.lua",kernel,Emitters),module("power_moves.lua",kernel,Emitters),
     module("strike_moves.lua",kernel,Emitters,Misty.Needles)),

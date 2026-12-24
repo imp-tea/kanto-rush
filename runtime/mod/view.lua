@@ -582,7 +582,6 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         y=y+water.dip(body,not material and mistyStats.visualScale(actor)or 1,wet,w.time,actor.species,actor.facing)
         y=y+buried*(height+4)-leap
         if not material then y=y-water.Ledges.lift(actor)end
-        if actor.toss then y=y-14*math.sin(math.pi*actor.toss.age/actor.toss.duration)end
         local phase=kernel.behaviors.phaseAmount(actor)
         if phase>0 then
           g.push()
@@ -595,6 +594,11 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         end
         local pose,clashFlash=impact.clashPose(s,actor)
         local clip,age,loop,dir=kernel.poses.select(pose,lib,clips)
+        if actor.toss then
+          local lift
+          lift,dir=moveArt.FIGHTING.tossPose(actor.toss,dir or actor.facing,fx)
+          y=y-lift
+        end
         if s.safari and s.safari.pilot and actor.id==2 then
           local p=s.safari.pilot
           if p.phase=="pawing" then
@@ -614,7 +618,12 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         local dodging=kernel.sim.dodgeInvulnerable(w,actor) and math.floor(actor.dodge.age/.045)%2==0
         local tint,dx,dy=impact.pose(actor,s.age)
         if fx and actor.attack and not material then
-          local shiftX,shiftY=moveArt.NORMAL.pose(actor)
+          local shiftX,shiftY
+          if moveArt.FIGHTING.replacesContact(actor.attack.key) then
+            shiftX,shiftY,age,dir=moveArt.FIGHTING.pose(actor,age,dir)
+          else
+            shiftX,shiftY=moveArt.NORMAL.pose(actor)
+          end
           dx,dy=dx+shiftX,dy+shiftY
           local facing,lift=moveArt.NORMAL.idlePose(actor,clip)
           if facing then
@@ -1157,7 +1166,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     for _,e in ipairs(w.effects) do
       local age=battleFlow.blastVisualAge(e)
       local key=e.precastKey or e.impactKey or e.releaseKey
-      if e.contactKey and moveArt.NORMAL.replacesContact(e.contactKey) then key=e.contactKey end
+      if e.contactKey and (moveArt.NORMAL.replacesContact(e.contactKey) or moveArt.FIGHTING.replacesContact(e.contactKey)) then key=e.contactKey end
       if e.statusKey and (moveArt.PSYCHIC.replaces(e.statusKey) or moveArt.NORMAL.replaces(e.statusKey)) then key=e.statusKey end
       if not key and e.chargeKey and (moveArt.FLYING.replaces(e.chargeKey) or moveArt.FIGHTING.replaces(e.chargeKey)) then key=e.chargeKey end
       local recipe=key and lib.moves[key]

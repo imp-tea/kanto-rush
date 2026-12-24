@@ -158,6 +158,7 @@ NUMBERS = (
     )
     | ASSISTANCE
 )
+NUMBERS.update({"throw_seconds", "landing_radius"})
 NUMBERS.update({"end_stun", "regen_fraction", "strafe_power", "status_stages", "impact_scale", "min_hit_stop"})
 NUMBERS.update({"finisher_hit_stop", "finisher_hit_stun", "conductive_status_chance",
                 "sludge_status_chance", "confused_status_chance", "slippery_status_chance"})

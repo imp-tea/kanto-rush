@@ -58,11 +58,15 @@
     },
     "MOVE_SEISMIC_TOSS": {
       "cost": 24,
-      "description": "Grab and throw a nearby foe; landing deals damage equal to your level.",
+      "description": "Throw a foe for level damage and smash nearby cover on landing.",
       "behavior": {
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.155,
+        "hit_stun": 0.315,
+        "throw_seconds": 0.31,
+        "landing_radius": 18,
         "revision": "toss",
         "range": 26,
         "cooldown": 2.4,

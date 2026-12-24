@@ -83,7 +83,8 @@ return function(kernel,lib,VFX,ground,flames,waterMoves,electricMoves,steelMoves
     local super=attack.effectiveness and (attack.effectiveness[target] or 1)>1
     local ko=target.hp<=0
     -- Leave space for the close-range silhouettes during the contact hold.
-    local customContact=t=="NORMAL" and moveArt.NORMAL.replacesContact(attack.key)
+    local art=moveArt[t]
+    local customContact=art and art.replacesContact and art.replacesContact(attack.key)
     local scale=customContact and .34 or channel and .45 or 1
     -- No light burst on ordinary hits (playtest feedback); knockouts keep theirs.
     if not channel and not customContact then
@@ -92,7 +93,6 @@ return function(kernel,lib,VFX,ground,flames,waterMoves,electricMoves,steelMoves
     end
     local sparks=math.floor(math.min(20,5+q*40)*(super and 1.5 or 1)*scale+.5)
     fx:emit{x=x,y=y,z=z,n=sparks,kind="streak",speed={80,190},dir={dx,dy},spread=1.25,vz={-30,60},drag=8,life={.12,.26},ramp=ramp,edge=dark(ramp),thick=q>=.1}
-    local art=moveArt[t]
     local custom=art and art.hit(s,target,attack,recipe,damage,hitIndex)
     if not (custom or t=="STEEL" and steelMoves.hit(fx,attack,x,y-z) or t=="DRAGON" and dragonMoves.hit(fx,attack,x,y-z)) then
       typeExtras(fx,t,ramp,x,y,z,dx,dy,q,channel)

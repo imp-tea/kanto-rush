@@ -97,9 +97,10 @@ return function(K)
      return true
     end
    end
-   if (B.config(r).revision~='toss' and not c.vitalThrowDistance) or S.startupArmored(w,b) or (b.attack and b.statuses.withdraw and b.attack==b.statuses.withdraw.cast) then return defer and defer(a,b,r,c,amount)end
+   local tune=B.config(r)
+   if (tune.revision~='toss' and not c.vitalThrowDistance) or S.startupArmored(w,b) or (b.attack and b.statuses.withdraw and b.attack==b.statuses.withdraw.cast) then return defer and defer(a,b,r,c,amount)end
    if b.toss then return true end
-   local t={owner=a,target=b,recipe=r,cast=c,damage=amount,age=0,duration=.22,dx=c.dx,dy=c.dy,distance=c.vitalThrowDistance or B.pushDistance(45)}
+   local t={owner=a,target=b,recipe=r,cast=c,damage=amount,age=0,duration=tune.throw_seconds or .22,dx=c.dx,dy=c.dy,distance=c.vitalThrowDistance or B.pushDistance(45)}
    if w.physicalPush then t.distance=w.physicalPush(a,r,c,t.distance) end
    b.toss=t;B.interrupt(b);b.dodge=nil;b.knockback=nil
    w.tosses[#w.tosses+1]=t;return true
@@ -152,7 +153,14 @@ return function(K)
       if amount>0 and w.guardDirectDamage then amount=math.min(amount,w.guardDirectDamage(b,t.damage,t.owner,t.recipe,t.cast)) end
       if amount>0 and w.heldSurvival then amount=w.heldSurvival(b,t.cast,amount) end
       if amount>0 then
-       b.hp=b.hp-amount;b.hurt=w.rules.combat.hurt_seconds;b.invulnerable=w.rules.combat.invulnerability_seconds
+       local tune=B.config(t.recipe)
+       b.hp=b.hp-amount;b.hurt=math.max(w.rules.combat.hurt_seconds,tune.hit_stun or 0)
+       b.invulnerable=w.rules.combat.invulnerability_seconds
+       -- Resolve the slam at the collision-limited landing point. Only the
+       -- thrown fighter takes damage, even when several bodies are nearby.
+       if tune.landing_radius and w.hitAreaObstacles then
+        w.hitAreaObstacles(b.x,b.y,tune.landing_radius,t.recipe,t.cast)
+       end
        b.age=0;B.wakeOnHit(b);b.statuses.freeze=nil
        B.confusionHit(b,t.cast,b.statuses.confuse)
        if b.onHealthChange then b.onHealthChange(b,-amount,t.cast)end
@@ -160,7 +168,8 @@ return function(K)
        if w.afterHit then w.afterHit(t.owner,b,t.recipe,t.cast,amount,1)end
        if w.checkHeldItems then w.checkHeldItems(b);w.checkHeldItems(t.owner) end
       end
-      S.effect(w,237,b.x+b.hurtX,b.y+b.hurtY,t.cast.facing)
+      local effect=S.effect(w,237,b.x+b.hurtX,b.y+b.hurtY,t.cast.facing)
+      if effect then effect.impactKey=t.cast.key end
       S.event(w,'hit',t.owner,t.recipe.name..'  -'..amount,b.x,b.y-20);S.finishRound(w)
      end
     end

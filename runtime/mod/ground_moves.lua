@@ -459,10 +459,13 @@ local function crest(e,t)
 end
 function T.floorWaves(fx,add)
   for _,e in ipairs(fx.ground) do
-    if e.quake and e.name~='DIG' then
+    if e.slam or e.quake and e.name~='DIG' then
       local t=unit(e.age/e.life)
       local front,width=crest(e,t)
       local height=(e.name=='MAGNITUDE' and 3+3.5*e.power or 8)*unit(t*9)*unit((1-t)*3)
+      if e.slam then
+        front,width,height=e.r*ease(t),7,4.5*unit(t*8)*unit((1-t)*2)
+      end
       local layer=add(e.x,e.y,function(x,y)
         ripple(x,y,front,width,height)
       end,-math.huge)
@@ -691,7 +694,7 @@ function T.collect(s,add,visible)
         g.rotate(e.angle)
         club(t,e.r,false)
       end)
-    elseif not e.plant then layer(add,e.x,e.y,false,function() spray(e,t) end) end
+    elseif not e.plant and not e.slam then layer(add,e.x,e.y,false,function() spray(e,t) end) end
   end
 end
 local function push(s,e)

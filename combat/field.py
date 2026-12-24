@@ -344,6 +344,7 @@ def build_field(target, library, inputs):
             status_multiplier=None,
         ),
         "ROCK_SMASH": dict(
+            min_hit_stop=0.10, hit_stun=0.28,
             range=24,
             radius=7,
             damage=12,
@@ -415,7 +416,7 @@ def build_field(target, library, inputs):
         "TACKLE": "Rush forward up to 9 px and knock the foe back.",
         "CUT": "Sweep in a circle to hit foes, slice webs and clear planted cover.",
         "SAND_ATTACK": "Throw sand that spoils a foe’s aim and deposits loose sand at impact.",
-        "ROCK_SMASH": "Smash ice in front of you and leave a struck foe’s defenses exposed.",
+        "ROCK_SMASH": "Smash ice and enemy Spikes ahead and expose a struck foe’s defenses.",
         "FIRE_PUNCH": "Strike with a fiery fist that may leave a lasting burn.",
         "ICE_PUNCH": "Slow a foe with an icy punch; freeze one already slowed.",
         "THUNDERPUNCH": "Land a charged punch that staggers and stops stamina recovery.",

@@ -5,11 +5,14 @@ local Auto={};Auto.__index=Auto
 -- last blow of the rampage a lower, heavier note.
 local dragonPitches={DRAGON_CLAW=.81,DRAGONBREATH=1.18,DRAGON_RAGE=.8,TWISTER=.9}
 local outragePitches={1.13,1,.72}
-local kickPitches={DOUBLE_KICK={1.1,.84},TRIPLE_KICK={1.18,1,.79}}
+local strikePitches={DOUBLE_KICK={1.1,.84},TRIPLE_KICK={1.18,1,.79},
+ SEISMIC_TOSS={.79},SKY_UPPERCUT={1.15},ROLLING_KICK={1.12},ROCK_SMASH={.95},
+ JUMP_KICK={1.08},HI_JUMP_KICK={.85},DYNAMICPUNCH={.82},SUPERPOWER={.74}}
 local comboPitches={THRASH={1.09,.93,.68},SPIKE_CANNON={1.22,1.36,.85},
  COMET_PUNCH={1.05,1.23,.72},FURY_SWIPES={1.22,1.08,.84},
  FURY_ATTACK={.97,1.16,.81},DOUBLESLAP={1.24,1.44,.91}}
 local callPitches={HORN_DRILL=.76,SKULL_BASH=.77,FAKE_OUT=1.28,SONICBOOM=.79,SPIKE_CANNON=1.34,
+ SEISMIC_TOSS=.84,ROLLING_KICK=1.22,JUMP_KICK=1.13,HI_JUMP_KICK=.87,DYNAMICPUNCH=.9,SUPERPOWER=.8,
  HYPER_BEAM=.84,GROWL=.91,SNORE=.69,HYPER_VOICE=.8,UPROAR=.95,
  WIDE_SLASH=.8,VICEGRIP=.74,DIZZY_PUNCH=1.32,FALSE_SWIPE=1.27}
 local replyPitches={SKULL_BASH=.72,HEADBUTT=.84,HORN_DRILL=.71,EGG_BOMB=.82,SONICBOOM=1.19,FAKE_OUT=1.2,
@@ -95,7 +98,7 @@ function Auto:impact(a,b,r,c,shot)
   local beat=name=="SPIKE_CANNON" and shot or (c.pulse or 0)+1
   pitch=pitches and pitches[beat] or replyPitches[name]
  elseif r and r.move_type=="FIGHTING" then
-  local pitches=kickPitches[(r.borrowedFrom or r.id):match(":MOVE_(.+)$")]
+  local pitches=strikePitches[(r.borrowedFrom or r.id):match(":MOVE_(.+)$")]
   if pitches then pitch=pitches[(c.pulse or 0)+1] end
  end
  self.audio:limited(p.impact,b,interval,{gain=p.channel and .10 or p.impact_gain,pitch=pitch,priority=3,maxAge=.8,role='impact'})

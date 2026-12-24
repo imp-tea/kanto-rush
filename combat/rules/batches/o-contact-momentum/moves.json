@@ -321,12 +321,15 @@
     },
     "MOVE_SUPERPOWER": {
       "cost": 30.0,
-      "description": "Unleash a crushing blow that leaves you weaker afterward.",
+      "description": "Slam a foe into a wall for extra stagger. Your Attack and Defense fall.",
       "behavior": {
         "kind": "melee",
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.16,
+        "hit_stun": 0.365,
+        "wall_stun": 0.2,
         "revision": "o_superpower",
         "range": 22,
         "radius": 6,

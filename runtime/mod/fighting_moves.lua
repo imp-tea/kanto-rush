@@ -1,6 +1,6 @@
 -- Fighting moves draw their windup and each swing from the live attack clock.
 -- Only actual contacts leave marks, which can outlast the attacker's pose.
-local K,moves=...
+local K,moves,heavy=...
 local S,g=K.sim,love.graphics
 local pi,sin,cos,abs=math.pi,math.sin,math.cos,math.abs
 local tau=2*pi
@@ -23,7 +23,15 @@ local function name(key)
   local r=moves[key]
   if r and r.move_type=="FIGHTING" then return (r.borrowedFrom or key):match(":MOVE_(.+)$") end
 end
-function T.replaces(key) return colors[name(key)] end
+function T.replaces(key)
+  local n=name(key)
+  return colors[n] or heavy.moves[n]
+end
+function T.replacesContact(key) return heavy.moves[name(key)] end
+function T.pose(a,age,dir)
+  return heavy.pose(name(a.attack.key),a.attack,age,dir)
+end
+T.tossPose=heavy.tossPose
 function T.shot() return false end
 function T.attach() end
 local function unit(v) return math.max(0,math.min(1,v)) end
@@ -240,6 +248,7 @@ local function live(w,b,add)
   local c=b.attack
   if not c or b.hp<=0 or c.age<0 then return end
   local n=name(c.key)
+  if heavy.moves[n] then return heavy.live(w,b,c,n,S.config(moves[c.key]),add,layer) end
   if not colors[n] then return end
   local elapsed=c.age-c.release
   local h=math.atan2(c.dy,c.dx)
@@ -336,12 +345,20 @@ function T.collect(s,add,visible)
   for _,b in ipairs(s.world.actors) do
     if visible(b) then live(s.world,b,add) end
   end
+  for _,t in ipairs(s.world.tosses or {}) do
+    if visible(t.target) and S.config(t.recipe).landing_radius then heavy.flight(t,add,layer) end
+  end
   for _,e in ipairs(s.vfx.fighting) do
-    layer(add,e.x,e.y,false,function() impact(e,e.age/e.life) end)
+    local paint=heavy.moves[e.name] and heavy.impact or impact
+    layer(add,e.x,e.y,false,function() paint(e,e.age/e.life) end)
   end
 end
 function T.hit(s,b,c,r,damage,hitIndex)
   local n=name(c.key)
+  -- A throw against startup armor can resolve as an ordinary numbered
+  -- melee hit. Only the deferred, unnumbered landing gets the ground wave.
+  if n=="SEISMIC_TOSS" and hitIndex then return false end
+  if heavy.moves[n] then return heavy.hit(s,b,c,n,S.config(r)) end
   if not colors[n] then return false end
   local events=s.vfx.fighting
   local count=S.config(r).hit_count or 1

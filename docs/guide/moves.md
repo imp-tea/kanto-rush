@@ -311,7 +311,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-roar"></a>**Roar** | Normal · Status | 19 | 2.6 | Drive a foe back up to 100 px and stun it when it stops. |
 | <a name="move-rock-blast"></a>**Rock Blast** | Rock · Physical | 23 | 3.45 | Hurl three stones down the same narrow lane. |
 | <a name="move-rock-slide"></a>**Rock Slide** | Rock · Physical | 25 | 4.5 | Knock foes back and shatter ice. Leave two flanking boulders for 4s. |
-| <a name="move-rock-smash"></a>**Rock Smash** | Fighting · Physical | 14 | 1.3 | Smash ice in front of you and leave a struck foe’s defenses exposed. |
+| <a name="move-rock-smash"></a>**Rock Smash** | Fighting · Physical | 14 | 1.3 | Smash ice and enemy [Spikes](terrain.md#reading-the-ground) ahead and expose a struck foe’s defenses. |
 | <a name="move-rock-throw"></a>**Rock Throw** | Rock · Physical | 14 | 1.8 | Hurl a stone that knocks its target back. |
 | <a name="move-rock-tomb"></a>**Rock Tomb** | Rock · Physical | 26 | 9 | Drop a boulder that stays as breakable cover. |
 | <a name="move-role-play"></a>**Role Play** | Psychic · Status | 20 | 7 | Borrow a visible foe's strongest attack stat for seven seconds, up to thirty percent. |
@@ -331,7 +331,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-scratch"></a>**Scratch** | Normal · Physical | 12 | 0.55 | Swipe quickly at a nearby foe. |
 | <a name="move-screech"></a>**Screech** | Normal · Status | 18 | 4.5 | Lower Defense by two stages for five seconds. A successful drop also breaks Reflect. |
 | <a name="move-secret-power"></a>**Secret Power** | Normal · Physical | 20 | 2.2 | Strike with a bonus effect drawn from the ground beneath you. |
-| <a name="move-seismic-toss"></a>**Seismic Toss** | Fighting · Physical | 24 | 2.4 | Grab and throw a nearby foe. Landing deals damage equal to your level. |
+| <a name="move-seismic-toss"></a>**Seismic Toss** | Fighting · Physical | 24 | 2.4 | Throw a foe for level-based damage. Landing breaks exposed [cover](terrain.md#breakable-cover) within 18 pixels. |
 | <a name="move-selfdestruct"></a>**Selfdestruct** | Normal · Physical | 32 | 15 | Sacrifice yourself in a quick, close-range explosion. |
 | <a name="move-shadow-ball"></a>**Shadow Ball** | Ghost · Special | 25 | 3.9 | Fire an orb with a 25% chance to lower Special Defense for six seconds. The chance rises to 100% against confused foes. |
 | <a name="move-shadow-punch"></a>**Shadow Punch** | Ghost · Physical | 16 | 1.35 | Close 8 px and punch through accuracy and evasion penalties. The target can still dodge or move out of reach. |
@@ -376,7 +376,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-substitute"></a>**Substitute** | Normal · Status | 23 | 10 | Spend one fifth of max HP to leave a decoy that draws attacks. |
 | <a name="move-sunny-day"></a>**Sunny Day** | Fire · Status | 23 | 10 | Call six seconds of sunlight that empowers Fire hits and weakens Water hits. |
 | <a name="move-super-fang"></a>**Super Fang** | Normal · Physical | 25 | 3.8 | Bite away half a foe's current HP, up to 35% of its maximum HP. |
-| <a name="move-superpower"></a>**Superpower** | Fighting · Physical | 30 | 3 | Unleash a crushing blow that leaves you weaker afterward. |
+| <a name="move-superpower"></a>**Superpower** | Fighting · Physical | 30 | 3 | Slam a foe into a wall for 200 ms of extra stagger. Your Attack and Defense drop for four seconds. |
 | <a name="move-supersonic"></a>**Supersonic** | Normal · Status | 17 | 5.25 | Fire a traveling sound ring that makes a foe’s aim sway for five seconds. |
 | <a name="move-surf"></a>**Surf** | Water · Special | 24 | 4.8 | Ride a wave forward, knocking back foes on contact and leaving a trail of wet ground. |
 | <a name="move-swagger"></a>**Swagger** | Normal · Status | 16 | 4 | Disorient a foe for five seconds, but raise its Attack by one stage for that time. |

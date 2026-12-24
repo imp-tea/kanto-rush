@@ -249,12 +249,26 @@ Tackle carries you up to **9 pixels** forward in 100 ms, even on a miss. Use it 
 | [Cross Chop](moves.md#move-cross-chop) | 145 ms | 355 ms |
 | [Double Kick](moves.md#move-double-kick), first kick | 75 ms | 305 ms |
 | Double Kick, second kick | 120 ms | 310 ms |
+| [Dynamicpunch](moves.md#move-dynamicpunch) | 170 ms | 400 ms |
 | [Focus Punch](moves.md#move-focus-punch) | 170 ms | 420 ms |
+| [Hi Jump Kick](moves.md#move-hi-jump-kick) | 155 ms | 385 ms |
+| [Jump Kick](moves.md#move-jump-kick) | 115 ms | 305 ms |
 | [Karate Chop](moves.md#move-karate-chop) | 100 ms | 275 ms |
 | [Low Kick](moves.md#move-low-kick) | 105 ms | 300 ms |
 | [Mach Punch](moves.md#move-mach-punch) | 75 ms | 235 ms |
+| [Rock Smash](moves.md#move-rock-smash) | 100 ms | 280 ms |
+| [Rolling Kick](moves.md#move-rolling-kick) | 105 ms | 285 ms |
+| [Seismic Toss, landing](moves.md#move-seismic-toss) | 155 ms | 315 ms |
+| [Sky Uppercut](moves.md#move-sky-uppercut) | 135 ms | 355 ms |
+| [Superpower](moves.md#move-superpower) | 160 ms | 365 ms |
 | [Triple Kick](moves.md#move-triple-kick), first two kicks | 60 ms | 250 ms |
 | Triple Kick, third kick | 125 ms | 325 ms |
+
+**Seismic Toss** carries the target for 310 ms. A wall, another fighter or [breakable cover](terrain.md#breakable-cover) can cut the travel short. On a damaging landing, the target takes level-based damage and the impact breaks exposed cover within 18 pixels. Other fighters take no splash damage.
+
+**Superpower** adds 200 ms of hit stun if the knockback drives the target into a wall or solid cover. You lose one stage of Attack and Defense for four seconds after release, even on a miss.
+
+**Rock Smash** clears enemy [Spikes](terrain.md#reading-the-ground) and ice in front of you, even if you miss. A hit still exposes the foe’s defenses for six seconds.
 
 **Brick Break** clears [Reflect](moves.md#move-reflect) and [Light Screen](moves.md#move-light-screen) after it deals damage. Reflect still softens the breaking blow. A miss or a blocked attack leaves both screens up. [Barrier](moves.md#move-barrier) spends one layer as usual.
 

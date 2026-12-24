@@ -620,15 +620,31 @@ return function(kernel,ground,Terrain)
     local tune=S.config(recipe)
     local smash=name=="ROCK_SMASH"
     local width=smash and tune.radius or 0
+    local function inSmash(dx,dy)
+      local along=dx*attack.dx+dy*attack.dy
+      local across=dx*attack.dy-dy*attack.dx
+      return along>=0 and max(0,along-tune.range)^2+across^2<=width^2
+    end
+    -- Spikes and frozen cells use the same forward sweep. Check sight
+    -- before melee contact can break a block shielding a cluster.
+    local spikes=self.w.rosterSpikes
+    if smash and spikes then
+      for i=#spikes,1,-1 do
+        local p=spikes[i]
+        local dx,dy=p.x-a.x,p.y-a.y
+        if S.hostile(p.owner,a) and inSmash(dx,dy) and not S.wallTime(self.w,a.x,a.y,dx,dy,0) then
+          table.remove(spikes,i)
+          if self.w.onSpikesLifted then self.w.onSpikesLifted(p) end
+        end
+      end
+    end
     self:each(a.x,a.y,tune.range+width,function(i,px,py)
       local c=self.cells[i]
       if not c then return end
       local dx,dy=px-a.x,py-a.y
       if S.wallTime(self.w,a.x,a.y,dx,dy,0) then return end
       if smash and c.ice then
-        local along=dx*attack.dx+dy*attack.dy
-        local across=dx*attack.dy-dy*attack.dx
-        if along<0 or (max(0,along-tune.range)^2+across^2)>width^2 then return end
+        if not inSmash(dx,dy) then return end
         shatter(self,i,c)
         return
       elseif not smash and not c.ice then

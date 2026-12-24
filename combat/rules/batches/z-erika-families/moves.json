@@ -59,6 +59,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.17,
+        "hit_stun": 0.4,
         "revision": "dynamic_punch",
         "startup_armor": true,
         "status": "confuse",
