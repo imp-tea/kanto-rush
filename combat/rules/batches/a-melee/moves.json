@@ -140,13 +140,14 @@
     },
     "MOVE_MEGA_PUNCH": {
       "cost": 22,
-      "description": "Hold to charge, then release a punch that hits harder and stuns longer.",
+      "description": "Charge for more damage and a longer stun. Full charge breaks cover in one hit.",
       "behavior": {
         "kind": "melee",
         "status": null,
         "hit_count": null
       },
       "tuning": {
+        "min_hit_stop": 0.085,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,
@@ -170,7 +171,7 @@
         "sure_hit": null,
         "min_range": null,
         "interrupt_stun": null,
-        "hit_stun": null,
+        "hit_stun": 0.25,
         "radius": 6,
         "recovery": 0.22,
         "cooldown": 1.5,
@@ -189,13 +190,14 @@
     },
     "MOVE_MEGA_KICK": {
       "cost": 30,
-      "description": "Hold to charge, then release a lunging kick and spring back to where you started.",
+      "description": "Charge a lunging kick and spring back. Full charge breaks cover in one hit.",
       "behavior": {
         "kind": "melee",
         "status": null,
         "hit_count": null
       },
       "tuning": {
+        "min_hit_stop": 0.1,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,
@@ -219,7 +221,7 @@
         "sure_hit": null,
         "min_range": null,
         "interrupt_stun": null,
-        "hit_stun": null,
+        "hit_stun": 0.3,
         "radius": 6,
         "recovery": 0.5,
         "cooldown": 2.2,

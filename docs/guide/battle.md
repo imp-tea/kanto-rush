@@ -199,6 +199,8 @@ Gust costs 22 stamina and cools down in 3.6 seconds. Aim along the edge of a Spo
 | [Hyper Beam](moves.md#move-hyper-beam) | 190 ms | 460 ms |
 | [Hyper Fang](moves.md#move-hyper-fang) | 110 ms | 300 ms |
 | [Hyper Voice](moves.md#move-hyper-voice) | 160 ms | 360 ms |
+| [Mega Kick](moves.md#move-mega-kick) | 100–175 ms | 300 ms |
+| [Mega Punch](moves.md#move-mega-punch) | 85–160 ms | 250 ms |
 | [Pay Day](moves.md#move-pay-day) | 75 ms | 240 ms |
 | [Pound](moves.md#move-pound) | 95 ms | 260 ms |
 | [Present](moves.md#move-present) | 105 ms | 290 ms |
@@ -206,6 +208,8 @@ Gust costs 22 stamina and cools down in 3.6 seconds. Aim along the edge of a Spo
 | [Rapid Spin](moves.md#move-rapid-spin) | 85 ms | 255 ms |
 | [Scratch](moves.md#move-scratch) | 70 ms | 230 ms |
 | [Skull Bash](moves.md#move-skull-bash) | 160 ms | 390 ms |
+| [Slam](moves.md#move-slam) | 140 ms | 350 ms |
+| [Slash](moves.md#move-slash) | 90 ms | 265 ms |
 | [Snore](moves.md#move-snore) | 110 ms | 275 ms |
 | [Sonicboom](moves.md#move-sonicboom) | 95 ms | 260 ms |
 | [Stomp](moves.md#move-stomp) | 145 ms | 500 ms |
@@ -231,6 +235,10 @@ Gust costs 22 stamina and cools down in 3.6 seconds. Aim along the edge of a Spo
 The third strike gets the longer pause even if the first two miss. **Fury Swipes** strikes every 280 ms, leaving a 75 ms window to dodge after a clean hit. **Comet Punch** pushes the foe away on the second punch. Its last hit is a traveling shockwave, so a foe can escape by moving out of its path.
 
 [Barrage](moves.md#move-barrage) fires four seeds. The first three give 45 ms of minimum hit stop and 200 ms of hit stun each. Watch for the larger fourth seed. It knocks the foe back and gives 115 ms of minimum hit stop and 310 ms of hit stun even if the earlier seeds missed. Misses still grow allied cover.
+
+Hold **Mega Punch** or **Mega Kick** for 1.25 seconds to reach full charge. Watch for the flash at the fist or foot. Damage rises from 25% to 125% of the move’s power as the minimum hit stop increases. A full charge breaks [a boulder, ice block or hedge section](terrain.md#breakable-cover) in one blow. Mega Punch also inflicts a stun lasting 0.2 to 1.5 seconds, overlapping the hit stun. Mega Kick springs back after its lunge.
+
+**Slash** cuts exposed webs and **Slam** shatters ground ice in front of you, even on a miss. Dodge through a damaging attack and use Slash within 0.7 seconds for a stronger swing that can cut a hedge in one hit. The outer third of Slam’s reach knocks foes farther away.
 
 **Strength** drives a foe up to 50 pixels. Hitting a wall or solid cover adds 250 ms of stagger. If the obstacle is breakable, the foe stops there and [breaks it](terrain.md#breakable-cover). **Guillotine** can cut through a hedge section in one swing.
 
@@ -269,17 +277,29 @@ Tackle carries you up to **9 pixels** forward in 100 ms, even on a miss. Use it 
 | [Karate Chop](moves.md#move-karate-chop) | 100 ms | 275 ms |
 | [Low Kick](moves.md#move-low-kick) | 105 ms | 300 ms |
 | [Mach Punch](moves.md#move-mach-punch) | 75 ms | 235 ms |
+| [Revenge](moves.md#move-revenge) | 130 ms | 360 ms |
+| [Reversal](moves.md#move-reversal) | 110 ms | 290 ms |
 | [Rock Smash](moves.md#move-rock-smash) | 100 ms | 280 ms |
 | [Rolling Kick](moves.md#move-rolling-kick) | 105 ms | 285 ms |
 | [Seismic Toss, landing](moves.md#move-seismic-toss) | 155 ms | 315 ms |
 | [Sky Uppercut](moves.md#move-sky-uppercut) | 135 ms | 355 ms |
+| [Submission](moves.md#move-submission) | 125 ms | 325 ms |
 | [Superpower](moves.md#move-superpower) | 160 ms | 365 ms |
 | [Triple Kick](moves.md#move-triple-kick), first two kicks | 60 ms | 250 ms |
 | Triple Kick, third kick | 125 ms | 325 ms |
+| [Vital Throw, landing](moves.md#move-vital-throw) | 155 ms | 330 ms |
 
 **Seismic Toss** carries the target for 310 ms. A wall, another fighter or [breakable cover](terrain.md#breakable-cover) can cut the travel short. On a damaging landing, the target takes level-based damage and the impact breaks exposed cover within 18 pixels. Other fighters take no splash damage.
 
 **Superpower** adds 200 ms of hit stun if the knockback drives the target into a wall or solid cover. You lose one stage of Attack and Defense for four seconds after release, even on a miss.
+
+**Vital Throw** guards for 0.75 seconds. Catch a close physical strike within 24 pixels to halve the damage and throw the attacker behind you. The throw lasts 300 ms. A wall or solid cover stops the attacker’s travel and adds 200 ms of stagger on landing. The obstacle stays in place.
+
+**Reversal** pushes the target farther as your HP drops. The same HP thresholds that raise its power increase the push from 5 to 32 pixels before passive effects.
+
+**Revenge** reduces damage from direct hits by 25% during its 0.55-second windup. Taking a hit during that window doubles the power of the return blow.
+
+**Submission** costs a quarter of the damage dealt in recoil.
 
 **Rock Smash** clears enemy [Spikes](terrain.md#reading-the-ground) and ice in front of you, even if you miss. A hit still exposes the foe’s defenses for six seconds.
 

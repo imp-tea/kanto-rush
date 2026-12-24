@@ -1,6 +1,6 @@
 -- Fighting moves draw their windup and each swing from the live attack clock.
 -- Only actual contacts leave marks, which can outlast the attacker's pose.
-local K,moves,heavy=...
+local K,moves,heavy,grapple=...
 local S,g=K.sim,love.graphics
 local pi,sin,cos,abs=math.pi,math.sin,math.cos,math.abs
 local tau=2*pi
@@ -25,13 +25,22 @@ local function name(key)
 end
 function T.replaces(key)
   local n=name(key)
-  return colors[n] or heavy.moves[n]
+  return colors[n] or heavy.moves[n] or grapple.moves[n]
 end
-function T.replacesContact(key) return heavy.moves[name(key)] end
+function T.replacesContact(key)
+  local n=name(key)
+  return heavy.moves[n] or grapple.moves[n]
+end
 function T.pose(a,age,dir)
-  return heavy.pose(name(a.attack.key),a.attack,age,dir)
+  local n=name(a.attack.key)
+  if grapple.moves[n] then return grapple.pose(n,a,age,dir) end
+  return heavy.pose(n,a.attack,age,dir)
 end
-T.tossPose=heavy.tossPose
+T.pivot=grapple.pivot
+function T.tossPose(toss,dir,fx)
+  if fx and toss.cast.vitalThrowDistance then return grapple.tossPose(toss,dir) end
+  return heavy.tossPose(toss,dir,fx)
+end
 function T.shot() return false end
 function T.attach() end
 local function unit(v) return math.max(0,math.min(1,v)) end
@@ -248,6 +257,7 @@ local function live(w,b,add)
   local c=b.attack
   if not c or b.hp<=0 or c.age<0 then return end
   local n=name(c.key)
+  if grapple.moves[n] then return grapple.live(w,b,c,n,S.config(moves[c.key]),add,layer) end
   if heavy.moves[n] then return heavy.live(w,b,c,n,S.config(moves[c.key]),add,layer) end
   if not colors[n] then return end
   local elapsed=c.age-c.release
@@ -343,13 +353,19 @@ local function impact(e,t)
 end
 function T.collect(s,add,visible)
   for _,b in ipairs(s.world.actors) do
-    if visible(b) then live(s.world,b,add) end
+    if visible(b) then
+      live(s.world,b,add)
+      if b.statuses.vital_throw then grapple.guard(s.world,b,add,layer) end
+    end
   end
   for _,t in ipairs(s.world.tosses or {}) do
-    if visible(t.target) and S.config(t.recipe).landing_radius then heavy.flight(t,add,layer) end
+    if visible(t.target) then
+      if t.cast.vitalThrowDistance then grapple.flight(t,add,layer)
+      elseif S.config(t.recipe).landing_radius then heavy.flight(t,add,layer) end
+    end
   end
   for _,e in ipairs(s.vfx.fighting) do
-    local paint=heavy.moves[e.name] and heavy.impact or impact
+    local paint=grapple.moves[e.name] and grapple.impact or heavy.moves[e.name] and heavy.impact or impact
     layer(add,e.x,e.y,false,function() paint(e,e.age/e.life) end)
   end
 end
@@ -358,6 +374,7 @@ function T.hit(s,b,c,r,damage,hitIndex)
   -- A throw against startup armor can resolve as an ordinary numbered
   -- melee hit. Only the deferred, unnumbered landing gets the ground wave.
   if n=="SEISMIC_TOSS" and hitIndex then return false end
+  if grapple.moves[n] then return grapple.hit(s,b,c,n,hitIndex) end
   if heavy.moves[n] then return heavy.hit(s,b,c,n,S.config(r)) end
   if not colors[n] then return false end
   local events=s.vfx.fighting

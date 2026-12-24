@@ -226,8 +226,8 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-mean-look"></a>**Mean Look** | Normal · Status | 20 | 7.5 | Hold a visible foe in battle, preventing escape or voluntary swaps. |
 | <a name="move-meditate"></a>**Meditate** | Psychic · Status | 18 | 6 | Focus to raise Attack by one stage for eight seconds. |
 | <a name="move-mega-drain"></a>**Mega Drain** | Grass · Special | 2 per 0.2 s | 2 | Hold to drain a foe within 60 pixels through a mobile healing tether. |
-| <a name="move-mega-kick"></a>**Mega Kick** | Normal · Physical | 30 | 2.2 | Hold to charge, then release a lunging kick and spring back to where you started. |
-| <a name="move-mega-punch"></a>**Mega Punch** | Normal · Physical | 22 | 1.5 | Hold to charge, then release a punch that hits harder and stuns longer. |
+| <a name="move-mega-kick"></a>**Mega Kick** | Normal · Physical | 30 | 2.2 | Charge a lunging kick and spring back. A full charge breaks cover. |
+| <a name="move-mega-punch"></a>**Mega Punch** | Normal · Physical | 22 | 1.5 | Charge for a harder punch and a longer stun. A full charge breaks cover. |
 | <a name="move-megahorn"></a>**Megahorn** | Bug · Physical | 33 | 3 | Charge through a narrow lane. Break a Rock Tomb boulder in one hit. |
 | <a name="move-memento"></a>**Memento** | Dark · Status | 24 | 12 | Sacrifice a quarter of your maximum HP to sharply lower nearby foes’ Attack and Special Attack. |
 | <a name="move-metal-claw"></a>**Metal Claw** | Steel · Physical | 18 | 0.6 | Rake a nearby foe and cut through webs in your swing, even on a miss. |
@@ -307,7 +307,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-rest"></a>**Rest** | Psychic · Status | 32 | 10 | Fall asleep to cleanse ailments and recover half your HP. |
 | <a name="move-return"></a>**Return** | Normal · Physical | 16 | 2 | Strike with power that grows with your friendship. |
 | <a name="move-revenge"></a>**Revenge** | Fighting · Physical | 24 | 2.6 | Brace through incoming damage and strike twice as hard if hit during startup. |
-| <a name="move-reversal"></a>**Reversal** | Fighting · Physical | 17 | 2.5 | Drive forward with a strike that gets stronger as your HP falls. |
+| <a name="move-reversal"></a>**Reversal** | Fighting · Physical | 17 | 2.5 | Drive forward with a strike that hits harder and pushes farther as your HP falls. |
 | <a name="move-roar"></a>**Roar** | Normal · Status | 19 | 2.6 | Drive a foe back up to 100 px and stun it when it stops. |
 | <a name="move-rock-blast"></a>**Rock Blast** | Rock · Physical | 23 | 3.45 | Hurl three stones down the same narrow lane. |
 | <a name="move-rock-slide"></a>**Rock Slide** | Rock · Physical | 25 | 4.5 | Knock foes back and shatter ice. Leave two flanking boulders for 4s. |
@@ -345,8 +345,8 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-skull-bash"></a>**Skull Bash** | Normal · Physical | 28 | 3 | Brace without flinching, track your foe and charge. A wall collision adds 0.2 seconds of stagger. |
 | <a name="move-sky-attack"></a>**Sky Attack** | Flying · Physical | 27 | 4.3 | Gather strength, then rush forward with an armored wing strike. |
 | <a name="move-sky-uppercut"></a>**Sky Uppercut** | Fighting · Physical | 21 | 2.5 | Drive a rising punch through the foe and knock it back. |
-| <a name="move-slam"></a>**Slam** | Normal · Physical | 22 | 1.5 | Deliver a heavy strike. Its outer reach knocks foes farther away. |
-| <a name="move-slash"></a>**Slash** | Normal · Physical | 18 | 1.25 | Slash harder after dodging an incoming attack. |
+| <a name="move-slam"></a>**Slam** | Normal · Physical | 22 | 1.5 | Shatter icy ground in front of you. The outer third of the swing knocks foes farther away. |
+| <a name="move-slash"></a>**Slash** | Normal · Physical | 18 | 1.25 | Cut through webs. Evade an attack to power up the swing and cut through hedges. |
 | <a name="move-sleep-powder"></a>**Sleep Powder** | Grass · Status | 24 | 9 | Scatter sleeping dust around you. Foes sleep for up to 2.75 seconds until struck. |
 | <a name="move-sleep-talk"></a>**Sleep Talk** | Normal · Status | 12 | 3.5 | While asleep, release a damaging move from your active set without waking. |
 | <a name="move-sludge"></a>**Sludge** | Poison · Special | 20 | 2.85 | Lob a sticky glob that slows a foe and may poison it. |
@@ -426,7 +426,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-vacuum-cut"></a>**Vacuum-Cut** | Flying · Special | 20 | 3.75 | Slice the air in a circle, cutting webs and striking foes in reach. Learned 10 levels after [Cut](controls.md#known-moves). |
 | <a name="move-vicegrip"></a>**Vicegrip** | Normal · Physical | 14 | 1.9 | Catch the foe between your claws and briefly pin it. |
 | <a name="move-vine-whip"></a>**Vine Whip** | Grass · Physical | 13 | 1.3 | Snap two vines without flinching during startup. Their meeting point hits harder and stuns. |
-| <a name="move-vital-throw"></a>**Vital Throw** | Fighting · Physical | 24 | 3.5 | Catch a close physical strike, halve its damage and throw the attacker behind you. |
+| <a name="move-vital-throw"></a>**Vital Throw** | Fighting · Physical | 24 | 3.5 | Catch a close physical strike, halve its damage and throw the attacker behind you. A wall or solid cover adds stagger. |
 | <a name="move-volt-tackle"></a>**Volt Tackle** | Electric · Physical | 24 | 3.2 | Charge in with an electric tackle that recoils on contact and stuns the target. |
 
 ## W

@@ -569,9 +569,9 @@ return function(kernel,ground,Terrain)
     elseif name=="SILVER_WIND" or name=="VACUUM_CUT" or name=="CUT" then
       self:clearWeb(a.x,a.y,S.config(recipe).range,self.onTornWeb)
     end
-    local cutter=name=="FURY_CUTTER"
+    local cutter=name=="FURY_CUTTER" or name=="SLASH"
     local blade=name=="METAL_CLAW" or name=="STEEL_WING"
-    local iceBreaker=name=="IRON_TAIL" or name=="STOMP"
+    local iceBreaker=name=="IRON_TAIL" or name=="STOMP" or name=="SLAM"
     local claw=name=="DRAGON_CLAW"
     if claw or iceBreaker or self.webCount>0 and (cutter or blade or clearsWeb(moveType(recipe)) or name=="WHIRLWIND") then
       local tune=S.config(recipe)
@@ -593,7 +593,7 @@ return function(kernel,ground,Terrain)
               if self.onUproot then self.onUproot(px,py) end
             elseif iceBreaker then
               shatter(self,i,c)
-              if name=="STOMP" and self.onIceBreak then self.onIceBreak(px,py) end
+              if (name=="STOMP" or name=="SLAM") and self.onIceBreak then self.onIceBreak(px,py) end
             else removeWeb(self,i,c) end
             if cutter and self.onTornWeb then self.onTornWeb(px,py) end
             if (name=="IRON_TAIL" or blade) and self.onSteelCut then self.onSteelCut(px,py,iceBreaker) end

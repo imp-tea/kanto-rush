@@ -1,6 +1,6 @@
 -- Sweeps are drawn in the cast's local frame. Detached impacts stay at
 -- the hit position, so a target can slide clear of its own hit flash.
-local K,emitters=...
+local K,emitters,art=...
 local Damage=require("src.core.game3.battle.damage")
 local S,g=K.sim,love.graphics
 local pi,cos,sin,abs,min,max=math.pi,math.cos,math.sin,math.abs,math.min,math.max
@@ -18,53 +18,8 @@ local wine={.51,.045,.14}
 local red={.96,.17,.21}
 local leaf={.59,.82,.21}
 local pine={.19,.36,.09}
-local function unit(t) return min(1,max(0,t)) end
-local function out(t) return 1-(1-unit(t))^3 end
-local function angle(c) return math.atan2(c.dy,c.dx) end
-local function tint(c,a) g.setColor(c[1],c[2],c[3],a) end
-local function oval(c,a,x,y,r,h)
-  if r>0 and h>0 then tint(c,a);g.ellipse("fill",x,y,r,h,20) end
-end
-local function glint(x,y,d,a)
-  if d<.5 then return end
-  local w=d*.19
-  tint(white,a)
-  g.polygon("fill",x-d,y,x,y-w,x+d,y,x,y+w)
-  g.polygon("fill",x,y-d,x-w,y,x,y+d,x+w,y)
-end
-
--- A curved double taper with a separate cutting edge. The gradient runs
--- across the stroke and follows the normal as the blade turns.
-local path={}
-local function stroke(shade,face,edge,a,width,x,y,cx,cy,ex,ey)
-  if a<=0 or width<.2 then return end
-  local ax,ay,bx,by,dx,dy=x,y,x,y,x,y
-  for i=1,12 do
-    local t=i/12
-    local u=1-t
-    local px,py=u*u*x+2*t*u*cx+t*t*ex,u*u*y+2*t*u*cy+t*t*ey
-    local vx,vy=u*(cx-x)+t*(ex-cx),u*(cy-y)+t*(ey-cy)
-    local w=width*4*t*u/max(.01,(vx*vx+vy*vy)^.5)
-    local nx,ny=-vy*w,vx*w
-    local x1,y1,x2,y2=px-nx*.6,py-ny*.6,px+nx*.6,py+ny*.6
-    tint(shade,a)
-    g.polygon("fill",ax,ay,bx,by,x2,y2,x1,y1)
-    local x3,y3=px-nx*.32,py-ny*.32
-    tint(face,a)
-    g.polygon("fill",dx,dy,bx,by,x2,y2,x3,y3)
-    ax,ay,bx,by,dx,dy=x1,y1,x2,y2,x3,y3
-  end
-  if edge then
-    tint(edge,a)
-    g.setLineWidth(1)
-    for i=1,11 do
-      local t=i/12
-      local u=1-t
-      path[2*i-1],path[2*i]=u*u*x+2*t*u*cx+t*t*ex,u*u*y+2*t*u*cy+t*t*ey
-    end
-    g.line(path)
-  end
-end
+local unit,out,angle,tint=art.unit,art.out,art.angle,art.tint
+local oval,glint,stroke=art.oval,art.glint,art.stroke
 
 local function fury(a)
   return (Damage.flailPower(a.hp,a.maxHP)-20)/180

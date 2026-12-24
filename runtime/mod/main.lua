@@ -267,13 +267,16 @@ Water.Moves = module("water_moves.lua",kernel,Emitters)
 Misty.SteelMoves = module("steel_moves.lua",kernel,library.moves)
 Misty.DragonMoves = module("dragon_moves.lua",kernel,library.moves,Emitters)
 Misty.Needles = module("needle_art.lua")
+Misty.StrikeArt = module("strike_art.lua")
 Misty.MoveArt = {
   order={"BUG","GHOST","POISON","ICE","GROUND","ROCK","GRASS","DARK","FLYING","NORMAL","FIGHTING","PSYCHIC"},
   PSYCHIC=module("psychic_moves.lua",kernel,library.moves,Emitters),
-  FIGHTING=module("fighting_moves.lua",kernel,library.moves,module("heavy_fighting.lua",kernel)),
+  FIGHTING=module("fighting_moves.lua",kernel,library.moves,module("heavy_fighting.lua",kernel),
+    module("grapple_moves.lua",kernel,Misty.StrikeArt)),
   NORMAL=module("normal_moves.lua",kernel,library.moves,Emitters,module("sound_moves.lua",kernel,Emitters),
     module("combo_moves.lua",kernel,Emitters),module("power_moves.lua",kernel,Emitters),
-    module("strike_moves.lua",kernel,Emitters,Misty.Needles),module("wild_moves.lua",kernel,Emitters)),
+    module("strike_moves.lua",kernel,Emitters,Misty.Needles),module("wild_moves.lua",kernel,Emitters,Misty.StrikeArt),
+    module("charged_strikes.lua",Misty.StrikeArt)),
   GRASS=module("grass_moves.lua",kernel,library.moves,Emitters,Vines),
   DARK=module("dark_moves.lua",kernel,library.moves,Emitters),
   FLYING=module("flying_moves.lua",kernel,library.moves,Emitters),

@@ -2,6 +2,7 @@
 -- remain shared; this module owns casts, collision-safe rushes and earned effects.
 return function(K)
  local S,B,Shapes=K.sim,K.behaviors,K.combat_shapes
+ local Damage=require("src.core.game3.battle.damage")
  local O={meteorSource='o:meteor_mash',superSource='o:superpower'}
  O.roll={uses=5,basePower=12,distance=20,seconds=.20,finalPush=15}
  function O.rollPower(use)return O.roll.basePower*2^(use-1)end
@@ -122,6 +123,10 @@ return function(K)
   w.beforeHit=function(a,b,r,c,shot)
    if before and before(a,b,r,c,shot)==false then return false end
    local rev=config(r).revision
+   -- Snapshot the native low-HP band before reactions can change the user's HP.
+   if (r.borrowedFrom or r.id or c.key or ''):match(':MOVE_REVERSAL$') then
+    c.reversalPower=Damage.flailPower(a.hp,a.maxHP)
+   end
    if rushes[rev]then c.oEnemyContact=true end
    if rev=='o_meteor'then
     c.oRecoverySnapshot=c.oRecoverySnapshot or{};c.oRecoverySnapshot[b]=O.recovering(w,b)
@@ -129,6 +134,7 @@ return function(K)
   end
   local push=w.hitPush
   w.hitPush=function(a,b,r,c,shot)
+   if c.reversalPower then return c.reversalPower/10 end
    if config(r).revision=='o_roll' then return c.rolloutUse==O.roll.uses and O.roll.finalPush or 0 end
    return push and push(a,b,r,c,shot)
   end

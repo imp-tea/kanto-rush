@@ -63,6 +63,7 @@ end
 local function response(rock,recipe,move,tune,attack,distance,reach)
   local name=(recipe.borrowedFrom or recipe.id):match(":MOVE_(.+)$")
   if name=="CRUNCH" or name=="HYPER_BEAM" or name=="HORN_DRILL" then return 2 end
+  if attack.megaCharge==1 and (name=="MEGA_PUNCH" or name=="MEGA_KICK") then return 2 end
   if rock.material then
     local fire=move.type==Types.ID.FIRE and (tune.damage or 0)>0 and not tune.no_damage
     if rock.material=="ice" then
@@ -71,7 +72,7 @@ local function response(rock,recipe,move,tune,attack,distance,reach)
           (name=="MAGNITUDE" and attack.sChargeFraction==1) then return 2 end
     elseif rock.material=="hedge" then
       if fire then return 2,"burn" end
-      if name=="CUT" or name=="GUILLOTINE" then return 2 end
+      if name=="CUT" or name=="GUILLOTINE" or (name=="SLASH" and attack.dodgeSlash) then return 2 end
       if name=="RAZOR_LEAF" and distance and distance>=reach*tune.projectile_power_threshold then
         return 2
       end

@@ -1730,6 +1730,93 @@ return function(game)
       print("PASS Normal impacts, Barrage finisher, hedge cut, Strength collision and contested gifts")
     end
     do
+      local slash,slam,vital="123:MOVE_SLASH","149:MOVE_SLAM","068:MOVE_VITAL_THROW"
+      local punch,kick="107:MOVE_MEGA_PUNCH","106:MOVE_MEGA_KICK"
+      local oldHP,slot,held=a.hp,a.moves[1],a.unionHeld
+      local function obstacle(dx,material)
+        local p={x=a.x+dx,y=a.y,r=6,material=material,breakable=true,hp=2,maxHp=2}
+        w.solidBodies[#w.solidBodies+1]=p
+        return p
+      end
+      for _,row in ipairs({{slash,.09,.265},{slam,.14,.35},{"062:MOVE_SUBMISSION",.125,.325},
+          {"067:MOVE_REVENGE",.13,.36},{"214:MOVE_REVERSAL",.11,.29}}) do
+        local key=row[1]
+        prepare(key,22);a.hp=a.maxHP
+        local c=cast(a,key,1)
+        S.step(w,dt,{})
+        assert(b.hp<1000 and s.hitLag>=row[2] and b.hurt==row[3],key)
+        if c.reversalPower then assert(c.reversalPower==20 and b.knockback.distance==5) end
+      end
+      prepare("214:MOVE_REVERSAL",22);a.hp=1
+      local low=cast(a,"214:MOVE_REVERSAL",1)
+      S.step(w,dt,{})
+      assert(low.reversalPower==200 and b.knockback.distance==32)
+      a.hp=oldHP
+
+      -- Releasing even one tick early leaves the block chipped.
+      local function charge(key,ticks)
+        a.moves[1],a.unionHeld=key,{leftshoulder=true}
+        assert(S.attack(w,a,key,a.x+100,a.y+a.emitterY,{}))
+        local c=a.attack
+        for i=1,ticks do S.step(w,dt,{}) end
+        assert(not c.released and (c.megaCharge==1)==(ticks==150))
+        a.unionHeld.leftshoulder=false
+        S.step(w,dt,{})
+        assert(c.released)
+      end
+      for _,key in ipairs({punch,kick}) do
+        for _,ticks in ipairs({149,150}) do
+          prepare(key,100)
+          local front=obstacle(key==punch and 21 or 42,"stone")
+          charge(key,ticks)
+          for i=1,25 do S.step(w,dt,{}) end
+          assert(front.hp==(ticks==150 and 0 or 1) and b.hp==1000,key)
+        end
+        for _,ticks in ipairs({0,150}) do
+          prepare(key,19)
+          charge(key,ticks)
+          local stop=(key==punch and .085 or .1)+.075*ticks/150
+          assert(b.hp<1000 and s.hitLag>=stop-1e-6 and b.hurt==(key==punch and .25 or .3),key)
+        end
+      end
+      a.moves[1],a.unionHeld=slot,held
+
+      for _,key in ipairs({slash,slam}) do
+        prepare(key,100)
+        local kind=key==slash and "web" or "ice"
+        for _,dx in ipairs({-16,16,32}) do
+          if key==slash then g:webPatch(a.x+dx,a.y,1) else g:freeze(a.x+dx,a.y,1) end
+        end
+        w.walls={{x=a.x+24,y=a.y-16,w=1,h=32}}
+        cast(a,key,1);S.step(w,dt,{})
+        assert(g:at(a.x-16,a.y)[kind] and not (g:at(a.x+16,a.y) or {})[kind] and g:at(a.x+32,a.y)[kind])
+        g.cells,g.webCount={},0
+      end
+      for _,boost in ipairs({false,true}) do
+        prepare(slash,80)
+        local hedge=obstacle(24,"hedge")
+        if boost then w.onDodgeEvade(a,b,w.library.moves[tackle],{key=tackle}) end
+        local c=cast(a,slash,1);S.step(w,dt,{})
+        assert(hedge.hp==(boost and 0 or 1) and not a.slashReadyUntil)
+      end
+      -- Trigger the stance with an incoming melee hit. Only a wall or
+      -- breakable obstacle on the return path adds the extra stagger.
+      S.setSpecies(w,b,4)
+      for _,blocked in ipairs({false,true}) do
+        prepare(vital,21);a.hp=a.maxHP
+        if blocked then obstacle(-42,"ice") end
+        cast(a,vital,1);S.step(w,dt,{})
+        assert(a.statuses.vital_throw)
+        cast(b,"004:MOVE_SCRATCH",-1);S.step(w,dt,{})
+        assert(not a.statuses.vital_throw and b.toss and b.toss.duration==.3)
+        for tick=1,40 do S.step(w,dt,{});if not b.toss then break end end
+        assert(b.x<a.x and b.hp<1000 and s.hitLag>=.155 and b.hurt==(blocked and .53 or .33))
+      end
+      S.setSpecies(w,b,7)
+      a.hp=oldHP
+      print("PASS Mega charge thresholds, ground sweeps, dodge Slash, Reversal power and Vital Throw wall stagger")
+    end
+    do
       local psychic,wave,dream="065:MOVE_PSYCHIC","200:MOVE_PSYWAVE","094:MOVE_DREAM_EATER"
       local traps,forecasts,oldHP,oldSleep=w.rosterSpikes,w.futureStrikes,a.hp,b.sleep
       w.rosterSpikes,w.futureStrikes={},{}

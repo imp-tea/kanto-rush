@@ -53,11 +53,13 @@
     },
     "MOVE_SLASH": {
       "cost": 18,
-      "description": "Slash harder after dodging an incoming attack.",
+      "description": "Cut webs ahead of you. After evading a hit, Slash hits harder and cuts hedges.",
       "behavior": {
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.09,
+        "hit_stun": 0.265,
         "range": 26,
         "cooldown": 1.25,
         "knockback": 6,
@@ -76,6 +78,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.14,
+        "hit_stun": 0.35,
         "range": 28,
         "cooldown": 1.5,
         "knockback": 10,

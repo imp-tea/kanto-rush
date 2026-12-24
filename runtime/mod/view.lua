@@ -599,6 +599,8 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
           local lift
           lift,dir=moveArt.FIGHTING.tossPose(actor.toss,dir or actor.facing,fx)
           y=y-lift
+        elseif fx and w.tosses and #w.tosses>0 and not actor.attack and not actor.dodge then
+          dir=moveArt.FIGHTING.pivot(w,actor,dir)
         end
         if s.safari and s.safari.pilot and actor.id==2 then
           local p=s.safari.pilot
@@ -660,7 +662,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
           dx,dy=dx+qx,dy+qy
           cx,cy=cx+qx,cy+qy
           drawCharge=function()
-          if solar and fx then return end
+          if fx and (solar or charging.megaCharge) then return end
           for i=1,8 do
             local angle=i*math.pi/4+time*3
             local radius=3+12*(1-(time*1.4+i/8)%1)
@@ -1168,7 +1170,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       local age=battleFlow.blastVisualAge(e)
       local key=e.precastKey or e.impactKey or e.releaseKey
       if e.contactKey and (moveArt.NORMAL.replacesContact(e.contactKey) or moveArt.FIGHTING.replacesContact(e.contactKey)) then key=e.contactKey end
-      if e.statusKey and (moveArt.PSYCHIC.replaces(e.statusKey) or moveArt.NORMAL.replaces(e.statusKey)) then key=e.statusKey end
+      if e.statusKey and (moveArt.PSYCHIC.replaces(e.statusKey) or moveArt.NORMAL.replaces(e.statusKey) or moveArt.FIGHTING.replaces(e.statusKey)) then key=e.statusKey end
       if not key and e.chargeKey and (moveArt.FLYING.replaces(e.chargeKey) or moveArt.FIGHTING.replaces(e.chargeKey)) then key=e.chargeKey end
       local recipe=key and lib.moves[key]
       local art=recipe and moveArt[recipe.move_type]

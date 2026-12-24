@@ -100,6 +100,8 @@ function Impact.hit(s,target,attack,damage,tune,armored,hitIndex)
   local duration=Impact.duration(damage,target.maxHP)
   local last=hitIndex and hitIndex==tune.hit_count
   local minimum=last and tune.finisher_hit_stop or tune.min_hit_stop
+  -- Scale the hold with the same charge that bought the extra power.
+  if minimum and attack.megaCharge then minimum=minimum+.075*attack.megaCharge end
   if damage>0 and minimum then duration=math.max(duration,minimum) end
   -- Hold the crest at contact for another 3–6 frames at 60 Hz.
   if attack.hydroPower and damage>0 then duration=duration+.05+.05*attack.hydroPower end

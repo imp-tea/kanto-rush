@@ -1,6 +1,6 @@
 -- Small physical attacks. All coordinates are native field pixels. Use the
 -- attack clock for tells and movement, the feedback clock for detached marks.
-local kernel,moves,emitters,sound,combo,power,strikes,wild=...
+local kernel,moves,emitters,sound,combo,power,strikes,wild,charged=...
 local S,g=kernel.sim,love.graphics
 local pi,cos,sin,min,max,abs=math.pi,math.cos,math.sin,math.min,math.max,math.abs
 local tau=pi*2
@@ -31,16 +31,17 @@ local function name(key)
 end
 function T.replaces(key)
   local n=name(key)
-  return palette[n] or sound.moves[n] or combo.moves[n] or power.moves[n] or strikes.moves[n] or wild.moves[n]
+  return palette[n] or sound.moves[n] or T.replacesContact(key)
 end
 function T.replacesContact(key)
   local n=name(key)
-  return combo.moves[n] or power.moves[n] or strikes.moves[n] or wild.moves[n]
+  return combo.moves[n] or power.moves[n] or strikes.moves[n] or wild.moves[n] or charged.moves[n]
 end
 T.hyperBeam=power.beam
 T.gifts=wild.gifts
 function T.pose(a)
   local n=name(a.attack.key)
+  if charged.moves[n] then return charged.pose(n,a) end
   if wild.moves[n] then return wild.pose(n,a) end
   if strikes.moves[n] then return strikes.pose(n,a.attack,moves[a.attack.key]) end
   return power.pose(n,a.attack)
@@ -497,6 +498,7 @@ local function live(w,a,add)
   local c=a.attack
   if not c or a.hp<=0 or c.age<0 then return end
   local n=name(c.key)
+  if charged.moves[n] then return charged.live(n,a,c,add,layer,reach(w,a,c)) end
   if wild.moves[n] then return wild.live(w,a,c,n,add,layer,reach) end
   if strikes.moves[n] then return strikes.live(w,a,c,n,add,layer,reach) end
   if power.moves[n] then return power.live(a,c,n,add,layer,n=="HYPER_FANG" and reach(w,a,c)) end
@@ -533,7 +535,9 @@ function T.collect(s,add,visible,drawClip,clips)
   end
   for _,e in ipairs(s.vfx.normal) do
     local t=unit(e.age/e.life)
-    if e.kind=="wild" then
+    if e.kind=="charged" then
+      layer(add,e.x,e.y,false,function() charged.impact(e,t) end)
+    elseif e.kind=="wild" then
       wild.paint(e,t,add,layer)
     elseif e.kind=="strike" then
       strikes.paint(e,t,add,layer)
@@ -661,6 +665,7 @@ function T.attach(s)
 end
 function T.hit(s,b,c,r,damage,hitIndex)
   local n=name(c.key)
+  if charged.moves[n] then return charged.hit(s,n,b,c,spawn) end
   if wild.moves[n] then return wild.hit(s,n,b,c,hitIndex,spawn) end
   if strikes.moves[n] then return strikes.hit(s,n,b,c,hitIndex,spawn) end
   if power.moves[n] then return power.hit(s,n,b,c,hitIndex,spawn) end

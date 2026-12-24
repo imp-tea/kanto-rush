@@ -9,6 +9,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.13,
+        "hit_stun": 0.36,
         "revision": "revenge",
         "charge_seconds": null,
         "startup_armor": true,
@@ -22,11 +24,15 @@
     },
     "MOVE_VITAL_THROW": {
       "cost": 24,
-      "description": "Catch a close physical strike, halve its damage and throw the attacker behind you.",
+      "description": "Halve a close physical hit and throw the attacker behind you. A wall collision adds stagger.",
       "behavior": {
         "kind": "self"
       },
       "tuning": {
+        "min_hit_stop": 0.155,
+        "hit_stun": 0.33,
+        "throw_seconds": 0.3,
+        "wall_stun": 0.2,
         "status": "vital_throw",
         "status_multiplier": null,
         "status_duration": 0.75,
@@ -43,6 +49,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.125,
+        "hit_stun": 0.325,
         "knockback": 16,
         "knockback_seconds": 0.14,
         "recoil_fraction": 0.25,

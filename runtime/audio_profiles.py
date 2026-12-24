@@ -6,6 +6,14 @@ from serialize import lua
 PILOT = {"SCRATCH", "EMBER", "FLAMETHROWER", "HYDRO_PUMP", "THUNDER_WAVE"}
 CURATED = {
     "TACKLE": (136, 132),
+    "MEGA_PUNCH": (152, 186),
+    "MEGA_KICK": (153, 133),
+    "SLASH": (121, 148),
+    "SLAM": (136, 124),
+    "VITAL_THROW": (155, 207),
+    "SUBMISSION": (136, 132),
+    "REVERSAL": (153, 128),
+    "REVENGE": (152, 186),
     "GUILLOTINE": (121, 148),
     "STRENGTH": (136, 132),
     "SUPER_FANG": (153, 124),
@@ -129,7 +137,7 @@ def generate(pack, recipes, output):
                 launch = None
             profile["release"] = cue(launch) if launch else "scratch_swing"
             profile["release_gain"] = 0.24 if launch else 0.15
-            if kind != "self":
+            if kind != "self" or move == "VITAL_THROW":
                 profile["impact"] = cue(hit)
                 profile["impact_gain"] = 0.30
             if t.get("channel"):

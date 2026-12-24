@@ -146,6 +146,15 @@ return function(lib,loadout,usingKeys,summaries,nativeMove,pushDistance)
       if t.finisher_hit_stun then stat("Final hit stun",number(t.finisher_hit_stun*1000).." ms") end
       if t.revision=="mega_punch" or t.revision=="mega_kick" then
         stat("Full charge","1.25 s");stat("Damage","25% to 125%")
+        stat("Charged hit stop",number(t.min_hit_stop*1000+75).." ms minimum")
+      end
+      if t.revision=="slam" then stat("Sweep","Breaks icy ground") end
+      if action=="REVERSAL" then
+        stat("Push",number(pushDistance(2)).." to "..number(pushDistance(20)).." px")
+      end
+      if t.status=="vital_throw" then
+        stat("Throw time",number(t.throw_seconds*1000).." ms")
+        stat("Wall stagger","+"..number(t.wall_stun*1000).." ms")
       end
       if t.revision=="mega_punch" then stat("Stun","0.2 to 1.5 s") end
       if t.revision=="mega_kick" then stat("Kick reach",number(t.range*.75).." to "..number(t.range*2).." px")

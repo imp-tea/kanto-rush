@@ -155,6 +155,10 @@ return function(K)
       if amount>0 then
        local tune=B.config(t.recipe)
        b.hp=b.hp-amount;b.hurt=math.max(w.rules.combat.hurt_seconds,tune.hit_stun or 0)
+       if t.stopped=="wall" and tune.wall_stun then
+        b.hurt=b.hurt+tune.wall_stun
+        t.cast.wallLanding=true
+       end
        b.invulnerable=w.rules.combat.invulnerability_seconds
        -- Resolve the slam at the collision-limited landing point. Only the
        -- thrown fighter takes damage, even when several bodies are nearby.
