@@ -412,40 +412,16 @@ def build_field(target, library, inputs):
         "HARDEN": dict(status="defense_up"),
     }
     field_behavior.update(ICE_PUNCH=dict(status="slow"), THUNDERPUNCH=dict(status="recovery_lock"))
-    descriptions = {
-        "WHIRLWIND": "Sweep a wide arc, blowing foes back up to 100 px. They spin during the slide and stay stunned for half a second when they stop.",
-        "GUST": "Send a moving vortex that draws nearby foes toward its core and hits the first foe it catches.",
-        "QUICK_ATTACK": "Dash forward to strike, then spring back to where you started.",
-        "TACKLE": "Rush forward up to 9 px and knock the foe back.",
-        "CUT": "Sweep in a circle to hit foes, slice webs and clear planted cover.",
-        "SAND_ATTACK": "Throw sand that spoils a foe’s aim and deposits loose sand at impact.",
-        "ROCK_SMASH": "Smash ice and enemy Spikes ahead and expose a struck foe’s defenses.",
-        "FIRE_PUNCH": "Strike with a fiery fist that may leave a lasting burn.",
-        "ICE_PUNCH": "Slow a foe with an icy punch; freeze one already slowed.",
-        "THUNDERPUNCH": "Land a charged punch that staggers and stops stamina recovery.",
-        "ICE_BEAM": "Freeze a foe for two seconds with an ice beam; it deals no damage.",
-        "THUNDERSHOCK": "Send a small homing spark that staggers and may numb foes.",
-        "THUNDER": "Call down powerful lightning that numbs movement and stamina recovery.",
-        "THUNDERBOLT": "Charge briefly, then fire an instant lightning bolt that staggers foes.",
-        "THUNDER_WAVE": "Send a widening electric wave that stuns, then slows foes.",
-        "BITE": "Snap at a nearby foe; interrupting a windup staggers it longer.",
-        "ABSORB": "Drain a nearby foe, healing half the HP you take.",
-        "BRICK_BREAK": "Shatter Reflect and Light Screen after a damaging hit.",
-        "DOUBLE_KICK": "Kick twice, holding the foe briefly between hits.",
-        "WATER_GUN": "Fire a fast water jet that nudges you backward.",
-        "BUBBLE": "Scatter small bubbles that slow foes and leave puddles where they burst.",
-        "EMBER": "Fan out six embers that settle at different distances and can ignite grass.",
-        "RAZOR_LEAF": "The leaf gains power halfway through its flight. From there it cuts webs and slices through a hedge section in one hit.",
-        "VINE_WHIP": "Snap two vines without flinching during startup; their meeting point hits harder and stuns.",
-        "FLAMETHROWER": "Hold to spray flames. Each shot spends stamina and rolls its own range from 90 to 150 px. Hits push the target 5 px.",
-        "SWIFT": "Send a guided star that ignores accuracy penalties.",
-        "AGILITY": "Accelerate briefly to open or close a gap.",
-        "HARDEN": "Harden your body against physical hits while you keep moving.",
-        "DIG": "Burrow beneath attacks. Erupt where you steer, shattering ice around you.",
-        "REST": "Fall asleep to cleanse ailments and recover half your HP.",
-        "DEFENSE_CURL": "Curl up to raise your physical Defense for seven seconds.",
-        "AERIAL_ACE": "Make a precise crossing cut that ignores accuracy loss.",
-    }
+    # Legacy move order determines default loadouts. Text edits (including
+    # adding descriptions for signature moves) must never change eligibility.
+    legacy_actions = (
+        "WHIRLWIND", "GUST", "QUICK_ATTACK", "TACKLE", "CUT", "SAND_ATTACK", "ROCK_SMASH",
+        "FIRE_PUNCH", "ICE_PUNCH", "THUNDERPUNCH", "ICE_BEAM", "THUNDERSHOCK", "THUNDER",
+        "THUNDERBOLT", "THUNDER_WAVE", "BITE", "ABSORB", "BRICK_BREAK", "DOUBLE_KICK", "WATER_GUN",
+        "BUBBLE", "EMBER", "RAZOR_LEAF", "VINE_WHIP", "FLAMETHROWER", "SWIFT", "AGILITY", "HARDEN",
+        "DIG", "REST", "DEFENSE_CURL", "AERIAL_ACE",
+    )
+    descriptions = read(HERE / "rules/field-descriptions.json")
     # Native Rock Throw FX 53 is a screen-height rockfall. The extracted Rock Blast
     # stone and fragments are the right size to follow an individually aimed shot.
     field_fx = {
@@ -472,7 +448,7 @@ def build_field(target, library, inputs):
     implemented = (
         {action for _, actions in roster for action in actions}
         | set(field_tuning)
-        | set(descriptions)
+        | set(legacy_actions)
         | {key.removeprefix("MOVE_") for key in batches}
     )
     inheritance = Inheritance(implemented, inputs, library / "data")
@@ -534,7 +510,7 @@ def build_field(target, library, inputs):
         actions.extend(
             move for move in ("ROCK_THROW", "ROCK_TOMB", "ROCK_SMASH") if f"{dex:03}:MOVE_{move}" in moves
         )
-        actions.extend(move for move in descriptions if f"{dex:03}:MOVE_{move}" in moves)
+        actions.extend(move for move in legacy_actions if f"{dex:03}:MOVE_{move}" in moves)
         default_actions = list(actions)
         available_actions = implemented
         if dex in rescue_bodies.SIGNATURES:
@@ -571,6 +547,8 @@ def build_field(target, library, inputs):
                 recipe = patch_recipe(recipe, definition)
                 apply_field_pose(recipe, moves)
                 validate_recipe(recipe)
+            else:
+                recipe["field_description"] = descriptions[action]
             fx_patch = field_fx.get(action, {})
             required = set(recipe["required_effects"])
             fx_roles = ("projectile", "impact", "stone_fx", "debris_fx", "beam", "release")
@@ -644,8 +622,6 @@ def build_field(target, library, inputs):
                     **({"inherited": True} if recipe.get("inherited_only") else {}),
                 )
             )
-            if action in descriptions:
-                recipe["field_description"] = descriptions[action]
             pack["moves"][key] = recipe
             recipe["category"] = by_name[
                 {"VACUUM_CUT": "AIRCUTTER", "WIDE_SLASH": "SLASH"}.get(action, action.replace("_", ""))

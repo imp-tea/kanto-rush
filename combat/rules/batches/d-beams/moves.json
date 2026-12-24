@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_AURORA_BEAM": {
       "cost": 23,
-      "description": "Hold and sweep an instant laser that deals damage and builds a stacking slow.",
+      "description": "Hold and aim to sweep an icy beam. Each damaging pulse adds 10% slow, up to 50%, and refreshes the 3-second timer.",
       "behavior": {
         "kind": "beam"
       },
@@ -61,7 +61,7 @@
     },
     "MOVE_SIGNAL_BEAM": {
       "cost": 23,
-      "description": "Flash a patterned beam that may disorient a foe.",
+      "description": "Flash a beam along your aim line. Each foe hit has a 25% chance to become confused for 3 s, making its aim sway.",
       "behavior": {
         "kind": "beam",
         "status": "confuse"
@@ -109,7 +109,7 @@
     },
     "MOVE_BUBBLEBEAM": {
       "cost": 22,
-      "description": "Hold to stream slowing bubbles; aim freely while spending stamina.",
+      "description": "Hold and aim to stream bubbles. Each hit slows the foe by 25% for 3 s. Bursting bubbles leave small puddles.",
       "behavior": {
         "kind": "projectile",
         "status": "slow"
@@ -165,7 +165,7 @@
     },
     "MOVE_DRAGONBREATH": {
       "cost": 22,
-      "description": "A beam with a 25% chance to numb. Conductive water under the target raises it to 100%.",
+      "description": "Blast foes back with a beam. Each has a 25% chance to go numb for 4 s, slowing movement and stamina recovery. For a grounded foe on conductive water, the chance rises to 100%.",
       "behavior": {
         "kind": "beam",
         "status": "numb"
@@ -216,7 +216,7 @@
     },
     "MOVE_FIRE_BLAST": {
       "cost": 34,
-      "description": "Hurl a blazing star that may leave a foe burned.",
+      "description": "Hurl a large star of flame that drives foes back and can ignite grass. A hit has a 25% chance to burn the foe for 6 s.",
       "behavior": {
         "kind": "projectile",
         "status": "burn"
@@ -262,7 +262,7 @@
     },
     "MOVE_HYDRO_PUMP": {
       "cost": 32,
-      "description": "Hold to store a water charge; tap to fire it. A full charge releases a devastating blast.",
+      "description": "Hold to build charge for up to 2 s. Release to store it. Tap to fire. Charging widens the spray, increases damage from 15% to 150% and pushes foes farther. Each foe takes one hit.",
       "behavior": {
         "kind": "projectile"
       },
@@ -319,7 +319,7 @@
     },
     "MOVE_ZAP_CANNON": {
       "cost": 33,
-      "description": "Charge and fire a slow bolt that numbs a foe on contact.",
+      "description": "Charge for 0.45 s and fire a slow bolt that pushes foes back. A hit numbs for 5 s, slowing movement by 30% and halving stamina recovery.",
       "behavior": {
         "kind": "projectile",
         "status": "numb"
@@ -367,7 +367,7 @@
     },
     "MOVE_MAGICAL_LEAF": {
       "cost": 22,
-      "description": "Send a guided leaf that ignores accuracy penalties.",
+      "description": "Fire a leaf that curves toward a moving foe and ignores accuracy and evasion penalties. The foe can still dodge or duck behind cover.",
       "behavior": {
         "kind": "projectile",
         "status": null

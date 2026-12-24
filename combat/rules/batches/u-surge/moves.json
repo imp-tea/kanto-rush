@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_SHOCK_WAVE": {
       "cost": 21,
-      "description": "Fire a pulse that homes briefly, then accelerates straight ahead.",
+      "description": "The pulse homes for 0.35 s, then flies straight at 180 px/s. It ignores accuracy and evasion, but a foe can still dodge.",
       "behavior": {
         "kind": "projectile"
       },
@@ -27,7 +27,7 @@
     },
     "MOVE_SONICBOOM": {
       "cost": 18,
-      "description": "Fire a narrow pressure wave for capped, fixed damage.",
+      "description": "Launch a narrow pressure wave that pushes the foe back. Base damage is 20 HP, capped at 40% of the foe's max HP before battle scaling.",
       "behavior": {
         "kind": "projectile"
       },
@@ -47,7 +47,7 @@
     },
     "MOVE_SPARK": {
       "cost": 18,
-      "description": "Lunge in a shower of sparks that may numb the foe.",
+      "description": "Rush up to 16 px and strike. A hit has a 25% chance to numb for 4 s, slowing movement by 30% and halving stamina recovery.",
       "behavior": {
         "kind": "melee"
       },
@@ -70,7 +70,7 @@
     },
     "MOVE_ROAR": {
       "cost": 19,
-      "description": "Drive a foe back up to 100 px and stun it when it stops.",
+      "description": "Roar at a foe to push it up to 100 px without dealing damage. Stun it for 1 s when it stops, even if a wall cuts the slide short.",
       "behavior": {
         "kind": "melee"
       },
@@ -95,7 +95,7 @@
     },
     "MOVE_CONSTRICT": {
       "cost": 10,
-      "description": "Squeeze the foe and slow its movement for a follow-up.",
+      "description": "Strike at close range to halve the foe's walking speed for 3.5 s. The hit keeps the foe close for a follow-up.",
       "behavior": {
         "kind": "melee"
       },
@@ -114,7 +114,7 @@
     },
     "MOVE_MUD_SLAP": {
       "cost": 12,
-      "description": "Fling mud that can spoil the foe’s next projectile.",
+      "description": "Fling mud that slows anyone walking through it except Ground types. The foe's next projectile volley within 6 s has a 40% chance to miss.",
       "behavior": {
         "kind": "projectile"
       },
@@ -136,7 +136,7 @@
     },
     "MOVE_SAND_TOMB": {
       "cost": 24,
-      "description": "Pull foes into swirling sand that chips away at HP in its center.",
+      "description": "Raise a sand pit for 5 s. It hits each foe once and pulls those it hurts toward the center. Foes there take extra damage every 0.5 s. Dodging escapes the pull.",
       "behavior": {
         "kind": "ground"
       },
@@ -161,7 +161,7 @@
     },
     "MOVE_TRI_ATTACK": {
       "cost": 26,
-      "description": "Fire three bolts that can burn, freeze, or numb on contact.",
+      "description": "Split one attack across three bolts. Each bolt has a 20% chance to cause its own effect. The first burns for 5 s, the second freezes for 1 s and the last numbs for 4 s.",
       "behavior": {
         "kind": "projectile"
       },

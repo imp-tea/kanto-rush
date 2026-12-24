@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_RAGE": {
       "cost": 16,
-      "description": "For seven seconds, taking direct hits raises Attack, up to two stages.",
+      "description": "For 7 s, gain one Attack stage each time a direct attack hurts you, up to two stages. A multi-hit attack counts once. The boosts fade when Rage ends.",
       "behavior": {
         "kind": "self",
         "status": "rage"
@@ -22,7 +22,7 @@
     },
     "MOVE_PURSUIT": {
       "cost": 18,
-      "description": "Lunge after a foe; deal double power if they are retreating.",
+      "description": "Lunge up to 28 px and strike. The blow's power doubles if the foe is moving away from you when it lands.",
       "behavior": {
         "kind": "melee"
       },
@@ -53,7 +53,7 @@
     },
     "MOVE_SLASH": {
       "cost": 18,
-      "description": "Cut webs ahead of you. After evading a hit, Slash hits harder and cuts hedges.",
+      "description": "Cut webs even on a miss. Use Slash within 0.7 s of dodging a damaging attack to raise its power to 95 and cut through a hedge section in one hit.",
       "behavior": {
         "kind": "melee"
       },
@@ -73,7 +73,7 @@
     },
     "MOVE_SLAM": {
       "cost": 22,
-      "description": "Deliver a heavy strike; its outer reach knocks foes farther away.",
+      "description": "Shatter exposed ice on the ground in front of you, even on a miss. Catch the foe in the outer third of the swing to knock it back.",
       "behavior": {
         "kind": "melee"
       },
@@ -92,7 +92,7 @@
     },
     "MOVE_DRILL_PECK": {
       "cost": 23,
-      "description": "Drive your beak through half of a temporary physical defense bonus.",
+      "description": "Drill into a foe and push it back. The strike ignores half the protection from temporary Defense boosts.",
       "behavior": {
         "kind": "melee"
       },
@@ -111,7 +111,7 @@
     },
     "MOVE_CROSS_CHOP": {
       "cost": 27,
-      "description": "Deliver a heavy crossing chop that staggers the foe.",
+      "description": "Swing both arms in a heavy crossing chop. The impact staggers the foe and pushes it back, giving you room to retreat.",
       "behavior": {
         "kind": "melee"
       },
@@ -132,7 +132,7 @@
     },
     "MOVE_SCARY_FACE": {
       "cost": 18,
-      "description": "Hold a frightening gaze on a foe to slow them by 45% for five seconds.",
+      "description": "Face a foe for 0.3 s during the half-second glare to slow it by 45% for 5 s. A dodge or a step out of your narrow gaze breaks eye contact.",
       "behavior": {
         "kind": "melee",
         "status": "slow"
@@ -160,7 +160,7 @@
     },
     "MOVE_RAPID_SPIN": {
       "cost": 17,
-      "description": "Spin to strike nearby foes, shed seeds, roots and binds, and clear nearby webs and enemy Spikes.",
+      "description": "Spin to knock foes back and shake off Leech Seed, roots and Bind. Clear exposed webs and enemy Spikes within the spin, even on a miss.",
       "behavior": {
         "kind": "area"
       },

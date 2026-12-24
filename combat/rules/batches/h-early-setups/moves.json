@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_BIND": {
       "cost": 16,
-      "description": "Bind a foe for 2.5 seconds with damage every half-second; neither fighter can dodge.",
+      "description": "Bind a foe for 2.5 s, hurting it every half second. You both walk at half speed, stay within the tether and lose the ability to dodge.",
       "behavior": {
         "kind": "melee",
         "status": "bound"
@@ -27,7 +27,7 @@
     },
     "MOVE_MUD_SPORT": {
       "cost": 20,
-      "description": "Spread lasting mud; anyone standing in it takes half direct Electric damage until battle ends.",
+      "description": "Spread mud in a 36 px radius. Anyone inside takes half damage from direct Electric hits. The patch breaks electrical paths across water. Cast again to move it.",
       "behavior": {
         "kind": "self",
         "status": null
@@ -54,7 +54,7 @@
     },
     "MOVE_SCREECH": {
       "cost": 18,
-      "description": "Lower Defense by two stages for five seconds. A successful drop also breaks Reflect.",
+      "description": "Aim a piercing cry ahead to drop Defense by two stages for 5 s. If the drop takes effect, it also breaks the foe's Reflect.",
       "behavior": {
         "kind": "melee",
         "status": "exposed"
@@ -84,7 +84,7 @@
     },
     "MOVE_STUN_SPORE": {
       "cost": 22,
-      "description": "Scatter spores that slow nearby foes and halve their stamina recovery for five seconds.",
+      "description": "Scatter spores around you to numb exposed foes for 5 s. They walk 30% slower and recover stamina at half speed.",
       "behavior": {
         "kind": "area",
         "status": "numb"
@@ -110,7 +110,7 @@
     },
     "MOVE_SLEEP_POWDER": {
       "cost": 24,
-      "description": "Scatter sleeping dust around you; foes sleep for up to 2.75 seconds until struck.",
+      "description": "Scatter dust in all directions. Exposed foes fall asleep for up to 2.75 s. Most damaging hits wake them early.",
       "behavior": {
         "kind": "area",
         "status": "sleep"
@@ -134,7 +134,7 @@
     },
     "MOVE_SUPERSONIC": {
       "cost": 17,
-      "description": "Fire a traveling sound ring that makes a foe’s aim sway for five seconds.",
+      "description": "Fire a sound ring that scrambles movement and aim for 5 s. Each damaging move that hits the confused foe shortens the effect by 1 s.",
       "behavior": {
         "kind": "projectile",
         "status": "confuse"
@@ -158,7 +158,7 @@
     },
     "MOVE_FOCUS_ENERGY": {
       "cost": 19,
-      "description": "For seven seconds, your next centered attack gains 35% damage; held attacks are excluded.",
+      "description": "For 7 s, gain 35% damage on the next direct attack aimed within 4 px of a foe's center. Works on melee strikes, shots and beams. Held streams don't qualify.",
       "behavior": {
         "kind": "self",
         "status": "focus"
@@ -180,7 +180,7 @@
     },
     "MOVE_GROWTH": {
       "cost": 20,
-      "description": "Raise Special Attack for seven seconds; sunshine also raises Attack.",
+      "description": "Raise Special Attack by one stage for 7 s. Use Growth during sunny weather to gain one Attack stage for the same duration.",
       "behavior": {
         "kind": "self",
         "status": "growth"

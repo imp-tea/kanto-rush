@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_EXPLOSION": {
       "cost": 40,
-      "description": "Sacrifice your remaining HP in a massive close-range blast.",
+      "description": "After a 0.75 s windup, blast exposed foes within 65 px and push them away. You lose all remaining HP on release, even if every foe dodges.",
       "behavior": {
         "kind": "area",
         "status": null
@@ -68,7 +68,7 @@
     },
     "MOVE_FOLLOW_ME": {
       "cost": 16,
-      "description": "Draw a foe\u2019s next assisted shot onto a point you can leave behind.",
+      "description": "For 4 s, bait the next assisted shot from a foe within 96 px. Move when the target marker appears to leave the shot behind. Manual aim is unaffected.",
       "behavior": {
         "kind": "self",
         "status": null
@@ -132,7 +132,7 @@
     },
     "MOVE_HELPING_HAND": {
       "cost": 15,
-      "description": "Give the selected healthy reserve a stronger opening cast.",
+      "description": "Pick a healthy reserve before using this move. Switch it in and launch a damaging move within 8 s for 30% more damage. Even a miss spends the boost.",
       "behavior": {
         "kind": "self",
         "status": null
@@ -196,7 +196,7 @@
     },
     "MOVE_MEAN_LOOK": {
       "cost": 20,
-      "description": "Hold a visible foe in battle, preventing escape or voluntary swaps.",
+      "description": "Catch a foe in your gaze to stop it from fleeing or switching for up to 5 s. The effect ends if it moves more than 75 px away or breaks line of sight.",
       "behavior": {
         "kind": "beam",
         "status": null
@@ -262,7 +262,7 @@
     },
     "MOVE_SELFDESTRUCT": {
       "cost": 32,
-      "description": "Sacrifice yourself in a quick, close-range explosion.",
+      "description": "Wind up for 0.45 s, then blast exposed foes within 48 px and push them away. The blast costs all your remaining HP even if nobody is hit.",
       "behavior": {
         "kind": "area",
         "status": null
@@ -326,7 +326,7 @@
     },
     "MOVE_TRICK": {
       "cost": 22,
-      "description": "Tag a foe, then trade places if both landing spots remain safe.",
+      "description": "Tag a foe, then swap places after 0.55 s if you're still in sight within 70 px. A dodge, blocked landing or the foe's Protect or Safeguard stops the swap.",
       "behavior": {
         "kind": "beam",
         "status": null
@@ -392,7 +392,7 @@
     },
     "MOVE_TWISTER": {
       "cost": 19,
-      "description": "Draw foes and clouds inward with a moving whirlwind. It tears up webs and damages each foe once.",
+      "description": "Send a funnel forward for 0.7 s. It hits each foe once, pulls in foes it damages, drags clouds within 24 px toward the center and tears up webs.",
       "behavior": {
         "kind": "ground",
         "status": null

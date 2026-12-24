@@ -346,9 +346,9 @@ A miss, a blocked blow or a strike that only breaks [terrain](terrain.md) gives 
 |---|---|
 | Sleep or freeze | The target is briefly unable to act. A hit can wake a sleeping target or crack the ice. [False Swipe](moves.md#move-false-swipe) preserves both conditions. |
 | Burn or poison | HP drops over time. Burn also weakens physical attacks. Toxic is a distinct poison effect. |
-| Numbness | Walking slows and stamina is harder to recover. The paralysis remedies treat this field condition. |
-| Confusion | Movement or aim can sway. A Persim Berry or the appropriate remedy clears it. |
-| Stagger, root or slow | A hit briefly interrupts an action, holds the fighter in place, or reduces its movement. Individual moves specify the effect and duration. |
+| Numbness | Walking slows and stamina recovery drops by half. Parlyz Heal and Cheri Berries treat numbness. |
+| Confusion | Movement and aim can sway. Each damaging move that hits you cuts the timer by 1 s, once per use. A Persim Berry clears it. |
+| Stagger, root or slow | Stagger interrupts an action. A root stops walking and dodging but lets you attack. A slow reduces walking speed. |
 
 [Conditions and capture status](../../runtime/mod/conditions.lua) · [Status remedies](items.md#using-the-battle-bag)
 

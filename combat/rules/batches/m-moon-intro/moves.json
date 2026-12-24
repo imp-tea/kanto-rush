@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_WRAP": {
       "cost": 15,
-      "description": "Wrap a nearby foe for two seconds; moving away or dodging releases it.",
+      "description": "Coil around a foe to stop it from moving or dodging for up to 2 s. Dodging or moving too far away releases your grip.",
       "behavior": {
         "kind": "melee",
         "status": "root"
@@ -29,7 +29,7 @@
     },
     "MOVE_SING": {
       "cost": 22,
-      "description": "Send a slow musical note that puts its target to sleep for a short time.",
+      "description": "Send a drifting note to put a foe to sleep for up to 2.75 s. Aim ahead of a moving foe. Most damaging hits wake it early.",
       "behavior": {
         "kind": "projectile",
         "status": "sleep"
@@ -46,7 +46,7 @@
     },
     "MOVE_DISABLE": {
       "cost": 23,
-      "description": "Seal the last move your foe released for five seconds.",
+      "description": "Stop a foe from using the last move it released for 5 s. Wait until it has used a move worth sealing.",
       "behavior": {
         "kind": "melee",
         "status": "disabled"
@@ -63,7 +63,7 @@
     },
     "MOVE_SPLASH": {
       "cost": 5,
-      "description": "Hop a short distance in your movement direction; the hop does not evade hits.",
+      "description": "Hop in your movement direction, or stand still to hop sideways. You can still be hit during the hop.",
       "behavior": {
         "kind": "self",
         "status": null
@@ -81,7 +81,7 @@
     },
     "MOVE_ASTONISH": {
       "cost": 14,
-      "description": "Startle a nearby foe, interrupting even armored startups with an extra stagger.",
+      "description": "Strike at close range to break through startup armor. Interrupt a foe's windup to add 0.45 s of hit stun.",
       "behavior": {
         "kind": "melee",
         "status": null
@@ -110,7 +110,7 @@
     },
     "MOVE_ENCORE": {
       "cost": 19,
-      "description": "For five seconds, repeating the last move costs less; changing moves costs extra.",
+      "description": "Mark a foe's last move for 5 s. Repeats save up to 6 stamina. Using another move costs 10 extra and ends Encore. Streams save only on the first pulse.",
       "behavior": {
         "kind": "melee",
         "status": "encore"
@@ -126,7 +126,7 @@
     },
     "MOVE_METAL_SOUND": {
       "cost": 20,
-      "description": "Pierce a foe with harsh sound, sharply lowering Special Defense for five seconds.",
+      "description": "Aim a harsh metallic cry at a foe. Lower its Special Defense by two stages for 5 s to set up your special attacks.",
       "behavior": {
         "kind": "melee",
         "status": "special_exposed"
@@ -143,7 +143,7 @@
     },
     "MOVE_CHARGE": {
       "cost": 18,
-      "description": "Charge up for eight seconds to boost your next damaging Electric cast by half.",
+      "description": "Store electricity for 8 s. The next damaging Electric move you release deals 50% more damage. Even a miss spends the charge.",
       "behavior": {
         "kind": "self",
         "status": "charged"

@@ -2,7 +2,7 @@
 
 [Player guide](README.md)
 
-Two Poliwag can play differently even with the same moves. Water Skin rewards holding a puddle. Flowing Footwork gives a dodge another eight pixels of travel. Open **Summary → Skills** to see which passive your individual has.
+Two Poliwag can play differently even with the same moves. Water Skin rewards holding a puddle. Flowing Footwork gives a dodge another eight pixels of travel. Open **Summary → Skills** and press Confirm (A on a controller, Z or Enter on a keyboard) or click the ability to see its trigger, timing and limits. Page left or right to compare the other possible abilities. **Current ability** marks the one this Pokémon has. Browsing never spends a capsule.
 
 A single-type Pokémon draws one of three abilities from its permanent type. A dual-type draws one of six, with equal odds. It keeps that ability when caught, boxed, switched or reloaded. Evolving draws again from the evolved species’ pool and can yield the same ability. To change an individual before then, buy an [Ability Capsule](items.md#ability-capsule) and use it from the Bag.
 
@@ -22,7 +22,7 @@ In battle the badge by the nameplate gives the passive’s name. A hollow diamon
 
 | Passive | Trigger and effect |
 |---|---|
-| <a name="passive-smolder"></a>[Smolder](#passive-smolder) | A damaging move has a 20% chance to burn the first foe it damages for 4 s. Roll once per use. Successful burns have a 5 s cooldown. |
+| <a name="passive-smolder"></a>[Smolder](#passive-smolder) | A damaging move has a 20% chance to burn the first foe it damages for 4 s. Roll once per use. Fire types are immune. Successful burns have a 5 s cooldown. |
 | <a name="passive-hot-blood"></a>[Hot Blood](#passive-hot-blood) | While below half HP, move 20% faster and perform attack startups 20% faster. |
 | <a name="passive-cinder-step"></a>[Cinder Step](#passive-cinder-step) | Place terrain fire every 4 px along a dodge. Each patch lasts 5 s and can ignite grass. Each foe can burn for 4 s once per trail. Cooldown 4 s. |
 
@@ -46,7 +46,7 @@ In battle the badge by the nameplate gives the passive’s name. A hollow diamon
 
 | Passive | Trigger and effect |
 |---|---|
-| <a name="passive-capacitor"></a>[Capacitor](#passive-capacitor) | Taking a damaging melee hit has a 35% chance to stun the attacker for 0.6 s. Roll once per incoming move. Successful shocks have a 4 s cooldown. |
+| <a name="passive-capacitor"></a>[Capacitor](#passive-capacitor) | Taking a damaging melee hit has a 35% chance to stun the attacker for 0.6 s. Roll once per incoming move. Ground types are immune. Successful shocks have a 4 s cooldown. |
 | <a name="passive-electrostatic"></a>[Electrostatic](#passive-electrostatic) | Attacks ignore accuracy loss and opposing evasion. The move still has to make contact, and dodges, cover and immunities work normally. |
 | <a name="passive-quick-charge"></a>[Quick Charge](#passive-quick-charge) | After 1.5 s without starting a move, the next move has 50% faster startup, including stored charging. |
 
@@ -70,7 +70,7 @@ In battle the badge by the nameplate gives the passive’s name. A hollow diamon
 
 | Passive | Trigger and effect |
 |---|---|
-| <a name="passive-venomous"></a>[Venomous](#passive-venomous) | A damaging move has a 20% chance to poison its first damaged target for 5 s. Roll once per use. Successful poisoning has a 5 s cooldown. |
+| <a name="passive-venomous"></a>[Venomous](#passive-venomous) | A damaging move has a 20% chance to poison its first damaged target for 5 s. Roll once per use. Poison and Steel types are immune. Successful poisoning has a 5 s cooldown. |
 | <a name="passive-toxic-hunger"></a>[Toxic Hunger](#passive-toxic-hunger) | Dealing direct damage to a poisoned foe instantly heals you for 5% of max HP. 6 s cooldown. |
 | <a name="passive-sludge-skin"></a>[Sludge Skin](#passive-sludge-skin) | Taking a direct hit deposits sludge in a 20 px radius at your feet. For the first 4 s enemies in it move 30% slower. The sludge remains until washed away or sealed under ice. Cooldown 8 s. |
 

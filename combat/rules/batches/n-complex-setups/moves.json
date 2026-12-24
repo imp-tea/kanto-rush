@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_METRONOME": {
       "cost": 23,
-      "description": "Reveal a surprise attack, then launch it after a brief, aimable windup.",
+      "description": "Call a random shot or beam with 40 to 80 base power. Watch for its type and adjust your aim during the windup.",
       "behavior": {
         "kind": "self",
         "status": null
@@ -23,7 +23,7 @@
     },
     "MOVE_MIMIC": {
       "cost": 20,
-      "description": "Borrow the foe's last direct shot or beam for eight seconds at 80% damage.",
+      "description": "Target a visible foe within 96 px. If its last move was a simple damaging shot or beam, it replaces Mimic for 8 s. Use that slot to fire it at 80% damage.",
       "behavior": {
         "kind": "self",
         "status": null
@@ -42,7 +42,7 @@
     },
     "MOVE_FUTURE_SIGHT": {
       "cost": 29,
-      "description": "After 1 second, the eye roams for 5 seconds. It stuns the first foe for 0.2 seconds and centers on them before bursting.",
+      "description": "Set an eye that opens after 1 s and roams for 5. It stuns the first foe it catches for 0.2 s, centers on that spot, then blasts exposed foes in the ring.",
       "behavior": {
         "kind": "ground",
         "status": null
@@ -74,7 +74,7 @@
     },
     "MOVE_TELEPORT": {
       "cost": 24,
-      "description": "Blink in your movement direction, or release the stick to appear behind a foe.",
+      "description": "Hold a movement direction to blink up to 45 px. Stand still to appear behind a foe if there's room, or at another open spot. A successful blink breaks lock-on for 0.5 s.",
       "behavior": {
         "kind": "self",
         "status": null
@@ -92,7 +92,7 @@
     },
     "MOVE_CURSE": {
       "cost": 27,
-      "description": "Trade speed for Attack and Defense, or spend HP to haunt a foe as a Ghost.",
+      "description": "Raise Attack and Defense one stage but walk 25% slower for 8 s. Ghosts instead pay 20% of max HP to haunt a foe within 42 px, hurting it each second for 4 s.",
       "behavior": {
         "kind": "self",
         "status": null
@@ -113,7 +113,7 @@
     },
     "MOVE_STOCKPILE": {
       "cost": 12,
-      "description": "Store up to three charges for Spit Up or Swallow.",
+      "description": "Store one charge, up to three. Equip Spit Up to attack or Swallow to heal. Either move spends all charges. Switching out clears them too.",
       "behavior": {
         "kind": "self",
         "status": null
@@ -130,7 +130,7 @@
     },
     "MOVE_SPIT_UP": {
       "cost": 22,
-      "description": "Spend all stored charges on a single shot that grows stronger with each charge.",
+      "description": "Use Stockpile first. Fire a single shot that grows stronger with each stored charge. It spends all charges even on a miss.",
       "behavior": {
         "kind": "projectile",
         "status": null
@@ -149,7 +149,7 @@
     },
     "MOVE_SWALLOW": {
       "cost": 18,
-      "description": "Spend stored charges to heal 12%, 24% or 40% of maximum HP.",
+      "description": "Use Stockpile first. Spend all stored charges to heal 12%, 24% or 40% of your max HP with one, two or three charges.",
       "behavior": {
         "kind": "self",
         "status": null

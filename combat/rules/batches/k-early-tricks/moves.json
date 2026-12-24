@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_DOUBLE_TEAM": {
       "cost": 20,
-      "description": "Create two decoys for five seconds; each hit may destroy a copy instead of hurting you.",
+      "description": "Create two decoys for 5 s. A damaging hit has a 2 in 3 chance to destroy a copy and spare you. With one copy left, the chance falls to 1 in 2.",
       "behavior": {
         "kind": "self",
         "status": "decoy"
@@ -22,7 +22,7 @@
     },
     "MOVE_ENDEAVOR": {
       "cost": 23,
-      "description": "Strike away the HP difference against a healthier foe, up to 35% of its maximum HP.",
+      "description": "Only works if the foe has more HP than you. Base damage equals the HP difference, capped at 35% of the foe's max HP before battle scaling.",
       "behavior": {
         "kind": "melee"
       },
@@ -38,7 +38,7 @@
     },
     "MOVE_RAIN_DANCE": {
       "cost": 28,
-      "description": "Call ten seconds of rain: Water damage rises by 25%, while Fire damage falls by 20%.",
+      "description": "Call rain for 10 s. Water attacks deal 25% more damage and Fire attacks deal 20% less on both sides. Rain leaves puddles and can put out grass fires.",
       "behavior": {
         "kind": "self"
       },
@@ -58,7 +58,7 @@
     },
     "MOVE_SEISMIC_TOSS": {
       "cost": 24,
-      "description": "Throw a foe for level damage and smash nearby cover on landing.",
+      "description": "Throw a foe for damage based on your level. Landing breaks exposed cover within 18 px. Startup armor and Withdraw prevent the throw.",
       "behavior": {
         "kind": "melee"
       },
@@ -86,7 +86,7 @@
     },
     "MOVE_SILVER_WIND": {
       "cost": 24,
-      "description": "Clear webs in a 42 px circle. An outer-edge hit grants 20% movement speed for six seconds.",
+      "description": "Blast away webs and push back foes in a 42 px circle. Hit a foe in the outer half of the circle to move 20% faster for 6 s.",
       "behavior": {
         "kind": "area"
       },
@@ -109,7 +109,7 @@
     },
     "MOVE_SOLARBEAM": {
       "cost": 40,
-      "description": "Hold to charge and store sunlight; tap or press at full charge to fire a powerful instant beam.",
+      "description": "Hold to charge. Release to store the charge. Tap to fire an instant beam at 15% to 100% damage based on stored charge. At full charge, the next press fires immediately.",
       "behavior": {
         "kind": "beam"
       },
@@ -139,7 +139,7 @@
     },
     "MOVE_SWAGGER": {
       "cost": 16,
-      "description": "Disorient a foe for five seconds, but raise its Attack by one stage for that time.",
+      "description": "Confuse a foe for up to 5 s. Its Attack rises one stage while confused, so keep clear of physical attacks.",
       "behavior": {
         "kind": "melee"
       },
@@ -161,7 +161,7 @@
     },
     "MOVE_THRASH": {
       "cost": 27,
-      "description": "Commit to three heavy swings with limited turning, then become briefly disoriented.",
+      "description": "Swing three times, turning up to 20 degrees between blows. The final hit shoves the foe away. You become confused for 1.25 s afterward.",
       "behavior": {
         "kind": "melee"
       },

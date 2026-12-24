@@ -69,7 +69,7 @@ function S:updateActor(a)
   elseif key=='swagger'and a.statuses.confuse then label='ATK up / dazed'
   elseif key=='decoy'then label='Decoys x'..(status.copies or 2)
   elseif key=='rage'then label='Rage +'..(status.stacks or 0)
-  elseif key=='growth'then label='SP.ATK +'..(status.sun and 2 or 1)
+  elseif key=='growth'then label=status.sun and 'ATK/SP.ATK +1' or 'SP.ATK +1'
   elseif key=='defense_up'then label='DEF +'..(status.stages or 1)
   elseif key=='special_exposed'then label='SP.DEF -'..(status.stages or 2)
   elseif key=='curse_boost'and status.statsSuppressed then label='Curse: speed -25%'

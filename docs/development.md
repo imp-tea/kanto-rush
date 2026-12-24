@@ -125,11 +125,14 @@ Edit the source in this checkout. Setup replaces edits made directly in an insta
 | Area | Where to work |
 | --- | --- |
 | Field gameplay and combat | [Field scripts](../runtime/mod/), [simulation kernel](../runtime/kernel/) and [move definitions](../combat/rules/) |
+| In-game help | [Tips](../runtime/mod/tips.lua), [passive descriptions](../runtime/mod/type_passives.lua), [help screens](../runtime/mod/field_help.lua), [Known Moves](../runtime/mod/summary_moves.lua) and [move stats](../runtime/mod/move_details.lua) |
 | Menus and saves | [Title](../runtime/kanto_title.lua), [layout](../runtime/kanto_menu_layout.lua), [art generator](../runtime/menu_art.py), [New Game](../runtime/kanto_new_game.lua) and [profiles](../runtime/kanto_profiles.lua) |
 | Assembly and maps | The [runtime assembler](../runtime/assemble.py) builds the kernel, size table, maps and graphics. Original map cells and event positions come from the player’s FireRed import when the 47 story map edits load. [Backdrop rows](../runtime/backdrop.json) reference imported tiles. |
 | Audio | The [audio generator](../runtime/audio_profiles.py) binds imported FireRed sounds to the generated story moves. |
 | New generated assets | Register source dependencies and output ownership in [generators.py](../installer/generators.py) and downstream consumers in [assets.py](../installer/assets.py). Keep the legacy fingerprints fixed for published installations. |
 | Player documentation | Update the relevant [guide entry](guide/README.md) when a shipped rule changes. [Preview the site locally](../AGENTS.md#preview-the-player-guide). |
+
+When a field move changes, update its [short preview](../runtime/mod/move_summaries.lua) and the `description` in its [move batch](../combat/rules/batches/). Moves outside the batches use [field-descriptions.json](../combat/rules/field-descriptions.json). Keep the full description in the [move index](guide/moves.md) in sync. The [text test](../tests/test_player_help.py) checks coverage and agreement. The encounter checks measure the installed text in the game's own font.
 
 ### Engine patches
 

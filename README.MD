@@ -80,6 +80,8 @@ You start locked on to your opponent. Try moving sideways when they charge, then
 
 ## Out in Kanto
 
+Open **Start → Tips** on foot for shortcuts, status conditions and places worth visiting. In **Summary**, press Confirm on **Skills** to read your ability, or press Right on a move in **Known Moves** to see its effects and stats.
+
 <p align="center">
   <img src="docs/images/route-22.png" width="49%" alt="Arcanine and Blastoise fight in burning grass on Route 22, with moves, HP and party controls visible.">
   <img src="docs/images/safari-zone.png" width="49%" alt="Red sneaks up on Rhyhorn and Scyther beside the water in the Safari Zone.">

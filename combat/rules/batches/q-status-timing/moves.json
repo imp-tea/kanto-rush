@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_ATTRACT": {
       "cost": 19.0,
-      "description": "Send a heart that makes an opponent hesitate before attacking.",
+      "description": "Send a heart that lingers on a foe for 5 s. Its next damaging move takes an extra 0.4 s to start, giving you time to dodge or interrupt.",
       "behavior": {
         "kind": "projectile",
         "status": "q_attract"
@@ -53,7 +53,7 @@
     },
     "MOVE_FLATTER": {
       "cost": 17.0,
-      "description": "Disorient a foe at the risk of strengthening its special attacks.",
+      "description": "Confuse a nearby foe for 5 s. Its Special Attack also rises one stage for 5 s, even if later hits shorten the confusion.",
       "behavior": {
         "kind": "melee",
         "status": "confuse"
@@ -103,7 +103,7 @@
     },
     "MOVE_GLARE": {
       "cost": 20.0,
-      "description": "Catch a foe in your gaze to slow its movement and stamina recovery.",
+      "description": "After 0.35 s, numb foes in a straight line for 5 s. They walk 30% slower and recover stamina at half speed.",
       "behavior": {
         "kind": "melee",
         "status": "numb"
@@ -156,7 +156,7 @@
     },
     "MOVE_HYPNOSIS": {
       "cost": 25.0,
-      "description": "Send a slow hypnotic pulse that puts its target to sleep.",
+      "description": "Fire a slow pulse that puts a foe to sleep for up to 2.75 s. Follow up with Dream Eater to heal or Nightmare to keep it asleep.",
       "behavior": {
         "kind": "projectile",
         "status": "sleep"
@@ -205,7 +205,7 @@
     },
     "MOVE_KINESIS": {
       "cost": 17.0,
-      "description": "Bend a foe\u2019s next projectile volley toward the marked side.",
+      "description": "Mark a nearby foe for 6 s. Its next projectile volley veers 20 degrees toward the marked side. Beams leave the mark intact.",
       "behavior": {
         "kind": "melee",
         "status": "q_kinesis"
@@ -260,7 +260,7 @@
     },
     "MOVE_POISON_FANG": {
       "cost": 18.0,
-      "description": "Bite with a 25% chance to inflict worsening poison. The chance rises to 75% against a foe exposed to sludge.",
+      "description": "Bite with a 25% chance to inflict bad poison for 6 s. The odds rise to 75% if the foe is exposed to sludge. Damage increases each second.",
       "behavior": {
         "kind": "melee",
         "status": "toxic"
@@ -311,7 +311,7 @@
     },
     "MOVE_SPORE": {
       "cost": 32.0,
-      "description": "Leave a patch of spores that lulls lingering foes to sleep.",
+      "description": "Leave a spore cloud for 4 s. A foe exposed for 0.45 s straight falls asleep for up to 2.75 s. Each foe gets just one sleep check per cloud.",
       "behavior": {
         "kind": "area",
         "status": "sleep"
@@ -364,7 +364,7 @@
     },
     "MOVE_YAWN": {
       "cost": 17.0,
-      "description": "Make a nearby foe drowsy before it falls asleep.",
+      "description": "Make a nearby foe drowsy for 1.5 s, then put it to sleep for up to 2.75 s. Both fighters must stay on the field until it falls asleep.",
       "behavior": {
         "kind": "melee",
         "status": "yawn"

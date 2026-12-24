@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_TAIL_WHIP": {
       "cost": 12,
-      "description": "Sweep your tail to lower nearby foes' physical Defense for six seconds.",
+      "description": "Sweep your tail in a wide arc ahead to lower Defense by one stage for 6 s. Follow with physical attacks.",
       "behavior": {
         "kind": "melee",
         "status": "exposed"
@@ -28,7 +28,7 @@
     },
     "MOVE_LEER": {
       "cost": 13,
-      "description": "Fix a foe with a longer-reaching stare that lowers physical Defense for six seconds.",
+      "description": "Aim a narrow stare straight ahead. Lower a foe's Defense by one stage for 6 s, then follow up with physical attacks.",
       "behavior": {
         "kind": "melee",
         "status": "exposed"
@@ -52,7 +52,7 @@
     },
     "MOVE_WITHDRAW": {
       "cost": 14,
-      "description": "Hold to take damage as stamina loss. Stamina cannot recharge inside the shell, and an empty guard breaks.",
+      "description": "Hold to spend 1 stamina per HP of damage blocked. Stamina cannot recharge in the shell. Release before it runs out or the guard breaks and stuns you for 1 s.",
       "behavior": {
         "kind": "self",
         "status": null
@@ -74,7 +74,7 @@
     },
     "MOVE_LOW_KICK": {
       "cost": 16,
-      "description": "Sweep a foe's legs, hitting heavier Pokemon harder and knocking them back.",
+      "description": "Brace through your windup and sweep the foe's legs. Power rises with the target's weight, from 20 against the lightest foes to 120 against the heaviest.",
       "behavior": {
         "kind": "melee",
         "status": null
@@ -96,7 +96,7 @@
     },
     "MOVE_CONFUSION": {
       "cost": 17,
-      "description": "Catch a nearby foe in a psychic pulse that may make its aim sway.",
+      "description": "Hit a nearby foe with a psychic pulse. There's a 25% chance to confuse it for 3 s, making it veer off course and spoiling its aim.",
       "behavior": {
         "kind": "melee",
         "status": "confuse"
@@ -124,7 +124,7 @@
     },
     "MOVE_KARATE_CHOP": {
       "cost": 14,
-      "description": "Chop a foe, dealing extra damage if you catch it sidestepping.",
+      "description": "Chop straight ahead. Hit a foe moving sideways across your aim to raise the strike's power from 50 to 63.",
       "behavior": {
         "kind": "melee",
         "status": null
@@ -148,7 +148,7 @@
     },
     "MOVE_HYPER_FANG": {
       "cost": 23,
-      "description": "Bite down hard and briefly root a foe that is retreating from you.",
+      "description": "Bite a nearby foe. Catch it moving away from you to pin it in place for 1 s instead of pushing it back. It can still attack.",
       "behavior": {
         "kind": "melee",
         "status": null
@@ -173,7 +173,7 @@
     },
     "MOVE_LEECH_SEED": {
       "cost": 22,
-      "description": "Plant a seed that drains health to you for seven seconds, even if the foe moves away. A missed seed grows into allied cover.",
+      "description": "Drain a foe once a second for 7 s and heal the HP it loses, even across cover. Grass types are immune. A seed that reaches full range grows allied cover.",
       "behavior": {
         "kind": "projectile",
         "status": "seed"

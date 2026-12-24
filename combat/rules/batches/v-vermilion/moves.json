@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_PAY_DAY": {
       "cost": 14,
-      "description": "Fling a coin. Collect drops before they fade to earn money on victory.",
+      "description": "Land a hit and grab the coin within 3 s. Each coin is worth twice your level if you win. Your side can drop up to three coins per battle.",
       "behavior": {
         "kind": "projectile"
       },
@@ -25,7 +25,7 @@
     },
     "MOVE_FAINT_ATTACK": {
       "cost": 19,
-      "description": "Sidestep into a strike that ignores accuracy and evasion.",
+      "description": "Step 12 px sideways and strike. Lock-on turns you back toward the foe after the step. The blow ignores accuracy loss and evasion but can still be dodged.",
       "behavior": {
         "kind": "melee"
       },
@@ -45,7 +45,7 @@
     },
     "MOVE_FAKE_OUT": {
       "cost": 15,
-      "description": "Stagger a foe by striking within a quarter-second after finishing a dodge.",
+      "description": "Start the move within 0.25 s of finishing a dodge to stagger an unarmored foe for 0.5 s. Outside this window it still hits normally.",
       "behavior": {
         "kind": "melee"
       },
@@ -68,7 +68,7 @@
     },
     "MOVE_KNOCK_OFF": {
       "cost": 18,
-      "description": "Strike and suppress the foe’s held item for seven seconds.",
+      "description": "Land a damaging strike to stop the foe's held item from working for 7 s. The foe keeps the item and can end the effect by switching out.",
       "behavior": {
         "kind": "melee"
       },
@@ -87,7 +87,7 @@
     },
     "MOVE_FURY_CUTTER": {
       "cost": 13,
-      "description": "Slice through webs. Chain hits within four seconds to double power, up to 80.",
+      "description": "Cut webs and strike for 10 power. Use it again within 4 s of a damaging hit to double power, up to 80. A miss, interruption or different move resets the chain.",
       "behavior": {
         "kind": "melee"
       },
@@ -108,7 +108,7 @@
     },
     "MOVE_SWORDS_DANCE": {
       "cost": 25,
-      "description": "Dance to raise Attack by two stages for eight seconds.",
+      "description": "Finish a 0.5 s dance to raise Attack by two stages for 8 s. Follow with physical moves to use the boost.",
       "behavior": {
         "kind": "self"
       },
@@ -126,7 +126,7 @@
     },
     "MOVE_MEDITATE": {
       "cost": 18,
-      "description": "Focus to raise Attack by one stage for eight seconds.",
+      "description": "Focus to raise Attack by one stage for 8 s. Follow up with physical attacks before the boost fades.",
       "behavior": {
         "kind": "self"
       },
@@ -144,7 +144,7 @@
     },
     "MOVE_FLASH": {
       "cost": 18,
-      "description": "Flash the battlefield to stun every visible foe for one second.",
+      "description": "After 0.1 s, stun every foe on screen for 1 s. The flash reaches through cover and catches foes mid-dodge.",
       "behavior": {
         "kind": "self"
       },

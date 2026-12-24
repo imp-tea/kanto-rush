@@ -1,94 +1,43 @@
-local Font=require("src.ui.game3.frlg_font")
 local Chrome=require("src.ui.game3.summary_chrome")
 local BagChrome=require("src.ui.game3.bag_chrome")
+local Window=require("src.ui.game3.window")
 local Audio=require("src.core.game3.audio")
-local Pokemon=require("src.core.game3.pokemon")
-local g=love.graphics
-local categoryLabel={physical="Physical",special="Special",status="Status"}
 local labels={"LB","RB","LT","RT"}
-local function text(value,x,y,small,colors)
-  Font.draw(value,x,y,{small=small,colors=colors or Font.COLOR.NORMAL})
-end
+local category={physical="Physical",special="Special",status="Status"}
+local options={"Assign to Slot","View Details"}
+local detailHeight=7
+local arrowX,upY,downY=223,19,103
 
-local function chip(label,x,y)
-  g.setColor(.21,.33,.42,1)
-  g.rectangle("fill",x,y,16,11,2)
-  text(label,x+math.floor((16-Font.measure(label,{small=true}))/2),y-2,true,Font.COLOR.WHITE)
-end
-
-local function categoryTag(category,x,y,rightAligned)
-  local label=categoryLabel[category]
-  local width=Font.measure(label,{small=true})+8
-  if rightAligned then x=x-width end
-  g.setColor(.85,.86,.87,1)
-  g.rectangle("fill",x,y,width,12,3,3)
-  text(label,x+4,y-2,true)
-end
-
-local function panel(x,y,w,h)
-  g.setColor(.51,.39,.60,1)
-  g.rectangle("fill",x,y,w,h,2)
-  g.setColor(.98,.97,1,1)
-  g.rectangle("fill",x+2,y+2,w-4,h-4,1)
-end
-
-local function wrap(value,width)
-  local lines,line={},""
-  for word in value:gmatch("%S+") do
-    local nextLine=line=="" and word or line.." "..word
-    if line~="" and Font.measure(nextLine,{small=true})>width then
-      lines[#lines+1]=line
-      line=word
-    else line=nextLine end
-  end
-  lines[#lines+1]=line
-  return lines
-end
-
-local function number(value)
-  return string.format("%.2f",value):gsub("0+$",""):gsub("%.$","")
-end
-
--- Exceptions where field combat overrides native power or uses HP directly.
-local fieldPower={
-  TRIPLE_KICK="10 / 20 / 30", BEAT_UP="15 per hit", FACADE="70, or 140 with burn, poison or numbness",
-  RETURN="Up to 102, by friendship", REVERSAL="20 to 200, by remaining HP",
-  SPIT_UP="45 / 80 / 115 per charge level", MAGNITUDE="45 to 95, by charge",
-  FISSURE=110, HORN_DRILL=105, ICICLE_SPEAR=10, ROCK_BLAST=25, SAND_TOMB=15,
-  FUTURE_SIGHT=80, THRASH=35, OUTRAGE=40, PETAL_DANCE=30, FURY_CUTTER="10 to 80, by chain",
-  ROLLOUT="12 / 24 / 48 / 96 / 192", HIDDEN_POWER="30 to 70, by IVs",
-  FLAIL="20 to 200, by remaining HP", LOW_KICK="20 to 120, by foe's weight",
-}
-local fieldDamage={
-  GUILLOTINE="45% of max HP before battle scaling", SHEER_COLD="45% of max HP before battle scaling",
-  PSYWAVE="50% to 150% of user level",
-  DRAGON_RAGE="40 HP, capped at 40% of foe's max HP", SONICBOOM="20 HP, capped at 40% of foe's max HP",
-  SUPER_FANG="Half current HP, capped at 35% of max HP", ENDEAVOR="HP difference, capped at 35% of foe's max HP",
-  COUNTER="Twice HP lost, capped at 30% of foe's max HP", SEISMIC_TOSS="User's level", MIRROR_COAT="Reflected hit, capped at 30% of foe's max HP",
-}
-
-return function(lib,loadout,usingKeys,summaries,nativeMove,pushDistance)
+return function(lib,loadout,usingKeys,summaries,UI,info)
+  local text,fill=UI.text,UI.fill
+  local function slotName(i) return usingKeys() and tostring(i) or labels[i] end
   return function(session,mon,access)
     if not mon.personality then return end
-    local moves,options=loadout.equipped(session,mon)
+    local moves,known=loadout.equipped(session,mon)
     local editable=access~="view"
-    local page={moves=moves,options=options,cursor=1,first=1,mode="list",choice=1}
+    local page={moves=moves,options=known,cursor=1,first=1,mode="list",choice=1}
     local function rebuild()
       local assigned,rows={},{}
       for i=1,4 do
         rows[i]=moves[i] or false
         if moves[i] then assigned[moves[i]]=true end
       end
-      for _,key in ipairs(options)do
+      for _,key in ipairs(known)do
         if not assigned[key] then rows[#rows+1]=key end
       end
       page.rows=rows
     end
     rebuild()
+
+    local function selected() return lib.moves[page.rows[page.cursor]] end
     local function selectRow(index)
       page.cursor=math.max(1,math.min(#page.rows,index))
       page.first=math.max(page.cursor-3,math.min(page.first,page.cursor,math.max(1,#page.rows-3)))
+      local recipe=selected()
+      local desc=recipe and summaries[recipe.id:match(":MOVE_(.+)$")]
+      page.brief=UI.wrap(desc or (#known==0 and "No known field moves." or "Choose a known move below to fill this slot."),105)
     end
+    selectRow(1)
     function page.selectMove(key)
       for i,row in ipairs(page.rows) do
         if row==key then selectRow(i);return end
@@ -96,96 +45,64 @@ return function(lib,loadout,usingKeys,summaries,nativeMove,pushDistance)
     end
     function page.assign(slot)
       if not editable or (page.mode~="list" and page.mode~="assign") then return end
-      local selected=page.rows[page.cursor]
-      if not selected then return end
-      for old=1,4 do if moves[old]==selected then moves[old]=nil end end
-      moves[slot]=selected
+      local key=page.rows[page.cursor]
+      if not key then return end
+      for old=1,4 do if moves[old]==key then moves[old]=nil end end
+      moves[slot]=key
       loadout.save(session,mon,moves,true)
       rebuild()
       page.mode="list"
       selectRow(slot)
       Audio.playSe(5)
     end
-    local function short(recipe)
-      return summaries[recipe.id:match(":MOVE_(.+)$")] or recipe.field_description
-    end
-    local function details(recipe)
-      local t=recipe.adaptation
-      local lines=wrap(recipe.field_description or short(recipe),212)
-      local function stat(label,value)
-        for i,line in ipairs(wrap(tostring(value),128)) do
-          lines[#lines+1]=(i==1 and label or "").."   "..line
-        end
+    local function openDetails()
+      if not selected() then return end
+      if page.mode~="details" then page.returnMode=page.mode end
+      page.mode,page.detailFirst="details",1
+      page.details=info.rows(selected(),mon)
+      -- Empty quick slots have rows in the list, but no details page.
+      page.detailCount=0
+      for i,key in ipairs(page.rows) do
+        if key then page.detailCount=page.detailCount+1 end
+        if i==page.cursor then page.detailIndex=page.detailCount end
       end
-      local action=recipe.id:match(":MOVE_(.+)$")
-      local native=Pokemon.battleMove(nativeMove(recipe))
-      if t.vine_sweet_power then stat("Power",t.vine_early_power.." / "..t.vine_sweet_power.." at the tips")
-      elseif fieldDamage[action] then stat("Base damage",fieldDamage[action])
-        if not fieldDamage[action]:find("before battle scaling",1,true) then
-          lines[#lines+1]="Before battle damage scaling."
-        end
-      elseif fieldPower[action] then stat("Base power",fieldPower[action])
-      elseif not t.no_damage and native and native.power and native.power>1 and t.kind~="self" then
-        stat("Base power",native.power)
-      end
-      if t.channel and t.pulse_cost and t.pulse_interval then
-        stat("Stamina",number(t.pulse_cost).." per "..number(t.pulse_interval).." s")
-      elseif t.revision=="hydro" or t.revision=="solar" then stat("Charging","20 stamina/s, up to 2 s")
-      else stat("Stamina",tostring(loadout.cost(recipe.id))) end
-      stat("Cooldown",number(t.cooldown).." s")
-      if t.min_hit_stop then stat("Minimum hit stop",number(t.min_hit_stop*1000).." ms") end
-      if t.hit_stun then stat("Hit stun",number(t.hit_stun*1000).." ms") end
-      if t.revision=="future" then
-        stat("Arms after",number(t.warning_seconds).." s")
-        stat("Active for",number(t.ground_seconds).." s")
-        stat("Trap radius",number(t.radius).." px")
-        stat("Roam range",number(t.roam_range).." px")
-        stat("Capture stun",number(t.capture_seconds*1000).." ms")
-      end
-      if t.finisher_hit_stop then stat("Final hit stop",number(t.finisher_hit_stop*1000).." ms") end
-      if t.finisher_hit_stun then stat("Final hit stun",number(t.finisher_hit_stun*1000).." ms") end
-      if t.revision=="mega_punch" or t.revision=="mega_kick" then
-        stat("Full charge","1.25 s");stat("Damage","25% to 125%")
-        stat("Charged hit stop",number(t.min_hit_stop*1000+75).." ms minimum")
-      end
-      if t.revision=="slam" then stat("Sweep","Breaks icy ground") end
-      if action=="REVERSAL" then
-        stat("Push",number(pushDistance(2)).." to "..number(pushDistance(20)).." px")
-      end
-      if t.status=="vital_throw" then
-        stat("Throw time",number(t.throw_seconds*1000).." ms")
-        stat("Wall stagger","+"..number(t.wall_stun*1000).." ms")
-      end
-      if t.revision=="mega_punch" then stat("Stun","0.2 to 1.5 s") end
-      if t.revision=="mega_kick" then stat("Kick reach",number(t.range*.75).." to "..number(t.range*2).." px")
-      elseif t.range and t.range>0 and t.kind~="self" then stat("Base reach",number(t.range).." px") end
-      if t.speed and t.speed>0 and t.kind=="projectile" then stat("Shot speed",number(t.speed).." px/s") end
-      if t.knockback and t.knockback>0 then
-        local distance=t.pull and t.knockback or pushDistance(t.knockback,t.fixed_knockback)
-        stat(t.pull and "Pull" or "Push",number(distance).." px")
-      end
-      if t.channel and t.damage_fraction then stat("Damage per pulse",number(t.damage_fraction*100).."% of move damage") end
-      if t.hit_count and t.hit_count>1 then stat("Hits",t.hit_count) end
-      if t.startup_armor then stat("Startup","Armored") end
-      if t.end_stun then stat("Stun after push",number(t.end_stun).." s") end
-      if t.suction_radius then stat("Draw radius",number(t.suction_radius).." px") end
-      if t.contact_half_angle then stat("Attack arc",number(t.contact_half_angle*2).." degrees") end
-      if t.status_duration and t.status_duration>0 then stat("Effect duration",number(t.status_duration).." s") end
-      return lines
-    end
-    local function leaveDetails()
-      page.mode=editable and "options" or "list"
-    end
-    local function confirm()
-      if not page.rows[page.cursor] then return end
-      if page.mode=="list" and editable then page.mode,page.choice="options",1
-      elseif page.mode=="options" and page.choice==1 then page.mode="assign"
-      elseif page.mode=="list" or page.mode=="options" then
-        page.mode,page.detailFirst="details",1
-        page.details=details(lib.moves[page.rows[page.cursor]])
-      elseif page.mode=="details" then leaveDetails() end
       Audio.playSe(5)
     end
+    local function nextDetail(delta)
+      if page.detailCount<=1 then return end
+      local i=page.cursor
+      repeat i=(i-1+delta)%#page.rows+1 until page.rows[i]
+      selectRow(i)
+      openDetails()
+    end
+    local function scrollDetails(delta)
+      page.detailFirst=math.max(1,math.min(#page.details-detailHeight+1,page.detailFirst+delta))
+    end
+    local function back()
+      if page.mode=="list" then return false end
+      if page.mode=="details" then page.mode=page.returnMode
+      elseif page.mode=="assign" then page.mode="options"
+      else page.mode="list" end
+      Audio.playSe(5)
+      return true
+    end
+    local function chooseSlot()
+      if not editable or not selected() then return end
+      page.mode,page.slot,page.choice="assign",1,1
+      for i=1,4 do if not moves[i] then page.slot=i;break end end
+      if page.cursor<=4 then page.slot=page.cursor end
+      Audio.playSe(5)
+    end
+    local function confirm()
+      if not selected() then return end
+      if page.mode=="details" then return back() end
+      if page.mode=="assign" then return page.assign(page.slot) end
+      if not editable or (page.mode=="options" and page.choice==2) then return openDetails() end
+      if page.mode=="options" then return chooseSlot() end
+      page.mode,page.choice="options",1
+      Audio.playSe(5)
+    end
+
     -- Input is polled on the same 60 Hz ticks as the native Bag menu.
     local heldKey,heldMode,heldFrames
     local function scrollDirection(input)
@@ -197,101 +114,158 @@ return function(lib,loadout,usingKeys,summaries,nativeMove,pushDistance)
         heldFrames=heldFrames+1
         local interval=heldFrames<54 and 6 or 3
         if heldFrames>=18 and (heldFrames-18)%interval==0 then key=heldKey end
-      else
-        heldKey=nil
-      end
+      else heldKey=nil end
       if key then return key=="down" and 1 or -1 end
     end
     function page.handleInput(input)
       local delta=scrollDirection(input)
-      if input:wasPressed("b") or input:wasPressed("start") then
-        if page.mode=="list" then return false end
-        if page.mode=="details" then leaveDetails()
-        else page.mode=page.mode=="options" and "list" or "options" end
-        Audio.playSe(5)
+      if input:wasPressed("b") or input:wasPressed("start") then return back()
       elseif input:wasPressed("a") then confirm()
       elseif delta then
         if page.mode=="list" then selectRow(page.cursor+delta)
         elseif page.mode=="options" then page.choice=3-page.choice
-        elseif page.mode=="details" then
-          page.detailFirst=math.max(1,math.min(math.max(1,#page.details-7),page.detailFirst+delta))
-        end
-      elseif page.mode=="list" and input:wasPressed("left") then return false end
+        elseif page.mode=="assign" then page.slot=(page.slot-1+delta)%4+1
+        else scrollDetails(delta) end
+      elseif page.mode=="details" then
+        if input:wasPressed("left") then nextDetail(-1)
+        elseif input:wasPressed("right") then nextDetail(1) end
+      elseif page.mode=="list" then
+        if input:wasPressed("left") then return false end
+        if input:wasPressed("right") then openDetails() end
+      end
       return true
     end
-    local arrowX,upY,downY=223,19,103
     local function canScrollUp() return page.first>1 end
     local function canScrollDown() return page.first+3<#page.rows end
+    local function optionY() return page.cursor-page.first>=2 and 24 or 88 end
     function page.click(x,y)
-      if page.mode=="options" and x>=121 and x<=237 and y>=86 and y<128 then
-        page.choice=y<107 and 1 or 2;confirm();return true
-      elseif page.mode=="list" and x>=120 and x<240 and y>=18 and y<130 then
-        if x>=arrowX and y>=upY and y<upY+16 and canScrollUp() then selectRow(page.first-1)
-        elseif x>=arrowX and y>=downY and y<downY+16 and canScrollDown() then selectRow(page.first+4)
-        else selectRow(page.first+math.floor((y-18)/28));confirm() end
+      if x<0 or x>=240 or y<0 or y>=160 then return false end
+      if y<16 and x>=196 then
+        if not back() then require("src.ui.game3.summary_menu").close() end
         return true
       end
-      return false
+      if page.mode=="details" then
+        if y>=132 then nextDetail(x<120 and -1 or 1)
+        elseif y>=40 then scrollDetails(y<86 and -1 or 1) end
+      elseif page.mode=="options" then
+        local top=optionY()
+        if x>=120 and x<240 and y>=top and y<top+40 then
+          page.choice=y<top+20 and 1 or 2
+          confirm()
+        else back() end
+      elseif x>=120 and x<240 and y>=18 and y<130 then
+        local row=math.floor((y-18)/28)
+        if page.mode=="assign" then page.assign(row+1)
+        elseif x>=arrowX and y>=upY and y<upY+16 and canScrollUp() then selectRow(page.first-1)
+        elseif x>=arrowX and y>=downY and y<downY+16 and canScrollDown() then selectRow(page.first+4)
+        else selectRow(page.first+row);confirm() end
+      elseif page.mode=="list" and x>=120 and y>=143 and editable then chooseSlot()
+      elseif page.mode=="list" and ((x<120 and y>=98) or (y>=130 and y<143)) then openDetails()
+      else return false end
+      return true
     end
+
     function page.controls()
-      if page.mode=="assign" then return usingKeys() and "1-4 Set   X Back" or "Press slot   {B_BUTTON} Back" end
-      if page.mode=="details" then return (#page.details>8 and "{DPAD_UPDOWN} Scroll   " or "")..(usingKeys() and "X Back" or "{B_BUTTON} Back") end
-      if page.mode=="list" and not page.rows[page.cursor] then return usingKeys() and "X Back" or "{B_BUTTON} Back" end
-      if not editable then return usingKeys() and "Enter Details   X Back" or "{A_BUTTON} Details   {B_BUTTON} Back" end
-      return usingKeys() and "Enter Select   X Back" or "{A_BUTTON} Select   {B_BUTTON} Back"
+      local cancel=usingKeys() and "X Back" or "{B_BUTTON} Back"
+      if page.mode=="details" then return (#page.details>detailHeight and "{DPAD_UPDOWN} Scroll  " or "")..cancel end
+      if not selected() then return cancel end
+      local action=page.mode=="assign" and "Set" or editable and "Select" or "View"
+      return (usingKeys() and "Z " or "{A_BUTTON} ")..action.."  "..cancel
+    end
+
+    local function drawDetails(recipe)
+      UI.frame(1,3,28,16)
+      text(recipe.name,13,23,UI.blue,true)
+      UI.right(category[recipe.category],186,24)
+      Chrome.drawTypeBadge(info.element(recipe,mon),192,25)
+      fill(13,40,213,1,181,206,222)
+      for i=0,detailHeight-1 do
+        local index=page.detailFirst+i
+        local row=page.details[index]
+        if not row then break end
+        local y=42+i*13
+        if row.label then
+          if index%2==0 then fill(11,y+1,205,13,231,247,247) end
+          text(row.label,13,y,UI.blue)
+          text(row.text,98,y)
+        else text(row.text,13,y) end
+      end
+      if page.detailFirst>1 then BagChrome.drawArrow("up",217,42) end
+      if page.detailFirst+detailHeight<=#page.details then BagChrome.drawArrow("down",217,117) end
+      fill(12,136,216,15,222,237,247)
+      if page.detailCount>1 then
+        BagChrome.drawArrow("left",13,135)
+        BagChrome.drawArrow("right",211,135)
+      end
+      UI.center("Move "..page.detailIndex.." / "..page.detailCount,0,135,240,UI.blue)
+    end
+    local function drawRow(i,y)
+      local recipe=lib.moves[page.rows[i]]
+      if i<=4 then
+        fill(127,y+7,17,13,74,115,156)
+        UI.center(slotName(i),127,y+6,17,UI.white)
+      end
+      local x=i<=4 and 147 or 129
+      if not recipe then text("Empty",x,y+6);return end
+      text(recipe.name,x,y-1,nil,true)
+      Chrome.drawTypeBadge(info.element(recipe,mon),x,y+14)
+      text(category[recipe.category],x+35,y+12)
+    end
+    local function drawPreview(recipe,assign)
+      fill(3,99,114,59,117,91,150)
+      fill(5,101,110,55,255,255,255)
+      if assign then
+        local old=lib.moves[moves[page.slot]]
+        text("Set "..recipe.name,8,102,UI.blue)
+        if old==recipe then text("Already here",8,123)
+        elseif not old then text("Empty slot",8,123)
+        else
+          text("Replaces",8,120)
+          text(old.name,8,134,UI.red)
+        end
+      else
+        fill(5,101,110,14,231,237,255)
+        if recipe then
+          local cost=loadout.costLabel(recipe.id)
+          text(cost:find("/pulse") and cost or "STA "..cost,8,100,UI.blue)
+          UI.right("CD "..info.number(recipe.adaptation.cooldown).." s",112,100,UI.blue)
+        else text("Empty slot",8,100,UI.blue) end
+        for i,line in ipairs(page.brief) do text(line,8,114+(i-1)*13) end
+      end
     end
     function page.draw()
+      local recipe=selected()
+      if page.mode=="details" then return drawDetails(recipe) end
+      local assign=page.mode=="assign"
+      local first=assign and 1 or page.first
+      -- Give the popup two whole rows so no clipped names peek out behind it.
+      local top=page.mode=="options" and optionY()
       for row=1,4 do
-        local i=page.first+row-1
-        local key=page.rows[i];local y=19+(row-1)*28
-        if i<=#page.rows then
-          if i<=4 then chip(usingKeys() and tostring(i) or labels[i],128,y+6) end
-          local x=i<=4 and 148 or 129
-          text(key and lib.moves[key].name or "Empty",x,y,true)
-          if key then
-            Chrome.drawTypeBadge(lib.moves[key].move_type,x,y+13)
-            categoryTag(lib.moves[key].category,x+34,y+13)
-          end
-        end
+        if not top or (row<=2)==(top==88) then drawRow(first+row-1,19+(row-1)*28) end
       end
-      Chrome.drawMoveSelectionCursor(120,18+(page.cursor-page.first)*28,false)
+      local cursor=assign and page.slot or page.cursor
+      Chrome.drawMoveSelectionCursor(120,18+(cursor-first)*28,assign)
       if page.mode=="list" then
         if canScrollUp() then BagChrome.drawArrow("up",arrowX,upY) end
         if canScrollDown() then BagChrome.drawArrow("down",arrowX,downY) end
       end
-      panel(3,101,114,57)
-      local key=page.rows[page.cursor]
-      local recipe=key and lib.moves[key]
-      local desc=recipe and short(recipe) or (#options==0 and "No known field moves." or "No move assigned to this slot.")
-      local brief=wrap(desc,104)
-      local spacing=#brief>4 and 10 or 12
-      for i,line in ipairs(brief)do text(line,8,103+(i-1)*spacing,true) end
-      if editable and recipe then text(usingKeys() and "1-4 to set" or "LB/RB/LT/RT Set",125,136,true) end
-      local count=page.cursor.."/"..#page.rows
-      text(count,236-Font.measure(count,{small=true}),136,true)
-      if page.mode=="options" then
-        panel(121,84,116,47)
-        text((page.choice==1 and "> " or "   ").."Assign to Slot",126,89,true)
-        text((page.choice==2 and "> " or "   ").."View Details",126,110,true)
-      elseif page.mode=="assign" then
-        panel(121,82,116,49)
-        text(usingKeys() and "Press 1, 2, 3 or 4" or "Press LB, RB, LT or RT",126,88,true)
-        text(usingKeys() and "X Back" or "{B_BUTTON} Back",126,106,true)
-      elseif page.mode=="details" then
-        panel(5,17,230,140)
-        text(recipe.name,13,19)
-        categoryTag(recipe.category,186,22,true)
-        Chrome.drawTypeBadge(recipe.move_type,189,22)
-        for row=0,7 do
-          local line=page.details[page.detailFirst+row]
-          if line then
-            local label,value=line:match("^(.-)   (.+)$")
-            if value then
-              text(label,13,40+row*13,true)
-              text(value,98,40+row*13,true)
-            else text(line,13,40+row*13,true) end
-          end
+      drawPreview(recipe,assign)
+      if assign then
+        UI.center("Choose a slot",121,131,116,UI.blue)
+        UI.center(usingKeys() and "1-4 or Z" or "LB / RB / LT / RT",121,143,116)
+      elseif top then
+        UI.frame(16,top/8,13,5)
+        for i,label in ipairs(options) do
+          local y=top+2+(i-1)*19
+          if i==page.choice then Window.cursorPx(131,y) end
+          text(label,142,y,nil,true)
         end
+      else
+        if recipe then
+          text("{DPAD_RIGHT} Details",125,130,UI.blue)
+          if editable then text(usingKeys() and "1-4 to set" or "LB/RB/LT/RT to set",125,143) end
+        end
+        UI.right(page.cursor.."/"..#page.rows,235,130)
       end
     end
     return page

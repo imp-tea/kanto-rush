@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_FURY_ATTACK": {
       "cost": 16,
-      "description": "Chain three thrusts, holding the foe in hit stun between connected strikes.",
+      "description": "Thrust three times, 0.24 s apart. Early hits keep an unarmored foe staggered. The last thrust knocks it back even if the earlier ones missed.",
       "behavior": {
         "kind": "melee",
         "status": null,
@@ -66,7 +66,7 @@
     },
     "MOVE_FURY_SWIPES": {
       "cost": 17,
-      "description": "Rake a foe three times along a committed heading.",
+      "description": "Swipe three times in one direction. The first two hits each leave a brief window to dodge before the next swipe. The last hit knocks foes back.",
       "behavior": {
         "kind": "melee",
         "status": null,
@@ -130,7 +130,7 @@
     },
     "MOVE_DOUBLESLAP": {
       "cost": 18,
-      "description": "Slap three times, briefly holding the foe between connected hits.",
+      "description": "Slap three times, 0.28 s apart. Early hits keep an unarmored foe staggered between slaps. The last knocks it back.",
       "behavior": {
         "kind": "melee",
         "status": null,
@@ -190,7 +190,7 @@
     },
     "MOVE_COMET_PUNCH": {
       "cost": 22,
-      "description": "Punch, shove the foe away with the second strike, then launch a short shockwave.",
+      "description": "Throw two punches. The second pushes the foe away. A shockwave then travels up to 60 px along your aim line, so a sidestep can avoid the final hit.",
       "behavior": {
         "kind": "melee",
         "status": null,
@@ -251,7 +251,7 @@
     },
     "MOVE_TWINEEDLE": {
       "cost": 17,
-      "description": "Fire two stings; the second may poison a foe for six seconds.",
+      "description": "Shoot two needles that leave webs where they land. The second has a 25% chance to poison for 6 s, even if the first misses.",
       "behavior": {
         "kind": "projectile",
         "status": "poison",
@@ -314,7 +314,7 @@
     },
     "MOVE_BULLET_SEED": {
       "cost": 19,
-      "description": "Scatter nine seeds at varied distances. Misses sprout into cover after one second. Water spreads the patch.",
+      "description": "Scatter nine seeds at varied distances. Seeds that fly their full distance sprout into cover after 1 s. Water spreads the patch.",
       "behavior": {
         "kind": "projectile",
         "status": null,
@@ -375,7 +375,7 @@
     },
     "MOVE_PIN_MISSILE": {
       "cost": 17,
-      "description": "Rapidly fire nine individual pins; the final pin pushes the target back.",
+      "description": "Fire nine pins in a narrow fan. Each pin leaves a slowing web where it lands and deals a third of normal move damage on a hit. The last also knocks foes back.",
       "behavior": {
         "kind": "projectile",
         "status": null,
@@ -440,7 +440,7 @@
     },
     "MOVE_SPIKE_CANNON": {
       "cost": 20,
-      "description": "Fire three spikes. The last shoves on hit or plants Spikes for three seconds at full range.",
+      "description": "Fire three spikes 0.28 s apart. The last pushes a foe on hit. If it reaches full range, it plants a cluster of Spikes for 3 s.",
       "behavior": {
         "kind": "projectile",
         "status": null,

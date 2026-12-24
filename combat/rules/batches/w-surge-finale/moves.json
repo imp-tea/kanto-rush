@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_FALSE_SWIPE": {
       "cost": 12,
-      "description": "Leave at least one HP without waking or thawing the target.",
+      "description": "Weaken a foe for capture without knocking it out, waking it or thawing it. Other damage, such as poison, can still take its last HP.",
       "behavior": {
         "kind": "melee"
       },
@@ -22,7 +22,7 @@
     },
     "MOVE_FISSURE": {
       "cost": 39,
-      "description": "Lay a lasting ground crack that erupts when a foe steps on it.",
+      "description": "After 0.75 s, leave a crack up to 96 px long. It erupts once when a foe touches it, hitting all foes on the crack at that moment. Walls cut it short.",
       "behavior": {
         "kind": "ground"
       },
@@ -43,7 +43,7 @@
     },
     "MOVE_PSYCH_UP": {
       "cost": 20,
-      "description": "Copy stronger temporary stat boosts from a nearby locked foe.",
+      "description": "Lock onto a foe within 80 px. Match its higher attack and defense stages, including special stats. Copied boosts last for their remaining time, up to 7 s.",
       "behavior": {
         "kind": "self"
       },
@@ -59,7 +59,7 @@
     },
     "MOVE_NIGHTMARE": {
       "cost": 20,
-      "description": "Trap a sleeping foe in a four-second nightmare that drains HP.",
+      "description": "Keep a sleeping foe asleep for 4 s. It loses about 2.5% of its max HP per second and stays asleep through damaging hits.",
       "behavior": {
         "kind": "melee"
       },
@@ -78,7 +78,7 @@
     },
     "MOVE_BARRIER": {
       "cost": 26,
-      "description": "Raise two layers that soften the next two physical hits.",
+      "description": "Raise a shield for 7 s. Each of its two layers reduces one physical hit by 45%. Special hits pass through without spending a layer.",
       "behavior": {
         "kind": "self"
       },
@@ -95,7 +95,7 @@
     },
     "MOVE_SUBSTITUTE": {
       "cost": 23,
-      "description": "Spend one fifth of max HP to leave a decoy that draws attacks.",
+      "description": "Spend a fifth of your max HP to leave a decoy with that much HP. It draws lock-on toward your old spot for up to 7 s or until destroyed.",
       "behavior": {
         "kind": "self"
       },
@@ -112,7 +112,7 @@
     },
     "MOVE_RECYCLE": {
       "cost": 18,
-      "description": "Recover half the HP restored by your last Potion, up to 15% of max HP.",
+      "description": "After a Potion heals you, recover half the HP it restored, up to 15% of your max HP. You can do this once per heal.",
       "behavior": {
         "kind": "self"
       },
@@ -127,7 +127,7 @@
     },
     "MOVE_BATON_PASS": {
       "cost": 22,
-      "description": "Switch to your selected teammate and pass your strongest temporary stat boost.",
+      "description": "Select a healthy reserve and stay near your trainer. Switch to pass the boost with the most positive stat stages for its remaining time, up to 6 s.",
       "behavior": {
         "kind": "self"
       },

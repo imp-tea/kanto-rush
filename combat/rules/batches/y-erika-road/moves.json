@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_BONE_CLUB": {
       "cost": 17,
-      "description": "Knock foes back with a 30% chance to stun for 0.45 s. The stun is guaranteed on slippery ice.",
+      "description": "Knock the foe back with a 30% chance to stun for 0.45 s. The chance rises to 100% if the foe is on slippery ice.",
       "behavior": {
         "kind": "melee"
       },
@@ -27,7 +27,7 @@
     },
     "MOVE_FORESIGHT": {
       "cost": 14,
-      "description": "Mark one foe for 10 seconds so your attacks ignore its type resistances and immunities.",
+      "description": "Mark a foe for 10 s. Your attacks ignore its type resistances, immunities and evasion bonuses. Super-effective hits still deal extra damage.",
       "behavior": {
         "kind": "melee"
       },
@@ -48,7 +48,7 @@
     },
     "MOVE_ODOR_SLEUTH": {
       "cost": 13,
-      "description": "For 5 seconds your attacks ignore type resistances and immunities.",
+      "description": "For 5 s, your attacks ignore type resistances and immunities. This lets Normal and Fighting moves hit Ghost types.",
       "behavior": {
         "kind": "self"
       },
@@ -67,7 +67,7 @@
     },
     "MOVE_ROCK_SLIDE": {
       "cost": 25,
-      "description": "Knock foes back and shatter ice. Leave two flanking boulders for 4s.",
+      "description": "Drop rocks to push foes back and shatter ice in the landing area. Where space allows, a breakable boulder rises on each side for 4 s.",
       "behavior": {
         "kind": "strike"
       },
@@ -97,7 +97,7 @@
     },
     "MOVE_FLAME_WHEEL": {
       "cost": 20,
-      "description": "Rush forward wreathed in flame, with a chance to burn on contact.",
+      "description": "Rush forward up to 22 px. Your trail can ignite dry grass. Hits push foes back and have a 25% chance to burn them for 5 s.",
       "behavior": {
         "kind": "melee"
       },
@@ -120,7 +120,7 @@
     },
     "MOVE_BARRAGE": {
       "cost": 21,
-      "description": "Lob four seeds. The last knocks foes back and misses grow allied cover.",
+      "description": "Fire four seeds in a narrow spread. The larger fourth seed knocks foes back even if the others miss. Seeds that reach the end of their flight grow cover for your side.",
       "behavior": {
         "kind": "projectile"
       },
@@ -145,7 +145,7 @@
     },
     "MOVE_UPROAR": {
       "cost": 22,
-      "description": "Blast nearby foes with sound and keep yourself awake for five seconds.",
+      "description": "Push nearby foes back with a burst of sound. You stay immune to sleep for 5 s even if the blast misses.",
       "behavior": {
         "kind": "area"
       },
@@ -172,7 +172,7 @@
     },
     "MOVE_INGRAIN": {
       "cost": 24,
-      "description": "Root yourself for 1.5 seconds and regrow a quarter of your HP over six. Immediately grow allied cover at your feet.",
+      "description": "Plant allied cover at your feet. You cannot walk or dodge for 1.5 s. Regain a quarter of your max HP over 6 s, even after moving away.",
       "behavior": {
         "kind": "self"
       },

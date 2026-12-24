@@ -16,6 +16,12 @@ return function(lib,nativeMove)
     local canonical=key:match('(MOVE_.+)$')
     return assert((lib.moveCosts or {})[canonical] or costs[key:match(":MOVE_(.+)")],key)
   end
+  function L.costLabel(key)
+    local t=lib.moves[key].adaptation
+    if t.revision=="solar" or t.revision=="hydro" then return "20/s" end
+    if t.channel and t.pulse_cost then return t.pulse_cost.."/pulse" end
+    return tostring(L.cost(key))
+  end
   local function identity(mon)
     return table.concat({mon.otId or 0,mon.otSecretId or 0,mon.personality},":")
   end

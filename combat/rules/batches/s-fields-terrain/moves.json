@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_EARTHQUAKE": {
       "cost": 36,
-      "description": "Shake the ground and shatter ice within 100 px. Hits hardest up close.",
+      "description": "Shake the ground within 100 px, shattering ice and pushing foes back. Damage falls to half at the outer edge. Walls and solid cover shield foes.",
       "behavior": {
         "kind": "area",
         "status": null
@@ -76,7 +76,7 @@
     },
     "MOVE_MAGNITUDE": {
       "cost": 26,
-      "description": "Hold to build a wider, stronger quake. A full charge shatters ice within 64 px.",
+      "description": "Hold up to 0.8 s for a stronger quake. Its radius grows from 38 to 64 px. Damage is highest up close. A full charge shatters ice blocks and ground ice.",
       "behavior": {
         "kind": "area",
         "status": null
@@ -149,7 +149,7 @@
     },
     "MOVE_PETAL_DANCE": {
       "cost": 30,
-      "description": "Steer three sweeping petal strikes, then become briefly confused.",
+      "description": "Aim each of three petal strikes, 0.28 s apart. The third pushes foes away and staggers them longer. You then get confused for 1 s.",
       "behavior": {
         "kind": "melee",
         "status": null
@@ -219,7 +219,7 @@
     },
     "MOVE_POISON_GAS": {
       "cost": 25,
-      "description": "Leave a poison cloud behind to discourage pursuit.",
+      "description": "Leave a cloud for 5 s. The first time a foe enters its 30 px radius, it risks 6 s of poison. A dodge or shield can protect it on entry.",
       "behavior": {
         "kind": "ground",
         "status": null
@@ -289,7 +289,7 @@
     },
     "MOVE_PSYCHIC": {
       "cost": 27,
-      "description": "Strike within 36 px and lift away enemy Spikes in clear view. Hits lower Special Defense for five seconds.",
+      "description": "Strike around you and lower Special Defense by one stage for 5 s on a damaging hit. Clear exposed enemy Spikes within 36 px even if you miss.",
       "behavior": {
         "kind": "area",
         "status": null
@@ -359,7 +359,7 @@
     },
     "MOVE_SECRET_POWER": {
       "cost": 20,
-      "description": "Strike with a bonus effect drawn from the ground beneath you.",
+      "description": "Strike from natural tall grass to slow a foe by 30% for 4 s, or from natural water to push it back. Other terrain adds 0.25 s of stagger against an unarmored foe.",
       "behavior": {
         "kind": "melee",
         "status": null
@@ -430,7 +430,7 @@
     },
     "MOVE_SMOG": {
       "cost": 18,
-      "description": "Breathe a damaging pulse, then poison foes still inside the smog.",
+      "description": "Blast foes around you. After 0.5 s, the cloud poisons exposed foes inside for 6 s. Stepping out before that moment avoids the poison.",
       "behavior": {
         "kind": "area",
         "status": null
@@ -502,7 +502,7 @@
     },
     "MOVE_WATER_SPORT": {
       "cost": 20,
-      "description": "Wet the ground to halve direct Fire damage for anyone inside.",
+      "description": "Soak the ground within 36 px. For 7 s, the patch puts out fallen embers and halves direct Fire damage to anyone inside.",
       "behavior": {
         "kind": "self",
         "status": null

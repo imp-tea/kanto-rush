@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_RECOVER": {
       "cost": 32,
-      "description": "Concentrate briefly, then restore forty percent of your maximum HP.",
+      "description": "Focus for 0.9 s, then restore 40% of your max HP. Find cover first so an incoming hit cannot interrupt the heal.",
       "behavior": {
         "kind": "self",
         "status": null,
@@ -67,7 +67,7 @@
     },
     "MOVE_SOFTBOILED": {
       "cost": 22,
-      "description": "Pause briefly, then restore a quarter of your maximum HP.",
+      "description": "Pause to heal 25% of your max HP at once. Find cover first so an incoming hit doesn't interrupt the 0.45 s charge.",
       "behavior": {
         "kind": "self",
         "status": null,
@@ -130,7 +130,7 @@
     },
     "MOVE_MOONLIGHT": {
       "cost": 29,
-      "description": "Randomly heal 25% HP or gain five seconds of speed, defenses, or stamina recovery.",
+      "description": "Get one random effect. Heal 25% of max HP, move 25% faster, raise both defenses by 30% or double stamina recovery. Each boost lasts 5 s.",
       "behavior": {
         "kind": "self",
         "status": null,
@@ -196,7 +196,7 @@
     },
     "MOVE_SYNTHESIS": {
       "cost": 32,
-      "description": "Gather light to restore 30% of your maximum HP over ten seconds while you fight.",
+      "description": "Regain a little HP each second for 10 s, up to 30% of your max HP in total. You can move and keep fighting as you heal.",
       "behavior": {
         "kind": "self",
         "status": "regenerate",
@@ -262,7 +262,7 @@
     },
     "MOVE_REFRESH": {
       "cost": 15,
-      "description": "Shake off burn, poison, numbness and confusion after a brief pause.",
+      "description": "After a 0.3 s charge, cure burn, poison, toxic poison, numbness and confusion. Slows and roots remain.",
       "behavior": {
         "kind": "self",
         "status": null,
@@ -331,7 +331,7 @@
     },
     "MOVE_SAFEGUARD": {
       "cost": 23,
-      "description": "Protect yourself from new harmful effects for seven seconds.",
+      "description": "Guard yourself against enemy ailments and stat drops for 7 s. Existing effects keep ticking, so use it before a foe strikes.",
       "behavior": {
         "kind": "self",
         "status": "safeguard",
@@ -396,7 +396,7 @@
     },
     "MOVE_MIST": {
       "cost": 20,
-      "description": "After a brief windup, leave a trail of mist for two seconds; pay stamina once.",
+      "description": "Leave a trail for 2 s. Each cloud lasts 6.5 s. Stand inside to boost Special Attack and Special Defense by 25%. Others move 25% slower inside.",
       "behavior": {
         "kind": "self",
         "channel": null,
@@ -464,7 +464,7 @@
     },
     "MOVE_AROMATHERAPY": {
       "cost": 30,
-      "description": "Quickly cleanse your ailments and clear exposed sludge within 40 px.",
+      "description": "Cleanse yourself of ailments, including poison, burns, confusion, roots and Leech Seed. Clear exposed sludge within 40 px. Walls and ice shield sludge.",
       "behavior": {
         "kind": "self",
         "status": null,

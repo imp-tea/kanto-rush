@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_REVENGE": {
       "cost": 24,
-      "description": "Brace through incoming damage and strike twice as hard if hit during startup.",
+      "description": "Take 25% less direct damage during a 0.55-second armored windup. If you take a hit in that window, your answering blow has double power.",
       "behavior": {
         "kind": "melee"
       },
@@ -24,7 +24,7 @@
     },
     "MOVE_VITAL_THROW": {
       "cost": 24,
-      "description": "Halve a close physical hit and throw the attacker behind you. A wall collision adds stagger.",
+      "description": "Brace for 0.75 s. Halve a physical melee or vine hit within 24 px and throw the attacker behind you. A wall or solid cover adds 0.2 s of stagger.",
       "behavior": {
         "kind": "self"
       },
@@ -44,7 +44,7 @@
     },
     "MOVE_SUBMISSION": {
       "cost": 22,
-      "description": "Drive the foe back and take recoil equal to a quarter of the damage dealt.",
+      "description": "Shove a foe away with a heavy strike. You lose HP equal to a quarter of the damage dealt, so watch your own health.",
       "behavior": {
         "kind": "melee"
       },
@@ -62,7 +62,7 @@
     },
     "MOVE_DYNAMICPUNCH": {
       "cost": 25,
-      "description": "Brace for a heavy punch that confuses the foe for five seconds.",
+      "description": "Resist interruption during windup. Punch a foe back and confuse it for 5 s. A miss leaves you open for at least 0.45 s.",
       "behavior": {
         "kind": "melee"
       },
@@ -83,7 +83,7 @@
     },
     "MOVE_EXTREMESPEED": {
       "cost": 26,
-      "description": "Dash straight ahead and strike the first foe in your path.",
+      "description": "Dash forward up to 40 px in 0.12 s and knock back the first foe in your path. A miss leaves you open for at least 0.35 s.",
       "behavior": {
         "kind": "melee"
       },
@@ -107,7 +107,7 @@
     },
     "MOVE_MIRROR_COAT": {
       "cost": 27,
-      "description": "Brace for a special hit, absorb half and return the prevented damage twofold as a bolt.",
+      "description": "Guard for 1 s. Halve the next direct special hit and fire a bolt at the attacker. Its base damage is twice the HP you saved, capped at 30% of the foe's max HP.",
       "behavior": {
         "kind": "self"
       },
@@ -129,7 +129,7 @@
     },
     "MOVE_ACID_ARMOR": {
       "cost": 24,
-      "description": "Take 40% less physical damage and stand safely on sludge for seven seconds. Leave a toxic patch where you cast.",
+      "description": "Leave sludge at your feet. For 7 s, take 40% less physical damage and stand safely on sludge. The patch can still hurt you when the armor wears off.",
       "behavior": {
         "kind": "self"
       },
@@ -146,7 +146,7 @@
     },
     "MOVE_OUTRAGE": {
       "cost": 32,
-      "description": "Strike three times with a heavy final blow. You become confused for 1.5 seconds.",
+      "description": "Turn up to 25 degrees between each of three strikes. The last pushes foes back and staggers them longer. You become confused for 1.5 s even if you miss.",
       "behavior": {
         "kind": "melee"
       },

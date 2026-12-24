@@ -200,7 +200,6 @@ class RescueRoster:
                     name="Present",
                     native_move_id=277,
                     source_recipe=None,
-                    field_description="A gift that misses at full range restores 18 stamina to the first fighter who needs it.",
                     required_effects=[22, 142],
                     visual_gaps=[],
                     design_note="Field adaptation of Delibird's gift toss.",

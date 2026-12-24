@@ -87,10 +87,14 @@ If the opening matchup stalls, hold **Back** on the controller or **R** on the k
 
 Use the left stick or D-pad to navigate the title menu, the Start menu and the Combat Lab editor.
 
+**Start → Tips** opens a pocket guide while exploring. Up and Down jump between **Field**, **Battle**, **Status** and **Kanto**. Left and Right page through tips, including the controls for Fly and where to buy [habitat reports](encounters.md#why-the-odds-change). Confirm advances to the next tip. Back returns to the same Start menu row.
+
+**Summary → Skills** shows your Pokémon’s passive. Press A on a controller, press Z or Enter on a keyboard, or click the ability to read its [full effect](passives.md). Left and Right show the other abilities available to that species. Browsing leaves your current ability alone.
+
 | Action | Controller (Xbox labels) | Keyboard |
 |---|---|---|
 | Walk Red | Left stick or D-pad | WASD or arrow keys |
-| Talk, inspect or confirm / back out of a menu | A / B | Enter, Z or Space / Backspace |
+| Talk, inspect or confirm / back out of a menu | A / B | Enter, Z or Space / X or Backspace |
 | Open the Start menu | Start (Menu) | Esc or keypad Enter |
 | Open party | RB | Esc → Pokémon |
 | Open the lead Pokémon’s Known Moves | LB or Y | M |
@@ -131,7 +135,11 @@ Practice uses a copy of the lead. Red handles doors, dialogue and item use. With
 
 ## Known Moves
 
-Open the lead’s moves with LB or M, or select **Summary → Known Moves** for another Pokémon. The first four rows are your equipped slots. Red arrows show when more rows are available above or below. Press or hold Up or Down to scroll, or click an arrow to reveal the next row. Highlight any known move and press the bumper, trigger, or number for its destination. The confirm menu also offers **Assign to Slot** and **View Details**. Moving an equipped move frees its previous slot. Back leaves the menu one level at a time.
+On foot, open the lead’s moves with LB, Y or M. For another Pokémon, choose **Summary → Known Moves**. The first four rows are your equipped slots. Hold Up or Down to scroll, or click a red arrow to reveal the next row. The preview shows stamina (STA) and cooldown (CD).
+
+- **Read a move.** Highlight it and press Right, click the preview or choose **View Details**. Scroll with Up and Down. Left and Right cycle through moves, skipping empty slots. Reach is in pixels, with 16 pixels per tile.
+- **Assign a move.** Choose **Assign to Slot** and move the blue cursor to see which move you’ll replace. Confirm to set it, or go back to leave the slots alone. You can also click a destination.
+- **Use a shortcut.** From the list or slot picker, press LB, RB, LT, RT or the matching number key (1–4) to equip the highlighted move immediately. Moving an equipped move frees its previous slot. The replaced move stays in the list.
 
 When a Pokémon learns a move, you can decline immediate assignment and equip it later. Taught moves and input assignments follow the individual into PC storage. Replacing a native PP move is a separate decision. During a forced replacement you can inspect the list before choosing the next fighter. [Move list and detail screen](../../runtime/mod/summary_moves.lua) · [Learning and loadouts](../../runtime/mod/loadout.lua)
 

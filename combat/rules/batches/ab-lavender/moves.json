@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_TAUNT": {
       "cost": 18,
-      "description": "For 5 seconds, the foe cannot start Status moves. Physical and Special moves remain available.",
+      "description": "Prevent a foe from starting Status moves for 5 s. It can still use physical and special attacks. Follow with Thief to steal twice as much stamina.",
       "behavior": {
         "kind": "melee"
       },
@@ -23,7 +23,7 @@
     },
     "MOVE_FRUSTRATION": {
       "cost": 20,
-      "description": "Lunge 12 px and shove the foe back 23 px plus any lunge distance left at impact. Power rises as friendship falls, up to 102.",
+      "description": "Lunge up to 12 px and shove the foe back. Power rises as friendship falls, reaching 102 at zero friendship. Hitting early adds the unused lunge distance to the push.",
       "behavior": {
         "kind": "melee"
       },
@@ -42,7 +42,7 @@
     },
     "MOVE_BONEMERANG": {
       "cost": 22,
-      "description": "The bone flies 80 px and retraces its path. Each foe can be struck once each way. Solid terrain stops the throw.",
+      "description": "Throw a bone that retraces its path. It can hit each foe once on the way out and once on the way back. Solid terrain stops the throw.",
       "behavior": {
         "kind": "projectile"
       },
@@ -65,7 +65,7 @@
     },
     "MOVE_BONE_RUSH": {
       "cost": 21,
-      "description": "Fire three bones 0.18 seconds apart. Each flies up to 74 px and deals a separate physical hit.",
+      "description": "Throw three bones down one lane, 0.18 s apart. Each hits separately. The third deals longer hit stun even if the first two miss.",
       "behavior": {
         "kind": "projectile"
       },
@@ -87,7 +87,7 @@
     },
     "MOVE_SPITE": {
       "cost": 18,
-      "description": "Add 3 seconds of cooldown to the foe’s last released move. Requires a previous move and respects Safeguard.",
+      "description": "Delay the foe's last released move by 3 s, even if it was ready again. Fails if the foe hasn't used a move yet or has Safeguard.",
       "behavior": {
         "kind": "melee"
       },
@@ -105,7 +105,7 @@
     },
     "MOVE_NIGHT_SHADE": {
       "cost": 22,
-      "description": "Pulse in a 40 px radius. Base damage equals your level before field damage scaling. Normal types are immune.",
+      "description": "Send a shadow pulse around you. Base damage equals your level before battle scaling. Normal types are immune.",
       "behavior": {
         "kind": "area"
       },
@@ -122,7 +122,7 @@
     },
     "MOVE_DREAM_EATER": {
       "cost": 23,
-      "description": "Strike a sleeping foe within reach and heal for half the HP actually removed. An awake foe takes no damage.",
+      "description": "Strike a sleeping foe to heal for half the HP it loses, rounded down. This usually wakes it. The move fails against an awake foe.",
       "behavior": {
         "kind": "melee"
       },
@@ -141,7 +141,7 @@
     },
     "MOVE_SHADOW_PUNCH": {
       "cost": 16,
-      "description": "Close 8 px and punch through accuracy and evasion penalties. The target can still dodge or move out of reach.",
+      "description": "Lunge 8 px and punch through accuracy penalties and evasion bonuses. A foe can still dodge or move out of reach.",
       "behavior": {
         "kind": "melee"
       },

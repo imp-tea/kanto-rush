@@ -2,6 +2,8 @@
 
 Kanto Rush turns FireRed’s battles into real-time fights on the map where you met your opponent. You move one Pokémon, aim its attacks and manage its stamina while your trainer stays on the field. This guide covers the **0.34.0 story demo**, from Oak’s lab to the Sevii Islands.
 
+For help in the game, open **Start → [Tips](controls.md#on-foot)** on foot. Check **Summary → Skills** for an ability or **Known Moves** for a move.
+
 **First visit?** [Install the game](../../README.MD#set-up-and-play), then follow [your first field battles](battle.md) from choosing a starter to making a catch on Route 1. Keep the [controller and keyboard reference](controls.md) handy. The boss, encounter and quest pages reveal late-game teams, rewards and locations.
 
 ## Battles and your team
@@ -12,7 +14,7 @@ Kanto Rush turns FireRed’s battles into real-time fights on the map where you 
 | Configure a practice fight or try a move on a different species | [Combat Lab](combat-lab.md) |
 | Aim, dodge, switch, assign a move, or change a setting | [Controls and settings](controls.md) |
 | Understand a miss, catch a wild Pokémon, or see when a teammate earns EXP | [Your first field battles](battle.md) |
-| Look up what a move does, its stamina cost and cooldown | [Field move index · 325 moves](moves.md) |
+| Look up what a move does, its stamina cost and cooldown | [Field move index · 324 moves](moves.md) |
 | Identify a passive, its trigger, duration or cooldown | [Passive abilities · 51 abilities across 17 types](passives.md) |
 | Know what happens if I freeze water, ignite grass or stand in sludge | [The battlefield and its terrain](terrain.md) |
 | Pick a held item, spend a berry or change a passive | [Items and equipment](items.md) |

@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_SANDSTORM": {
       "cost": 30,
-      "description": "Whip up a storm that leaves loose sand. Rock, Ground and Steel types resist the storm damage.",
+      "description": "Whip up sand for 8 s. The storm leaves patches of loose sand and hurts everyone inside once a second, including you. Rock, Ground and Steel types are immune.",
       "behavior": {"kind": "self"},
       "tuning": {
         "revision": "sandstorm", "weather": null, "preview_only": null,

@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_BODY_SLAM": {
       "cost": 24.0,
-      "description": "Drop your weight into a broad hit that can numb a foe.",
+      "description": "Knock a foe back with a heavy slam. There's a 25% chance to numb it for 4 s, slowing its movement and stamina recovery.",
       "behavior": {
         "kind": "melee",
         "status": null
@@ -67,7 +67,7 @@
     },
     "MOVE_FLAIL": {
       "cost": 10.0,
-      "description": "Flail more fiercely as your remaining HP gets lower.",
+      "description": "Lash out and push the foe back. Power climbs in steps as your HP drops, from 20 at full HP to 200 below about 4% HP.",
       "behavior": {
         "kind": "melee",
         "status": null
@@ -128,7 +128,7 @@
     },
     "MOVE_HORN_DRILL": {
       "cost": 34.0,
-      "description": "Bypass temporary physical defenses and break solid cover in one thrust.",
+      "description": "Wind up for 0.6 s and thrust through Defense boosts and Reflect. Break a boulder, ice block or hedge section in one hit. It still shields the foe behind it.",
       "behavior": {
         "kind": "melee",
         "status": null
@@ -189,7 +189,7 @@
     },
     "MOVE_MEGAHORN": {
       "cost": 33.0,
-      "description": "Charge through a narrow lane. Break a Rock Tomb boulder in one hit.",
+      "description": "Charge up to 44 px straight ahead after a 0.45 s windup. Break a boulder, ice block or hedge section in one hit. If you hit a wall but miss the foe, recovery takes 0.55 s.",
       "behavior": {
         "kind": "melee",
         "status": null
@@ -256,7 +256,7 @@
     },
     "MOVE_METEOR_MASH": {
       "cost": 29.0,
-      "description": "Smash a Rock Tomb boulder in one punch. Hit a recovering foe to raise Attack for six seconds.",
+      "description": "Rush forward and punch through breakable cover in one hit. Catch a foe recovering from a move to raise your Attack by one stage for 6 s.",
       "behavior": {
         "kind": "melee",
         "status": null
@@ -323,7 +323,7 @@
     },
     "MOVE_SUPERPOWER": {
       "cost": 30.0,
-      "description": "Slam a foe into a wall for extra stagger. Your Attack and Defense fall.",
+      "description": "Knock a foe into a wall for 0.2 s of extra stagger. Your Attack and Defense fall one stage for 4 s, even on a miss.",
       "behavior": {
         "kind": "melee",
         "status": null
@@ -385,7 +385,7 @@
     },
     "MOVE_THIEF": {
       "cost": 16.0,
-      "description": "Steal up to 8 stamina, or 16 if the foe is taunted. You need space in your own stamina bar.",
+      "description": "Strike to steal up to 8 stamina, doubled if the foe is taunted. The transfer stops when your bar fills or theirs runs dry.",
       "behavior": {
         "kind": "melee",
         "status": null
@@ -450,7 +450,7 @@
     },
     "MOVE_ROLLOUT": {
       "cost": 8.0,
-      "description": "Commit to five rolls. Each doubles in power, even on a miss. Roll over dry sand to spread it beneath a foe you hit.",
+      "description": "Once you start, you can only use Rollout until your fifth roll. Power doubles even after a miss. Roll over dry sand to spread it under a foe you hit. The fifth roll knocks foes back.",
       "behavior": {
         "kind": "melee",
         "status": null

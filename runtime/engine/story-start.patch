@@ -1563,3 +1563,29 @@ index a5a7c16..0a25c94 100644
 +  if Dex.isNationalComplete(session.dex) then stars = stars + 1 end
    local berries = tonumber(session.berriesPicked) or 0
    local jumps = tonumber(session.jumpsInRow) or 0
+diff --git a/src/ui/game3/summary_menu.lua b/src/ui/game3/summary_menu.lua
+--- a/src/ui/game3/summary_menu.lua
++++ b/src/ui/game3/summary_menu.lua
+@@ -632,4 +632,7 @@ function SummaryMenu.handleInput(input)
+       SummaryMenu.close()
++    elseif SummaryMenu._page == PAGE_SKILLS then
++      local passive = Pokemon.customPassive(current_mon())
++      if passive and passive.openDetails then passive.openDetails(current_mon()) end
+     elseif SummaryMenu._page == PAGE_MOVES then
+       pcall(function() require("src.core.game3.audio").playSe(5) end)
+       start_slide("detail", PAGE_MOVES_INFO, 1)
+@@ -954,4 +957,5 @@ local function draw_page_skills(mon)
+   if not abilityNameTranslated then abilityText = Strings(abilityText) end
+-  draw_text(passive and passive.name or abilityText, ax, ay, passive and 150 or 80, "NORMAL")
++  draw_text(passive and passive.name or abilityText, ax, ay, passive and 150 or 80,
++    passive and passive.openDetails and FrlgFont.COLOR.BLUE or "NORMAL")
+   local desc = passive and passive.description or SummaryData.abilityDescription(abilityId, tostring(ability))
+   local ad = coords().abilityDesc or { x = 10, y = 143, w = 232 }
+@@ -1150,4 +1154,6 @@ local function get_controls_str(page, isEgg)
+     return RomText.plain("gText_PokeSum_Controls_PageCancel")
+   elseif page == PAGE_SKILLS then
+-    return RomText.plain("gText_PokeSum_Controls_Page")
++    local passive = Pokemon.customPassive(current_mon())
++    local hint = passive and passive.detailsHint and passive.detailsHint() .. "   " or ""
++    return hint .. RomText.plain("gText_PokeSum_Controls_Page")
+   elseif page == PAGE_MOVES then

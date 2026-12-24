@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_AEROBLAST": {
       "cost": 28,
-      "description": "Fire a compressed air lance that pushes clouds, fans fire and blows foes back.",
+      "description": "Fire a lance of air that drives foes back and can spread flames. It pushes nearby clouds twice as far as Gust over the same distance.",
       "behavior": {
         "kind": "projectile"
       },
@@ -30,7 +30,7 @@
     },
     "MOVE_AMNESIA": {
       "cost": 18,
-      "description": "Clear your mind to sharply raise Special Defense for eight seconds.",
+      "description": "Raise Special Defense by two stages for 8 s. Use it against special attacks, even ones that hit at close range.",
       "behavior": {
         "kind": "self"
       },
@@ -52,7 +52,7 @@
     },
     "MOVE_ANCIENTPOWER": {
       "cost": 24,
-      "description": "Drive stone into a foe and gain a five-second ward that halves the next direct hit.",
+      "description": "Strike with stone. Dealing damage gives you a ward for 5 s. It halves the next direct hit you take, then breaks.",
       "behavior": {
         "kind": "melee"
       },
@@ -75,7 +75,7 @@
     },
     "MOVE_BEAT_UP": {
       "cost": 17,
-      "description": "Land a flurry of three quick dark strikes.",
+      "description": "Strike three times, 0.17 s apart. The early hits can keep a foe staggered for the heavier stun on the third strike.",
       "behavior": {
         "kind": "melee"
       },
@@ -100,7 +100,7 @@
     },
     "MOVE_BELLY_DRUM": {
       "cost": 20,
-      "description": "Spend a quarter of your maximum HP to gain three Attack stages for seven seconds.",
+      "description": "Give up a quarter of your max HP, rounded up, to gain three Attack stages for 7 s. You need enough HP to survive the cost.",
       "behavior": {
         "kind": "self"
       },
@@ -122,7 +122,7 @@
     },
     "MOVE_BLIZZARD": {
       "cost": 1.4,
-      "description": "Hold to spray snow in a widening fan. Each flake spends stamina and can freeze a foe.",
+      "description": "Hold and aim to spray a fan of snow. Each flake has a 5% chance to freeze a foe for 3 s. A later damaging hit can thaw it, so let go to keep it frozen.",
       "behavior": {
         "kind": "projectile",
         "status": "freeze"
@@ -161,7 +161,7 @@
     },
     "MOVE_BLOCK": {
       "cost": 18,
-      "description": "Bar a nearby foe\u2019s escape, rooting it for two seconds.",
+      "description": "Root a nearby foe for 2 s without dealing damage. It can still attack, but it cannot walk or dodge.",
       "behavior": {
         "kind": "melee"
       },
@@ -182,7 +182,7 @@
     },
     "MOVE_BOUNCE": {
       "cost": 22,
-      "description": "Leap out of reach, steer in the air, then stagger foes where you land.",
+      "description": "Steer during a 0.9-second leap. Knock foes back on landing and stun them for 0.35 s. You can be hit during takeoff and descent.",
       "behavior": {
         "kind": "area"
       },
@@ -209,7 +209,7 @@
     },
     "MOVE_BULK_UP": {
       "cost": 22,
-      "description": "Brace your body to raise Attack and Defense for eight seconds.",
+      "description": "Gain one stage each of Attack and Defense for 8 s. Your physical attacks hit harder and incoming physical hits hurt less.",
       "behavior": {
         "kind": "self"
       },
@@ -230,7 +230,7 @@
     },
     "MOVE_CAMOUFLAGE": {
       "cost": 18,
-      "description": "Blend into the field and briefly evade enemy lock-on.",
+      "description": "Hide from enemy lock-on for 3 s. Foes can still aim by hand. Sweet Scent reveals you.",
       "behavior": {
         "kind": "self"
       },
@@ -250,7 +250,7 @@
     },
     "MOVE_CHARM": {
       "cost": 17,
-      "description": "Charm nearby opponents, sharply cutting their Attack for six seconds.",
+      "description": "Lower nearby foes' Attack by two stages for 6 s. Their physical attacks deal less damage, including physical shots.",
       "behavior": {
         "kind": "area"
       },
@@ -273,7 +273,7 @@
     },
     "MOVE_CLAMP": {
       "cost": 16,
-      "description": "Clamp onto a foe, rooting it briefly as your shell snaps shut.",
+      "description": "Clamp down on a foe to hurt it and stop it from walking or dodging for 1.2 s. Watch for a counterattack while it's rooted.",
       "behavior": {
         "kind": "melee"
       },
@@ -293,7 +293,7 @@
     },
     "MOVE_COTTON_SPORE": {
       "cost": 18,
-      "description": "Scatter cotton spores that halve nearby foes\u2019 movement speed.",
+      "description": "Scatter spores around you to cut nearby foes' walking speed in half for 5 s. They can still dodge.",
       "behavior": {
         "kind": "area"
       },
@@ -315,7 +315,7 @@
     },
     "MOVE_COVET": {
       "cost": 15,
-      "description": "Strike and briefly suppress the target\u2019s held item.",
+      "description": "Strike a foe to suppress the effects of its held item for 5 s. The foe keeps the item.",
       "behavior": {
         "kind": "melee"
       },
@@ -335,7 +335,7 @@
     },
     "MOVE_CRABHAMMER": {
       "cost": 23,
-      "description": "Slam a heavy claw down and knock the target away.",
+      "description": "Resist interruption while winding up a heavy claw strike. A hit sends the foe flying and wets the ground at impact.",
       "behavior": {
         "kind": "melee"
       },
@@ -356,7 +356,7 @@
     },
     "MOVE_DETECT": {
       "cost": 18,
-      "description": "For one second, slip past the first incoming attack with an automatic dodge.",
+      "description": "For 1 s, evade the first incoming hit and try to dodge sideways. This can interrupt your own move.",
       "behavior": {
         "kind": "self"
       },
@@ -377,7 +377,7 @@
     },
     "MOVE_DIVE": {
       "cost": 24,
-      "description": "Dive out of reach and steer toward a foe before bursting back to the surface.",
+      "description": "Dive for 1.15 s. Steer while submerged, then burst up to hit nearby foes and wet the ground. You can be hit while diving or surfacing.",
       "behavior": {
         "kind": "area"
       },
@@ -400,7 +400,7 @@
     },
     "MOVE_DIZZY_PUNCH": {
       "cost": 18,
-      "description": "Punch with a chance to leave the foe confused.",
+      "description": "Throw a staggering punch with a 55% chance to confuse the foe for 5 s. Confusion makes its steps and aim wander.",
       "behavior": {
         "kind": "melee"
       },
@@ -422,7 +422,7 @@
     },
     "MOVE_DRAGON_CLAW": {
       "cost": 20,
-      "description": "Rake a wide arc, tear up planted cover and drive the foe back.",
+      "description": "Swipe a wide arc to push foes back. The swing uproots exposed seeds and planted grass even on a miss. Natural grass stays intact.",
       "behavior": {
         "kind": "melee"
       },
@@ -446,7 +446,7 @@
     },
     "MOVE_EGG_BOMB": {
       "cost": 23,
-      "description": "Lob an explosive egg that knocks a foe back and clears exposed webs within 20 px of the blast.",
+      "description": "Throw an egg that knocks a foe back on a direct hit. The blast clears exposed webs within 20 px even if it misses. Nearby foes take no splash damage.",
       "behavior": {
         "kind": "projectile"
       },
@@ -469,7 +469,7 @@
     },
     "MOVE_ENDURE": {
       "cost": 17,
-      "description": "Brace briefly and survive incoming damage with at least one HP.",
+      "description": "For 1.3 s, direct hits and ongoing damage leave you with at least 1 HP. Recoil and moves that spend your own HP can still be dangerous.",
       "behavior": {
         "kind": "self"
       },
@@ -489,7 +489,7 @@
     },
     "MOVE_FACADE": {
       "cost": 18,
-      "description": "Strike with doubled power while burned, poisoned, or numb.",
+      "description": "Double your damage while poisoned, badly poisoned, burned or numb. Burn's physical damage penalty still applies.",
       "behavior": {
         "kind": "melee"
       },
@@ -508,7 +508,7 @@
     },
     "MOVE_FAKE_TEARS": {
       "cost": 16,
-      "description": "Feign distress to sharply lower a nearby foe\u2019s Special Defense.",
+      "description": "Lower a nearby foe's Special Defense by two stages for 6 s. Follow up with a special attack while the drop lasts.",
       "behavior": {
         "kind": "melee"
       },
@@ -530,7 +530,7 @@
     },
     "MOVE_FOCUS_PUNCH": {
       "cost": 27,
-      "description": "Risk a long windup to punch through a foe\u2019s startup armor.",
+      "description": "Commit to a long, interruptible windup. Lunge up to 26 px, punch through an armored windup and send the foe flying.",
       "behavior": {
         "kind": "melee"
       },
@@ -554,7 +554,7 @@
     },
     "MOVE_GUILLOTINE": {
       "cost": 32,
-      "description": "Snap your pincers after a heavy windup to carve away a chunk of the target\u2019s health.",
+      "description": "Wind up a heavy chop that deals 45% of the foe's max HP before battle damage scaling. It can also sever a hedge section in one swing.",
       "behavior": {
         "kind": "melee"
       },
@@ -576,7 +576,7 @@
     },
     "MOVE_HAIL": {
       "cost": 26,
-      "description": "Call six seconds of hail that chips away at every exposed non-Ice fighter.",
+      "description": "Call hail for 6 s. Each non-Ice fighter loses about 2.5% of its max HP per second. This can hurt your own team, too.",
       "behavior": {
         "kind": "self"
       },
@@ -595,7 +595,7 @@
     },
     "MOVE_HI_JUMP_KICK": {
       "cost": 22,
-      "description": "Leap farther for a heavy kick and lose stamina if it misses.",
+      "description": "Lunge up to 28 px in a straight line and kick the foe away. If you miss, lose another 12 stamina. Aim ahead of moving foes.",
       "behavior": {
         "kind": "melee"
       },
@@ -620,7 +620,7 @@
     },
     "MOVE_IRON_DEFENSE": {
       "cost": 17,
-      "description": "Harden your armor to gain two Defense stages for eight seconds.",
+      "description": "Raise Defense by two stages for 8 s to soften physical attacks. Special attacks still hit for full damage.",
       "behavior": {
         "kind": "self"
       },
@@ -641,7 +641,7 @@
     },
     "MOVE_JUMP_KICK": {
       "cost": 17,
-      "description": "Leap into a kick and lose a little stamina if it misses.",
+      "description": "Leap up to 18 px and kick straight ahead. A miss costs another 6 stamina, so wait for a clear path to the foe.",
       "behavior": {
         "kind": "melee"
       },
@@ -664,7 +664,7 @@
     },
     "MOVE_LOVELY_KISS": {
       "cost": 22,
-      "description": "Blow a kiss that puts nearby foes to sleep.",
+      "description": "Blow a kiss that puts nearby foes to sleep for 3 s. Most damaging hits wake them early. Use the opening to heal or reposition.",
       "behavior": {
         "kind": "area"
       },
@@ -684,7 +684,7 @@
     },
     "MOVE_MACH_PUNCH": {
       "cost": 12,
-      "description": "Burst forward with a quick, light punch.",
+      "description": "Burst forward up to 15 px in 0.1 s and jab. Use the short lunge to close a gap and stay near the foe for your next strike.",
       "behavior": {
         "kind": "melee"
       },
@@ -707,7 +707,7 @@
     },
     "MOVE_MEMENTO": {
       "cost": 24,
-      "description": "Sacrifice a quarter of your maximum HP to sharply lower nearby foes\u2019 Attack and Special Attack.",
+      "description": "Spend a quarter of your max HP, leaving at least 1 HP. Lower nearby foes' Attack and Special Attack by two stages for 7 s. You pay even if they dodge.",
       "behavior": {
         "kind": "area"
       },
@@ -727,7 +727,7 @@
     },
     "MOVE_MIND_READER": {
       "cost": 14,
-      "description": "Read the foe and ignore accuracy and evasion penalties for five seconds.",
+      "description": "For 5 s, attacks ignore accuracy penalties and the foe's evasion. You still need to aim, and a dodge or solid cover can block a hit.",
       "behavior": {
         "kind": "self"
       },
@@ -747,7 +747,7 @@
     },
     "MOVE_MORNING_SUN": {
       "cost": 24,
-      "description": "Bask in light to recover a quarter of your HP.",
+      "description": "Bask in light to heal 25% of your max HP. You get the same healing in any weather.",
       "behavior": {
         "kind": "self"
       },
@@ -766,7 +766,7 @@
     },
     "MOVE_OCTAZOOKA": {
       "cost": 18,
-      "description": "Fire a glob of ink that spoils the target\u2019s aim for five seconds.",
+      "description": "Spit a glob of ink that cuts the foe's accuracy by 30% for 5 s. It leaves a puddle where it bursts.",
       "behavior": {
         "kind": "projectile"
       },
@@ -791,7 +791,7 @@
     },
     "MOVE_OVERHEAT": {
       "cost": 29,
-      "description": "Vent a searing burst around you at the cost of two Special Attack stages.",
+      "description": "Release a burst of fire around you. After release, your Special Attack drops by two stages for 7 s, even on a miss.",
       "behavior": {
         "kind": "area"
       },
@@ -810,7 +810,7 @@
     },
     "MOVE_PAIN_SPLIT": {
       "cost": 23,
-      "description": "Meet a foe at close range and pull both HP totals toward their average.",
+      "description": "Set both fighters' HP to the average of their current HP, capped at each fighter's own maximum. Use it when a nearby foe has more HP than you.",
       "behavior": {
         "kind": "melee"
       },
@@ -830,7 +830,7 @@
     },
     "MOVE_PERISH_SONG": {
       "cost": 32,
-      "description": "Mark nearby foes and yourself with a three-second countdown to heavy damage. Switch to escape it.",
+      "description": "Mark yourself and nearby foes. After 3 s, marked fighters lose about 30% of their max HP. Switch out before the countdown ends to clear the mark.",
       "behavior": {
         "kind": "area"
       },
@@ -850,7 +850,7 @@
     },
     "MOVE_POWDER_SNOW": {
       "cost": 18,
-      "description": "Chill nearby foes and frost the ground. The outer burst also freezes puddles, mud and open water.",
+      "description": "Slow nearby foes by 25% for 4 s. Freeze ground within 22 px and reach farther over wet ground. For 3 s the frost slows enemies walking on it by another 25%.",
       "behavior": {
         "kind": "area"
       },
@@ -874,7 +874,7 @@
     },
     "MOVE_PSYWAVE": {
       "cost": 17,
-      "description": "Fire a wave with variable level-based damage. It rolls maximum power against a confused foe.",
+      "description": "Fire a wave for 50% to 150% of your level in damage before battle scaling. A confused foe always takes the highest roll, even as the hit shortens confusion.",
       "behavior": {
         "kind": "projectile"
       },
@@ -897,7 +897,7 @@
     },
     "MOVE_RETURN": {
       "cost": 16,
-      "description": "Strike with power that grows with your friendship.",
+      "description": "Strike at close range. Power rises with your friendship, reaching 102 at maximum friendship.",
       "behavior": {
         "kind": "melee"
       },
@@ -915,7 +915,7 @@
     },
     "MOVE_REVERSAL": {
       "cost": 17,
-      "description": "Strike harder and push foes farther as your HP falls.",
+      "description": "Strike harder and push foes farther as your HP falls. Near full HP, push foes 5 px. Below 1/24 of your max HP, reach 200 power and push foes 32 px.",
       "behavior": {
         "kind": "melee"
       },
@@ -936,7 +936,7 @@
     },
     "MOVE_ROLLING_KICK": {
       "cost": 18,
-      "description": "Pivot into a kick that briefly stuns its target.",
+      "description": "Pivot into a kick that stuns a foe for 0.35 s. The stun overlaps the hit's usual stagger, so follow up quickly.",
       "behavior": {
         "kind": "melee"
       },
@@ -958,7 +958,7 @@
     },
     "MOVE_SACRED_FIRE": {
       "cost": 24,
-      "description": "Cast a sacred flame with a high chance to burn its target.",
+      "description": "Fire a physical shot with a 65% chance to burn the foe for 6 s. It can ignite dry grass and destroy ice blocks and hedges.",
       "behavior": {
         "kind": "projectile"
       },
@@ -983,7 +983,7 @@
     },
     "MOVE_SHEER_COLD": {
       "cost": 32,
-      "description": "Strike after a windup for a chunk of HP. Leave a breakable ice block for 6s.",
+      "description": "Charge for 0.5 s, then strike for 45% of the foe's max HP before battle scaling. Where space allows, a breakable ice block rises at the mark or behind the foe for 6 s.",
       "behavior": {
         "kind": "strike"
       },
@@ -1010,7 +1010,7 @@
     },
     "MOVE_SKILL_SWAP": {
       "cost": 21,
-      "description": "Exchange your offensive specialty with the target, borrowing its Attack and Special Attack for six seconds.",
+      "description": "Exchange Attack and Sp. Atk values with a nearby foe for 6 s. Both fighters keep their own stat boosts and passive abilities.",
       "behavior": {
         "kind": "melee"
       },
@@ -1030,7 +1030,7 @@
     },
     "MOVE_SKY_ATTACK": {
       "cost": 27,
-      "description": "Gather strength, then rush forward with an armored wing strike.",
+      "description": "Resist flinching during a 0.7 s charge, then rush up to 26 px and slam the foe back with a powerful wing strike.",
       "behavior": {
         "kind": "melee"
       },
@@ -1054,7 +1054,7 @@
     },
     "MOVE_SKY_UPPERCUT": {
       "cost": 21,
-      "description": "Drive a rising punch through the foe and knock it back.",
+      "description": "Step into a rising punch that staggers the foe and sends it flying. Aim down an open lane to make the most of the push.",
       "behavior": {
         "kind": "melee"
       },
@@ -1076,7 +1076,7 @@
     },
     "MOVE_SLEEP_TALK": {
       "cost": 12,
-      "description": "While asleep, release a damaging move from your active set without waking.",
+      "description": "While asleep, use a random ready attack from your equipped moves at no extra stamina cost. Excludes Snore, borrowed moves, held streams, Mega Punch, Mega Kick, Solarbeam and Hydro Pump.",
       "behavior": {
         "kind": "self"
       },
@@ -1095,7 +1095,7 @@
     },
     "MOVE_SLUDGE_BOMB": {
       "cost": 22,
-      "description": "Hurl a ball of sludge that can poison its target and leaves toxic ground.",
+      "description": "Hurl a glob with a 50% chance to poison for 6 s. It leaves toxic sludge where it lands, even at full range. Water or heat can clear it.",
       "behavior": {
         "kind": "projectile"
       },
@@ -1118,7 +1118,7 @@
     },
     "MOVE_SNORE": {
       "cost": 12,
-      "description": "While asleep, make a damaging sound that staggers nearby foes.",
+      "description": "While asleep, blast exposed foes all around you and stun them for 0.35 s without waking up.",
       "behavior": {
         "kind": "area"
       },
@@ -1141,7 +1141,7 @@
     },
     "MOVE_SPIDER_WEB": {
       "cost": 19,
-      "description": "Cast a web that roots its target and leaves sticky ground at contact.",
+      "description": "Stop a foe from moving or dodging for 2 s. The web left underfoot slows grounded fighters by 35% unless they're Bug types.",
       "behavior": {
         "kind": "melee"
       },
@@ -1162,7 +1162,7 @@
     },
     "MOVE_SPIKES": {
       "cost": 20,
-      "description": "Scatter spikes at your feet. The next enemy to tread on them takes damage.",
+      "description": "Scatter a cluster at your feet. It deals about 9% of max HP to the first foe to cross it, then vanishes. Rapid Spin, Rock Smash and Psychic can remove it.",
       "behavior": {
         "kind": "self"
       },
@@ -1181,7 +1181,7 @@
     },
     "MOVE_SUNNY_DAY": {
       "cost": 23,
-      "description": "Call six seconds of sunlight that empowers Fire hits and weakens Water hits.",
+      "description": "Call sunlight for 6 s. Both sides deal 25% more Fire damage and 25% less Water damage. Use Growth in sunlight for a bigger boost.",
       "behavior": {
         "kind": "self"
       },
@@ -1200,7 +1200,7 @@
     },
     "MOVE_SURF": {
       "cost": 24,
-      "description": "Ride a wave forward, knocking back foes on contact and leaving a trail of wet ground.",
+      "description": "Ride up to 72 px forward, pushing foes back on contact. The wet trail douses flames and can carry an Electric shock.",
       "behavior": {
         "kind": "melee"
       },
@@ -1227,7 +1227,7 @@
     },
     "MOVE_SWEET_KISS": {
       "cost": 17,
-      "description": "Blow a kiss that confuses foes close to you.",
+      "description": "Blow a kiss in all directions to disrupt enemy movement and aim for 5 s. Each damaging move that hits a confused foe cuts 1 s from that time.",
       "behavior": {
         "kind": "area"
       },
@@ -1248,7 +1248,7 @@
     },
     "MOVE_TICKLE": {
       "cost": 16,
-      "description": "Tickle a foe to lower Attack and Defense for five seconds.",
+      "description": "Lower a nearby foe's Attack and Defense by one stage for 5 s. Weaken its physical attacks and make it more vulnerable to yours.",
       "behavior": {
         "kind": "melee"
       },
@@ -1273,7 +1273,7 @@
     },
     "MOVE_TORMENT": {
       "cost": 18,
-      "description": "For five seconds the foe cannot use the same move twice in succession.",
+      "description": "For 5 s, block the last move the foe released. Using a different move shifts the block to that move.",
       "behavior": {
         "kind": "melee"
       },
@@ -1294,7 +1294,7 @@
     },
     "MOVE_TOXIC": {
       "cost": 22,
-      "description": "Badly poison a nearby foe; the damage builds over six seconds.",
+      "description": "Badly poison a nearby foe for 6 s. Damage rises each second from about 1% of max HP to 4% by the fourth second, then stays there.",
       "behavior": {
         "kind": "melee"
       },
@@ -1314,7 +1314,7 @@
     },
     "MOVE_TRANSFORM": {
       "cost": 22,
-      "description": "Take the target\u2019s shape and fighting moves until you leave the field.",
+      "description": "Take the foe's shape and equipped moves until you switch out. Keep your HP, stats, types and passive. Transform and temporarily borrowed moves cannot be copied.",
       "behavior": {
         "kind": "self"
       },
@@ -1333,7 +1333,7 @@
     },
     "MOVE_TRIPLE_KICK": {
       "cost": 19,
-      "description": "Kick three times at rising power, even if an earlier kick misses.",
+      "description": "Kick three times 0.18 s apart. Each kick gains power even if the previous one missed, so the third is always strongest.",
       "behavior": {
         "kind": "melee"
       },
@@ -1359,7 +1359,7 @@
     },
     "MOVE_VACUUM_CUT": {
       "cost": 20,
-      "description": "Slice the air in a circle, cutting webs and striking foes in reach.",
+      "description": "Slice the air all around you to hit nearby foes and clear webs in every direction. Learn this move 10 levels after learning Cut.",
       "behavior": {
         "kind": "area"
       },
@@ -1379,7 +1379,7 @@
     },
     "MOVE_VICEGRIP": {
       "cost": 14,
-      "description": "Catch the foe between your claws and briefly pin it.",
+      "description": "Clamp down on a nearby foe to stop it from moving or dodging for 0.55 s. It can still attack.",
       "behavior": {
         "kind": "melee"
       },
@@ -1401,7 +1401,7 @@
     },
     "MOVE_VOLT_TACKLE": {
       "cost": 24,
-      "description": "Charge in with an electric tackle that recoils on contact and stuns the target.",
+      "description": "Rush up to 24 px and stun a foe for 0.35 s. You take recoil equal to 23% of the damage dealt.",
       "behavior": {
         "kind": "melee"
       },
@@ -1424,7 +1424,7 @@
     },
     "MOVE_WATERFALL": {
       "cost": 21,
-      "description": "Rush forward and bring water crashing down on the foe, shoving them back.",
+      "description": "Rush up to 19 px and slam a cascade down on the foe. The impact pushes it back and wets the ground where it stood.",
       "behavior": {
         "kind": "melee"
       },
@@ -1448,7 +1448,7 @@
     },
     "MOVE_WIDE_SLASH": {
       "cost": 17,
-      "description": "Sweep a broad arc to hit nearby foes and cut down one incoming shot.",
+      "description": "Cut one incoming shot in a 120-degree sweep. Beams, streams, Status moves and fixed damage shots pass through. Learn this move 5 levels after learning Cut.",
       "behavior": {
         "kind": "melee"
       },
@@ -1470,7 +1470,7 @@
     },
     "MOVE_WISH": {
       "cost": 24,
-      "description": "Make a wish that heals the fighter in your field position two seconds later.",
+      "description": "After 2 s, restore 25% of your active fighter's max HP. Switch before the wish comes true to heal a teammate instead.",
       "behavior": {
         "kind": "self"
       },

@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_ACID": {
       "cost": 17.0,
-      "description": "Spit acid that softens a foe for the next physical hit. The splash leaves a small toxic patch.",
+      "description": "Spit acid that leaves a patch of sludge. If it deals damage, the next physical hit on that foe within 6 s deals 20% more damage.",
       "behavior": {
         "kind": "projectile",
         "status": null
@@ -55,7 +55,7 @@
     },
     "MOVE_AIR_CUTTER": {
       "cost": 20.0,
-      "description": "Launch a crescent that bends gently toward a strafing foe.",
+      "description": "Launch a crescent that bends gently toward a moving foe. It pushes clouds forward and can fan nearby flames.",
       "behavior": {
         "kind": "projectile",
         "status": null
@@ -106,7 +106,7 @@
     },
     "MOVE_CONFUSE_RAY": {
       "cost": 20.0,
-      "description": "Send a wavering ray that makes a foe misdirect its attacks.",
+      "description": "Send a wavering ray that makes the foe's steps and aim wander for 5 s. Each new damaging attack that hits it cuts 1 s off confusion.",
       "behavior": {
         "kind": "projectile",
         "status": "confuse"
@@ -158,7 +158,7 @@
     },
     "MOVE_HYPER_BEAM": {
       "cost": 40.0,
-      "description": "Fire a piercing beam up to 224 pixels. Recharge for one second even on a miss. You cannot move, dodge or attack while recharging.",
+      "description": "Wind up for 0.65 s. The leading edge hits each foe once and stops at cover, breaking it in one shot. You cannot move, dodge or attack for 1 s after firing, even on a miss.",
       "behavior": {
         "kind": "beam",
         "status": null
@@ -210,7 +210,7 @@
     },
     "MOVE_HYPER_VOICE": {
       "cost": 28.0,
-      "description": "Project a widening shout that shatters exposed ice blocks. Foes behind the ice stay safe from that shout.",
+      "description": "Shout in a 70-degree cone to push foes back and shatter exposed ice blocks. A block shields fighters and other blocks behind it from that shout.",
       "behavior": {
         "kind": "area",
         "status": null
@@ -265,7 +265,7 @@
     },
     "MOVE_ICICLE_SPEAR": {
       "cost": 17.0,
-      "description": "Scatter three icicles through a narrow fan.",
+      "description": "Fire three icicles in a narrow fan, 0.28 s apart. Each deals a separate hit. The last staggers longer even if the first two miss.",
       "behavior": {
         "kind": "projectile",
         "status": null,
@@ -318,7 +318,7 @@
     },
     "MOVE_ROCK_BLAST": {
       "cost": 23.0,
-      "description": "Hurl three stones down the same narrow lane.",
+      "description": "Hurl three rocks along the same line, 0.28 s apart. Two hits can break cover and let the third through to knock a foe back.",
       "behavior": {
         "kind": "projectile",
         "status": null,
@@ -371,7 +371,7 @@
     },
     "MOVE_WATER_PULSE": {
       "cost": 20.0,
-      "description": "Fire a pulsing orb that bursts into a small ripple.",
+      "description": "Fire an orb that bursts in a 14 px ripple. Each exposed foe can be hit once, with a 25% chance of confusion for 3 s. The splash wets the ground.",
       "behavior": {
         "kind": "projectile",
         "status": "confuse"

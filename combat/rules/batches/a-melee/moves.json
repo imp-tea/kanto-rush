@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_POUND": {
       "cost": 10,
-      "description": "Deliver a quick, economical close-range blow.",
+      "description": "Deliver a quick blow straight ahead. Its low stamina cost and short cooldown let you keep striking at close range.",
       "behavior": {
         "kind": "melee",
         "status": null,
@@ -49,7 +49,7 @@
     },
     "MOVE_PECK": {
       "cost": 9,
-      "description": "Jab straight ahead with a quick, low-cost peck.",
+      "description": "Jab a nearby foe straight ahead and push it back slightly. The short cooldown makes it easy to peck again if the foe closes in.",
       "behavior": {
         "kind": "melee",
         "status": null,
@@ -94,7 +94,7 @@
     },
     "MOVE_HEADBUTT": {
       "cost": 18,
-      "description": "Strike with extended reach; interrupting a windup causes extra stagger.",
+      "description": "Brace through your windup and ram a foe. Catch it winding up an unarmored move to interrupt it and add 0.3 s of stagger.",
       "behavior": {
         "kind": "melee",
         "status": null,
@@ -140,7 +140,7 @@
     },
     "MOVE_MEGA_PUNCH": {
       "cost": 22,
-      "description": "Charge for more damage and a longer stun. Full charge breaks cover in one hit.",
+      "description": "Hold for up to 1.25 s, then release a punch. Charging increases damage and extends the stun from 0.2 to 1.5 s. A full charge breaks cover in one hit.",
       "behavior": {
         "kind": "melee",
         "status": null,
@@ -190,7 +190,7 @@
     },
     "MOVE_MEGA_KICK": {
       "cost": 30,
-      "description": "Charge a lunging kick and spring back. Full charge breaks cover in one hit.",
+      "description": "Hold for up to 1.25 s, then release to lunge and spring back. Charging increases damage and reach. At full charge, break a boulder, ice block or hedge section in one kick.",
       "behavior": {
         "kind": "melee",
         "status": null,
@@ -240,7 +240,7 @@
     },
     "MOVE_WING_ATTACK": {
       "cost": 16,
-      "description": "Sweep a wing through a broad forward arc to strike once.",
+      "description": "Sweep a wing through a 100-degree arc in front of you. The strike clears webs and knocks foes back.",
       "behavior": {
         "kind": "melee",
         "status": null,
@@ -287,7 +287,7 @@
     },
     "MOVE_STOMP": {
       "cost": 18,
-      "description": "Stagger a nearby foe and break surface ice in front of you.",
+      "description": "Resist flinching as you wind up. Stagger a foe for 0.5 s. The stomp breaks ground ice ahead even on a miss.",
       "behavior": {
         "kind": "melee",
         "status": null,
@@ -335,7 +335,7 @@
     },
     "MOVE_HORN_ATTACK": {
       "cost": 15,
-      "description": "Make a long horn thrust with strong knockback.",
+      "description": "Drive your horn straight ahead to push a foe away. Line up the narrow thrust before you strike to keep a close attacker at a distance.",
       "behavior": {
         "kind": "melee",
         "status": null,

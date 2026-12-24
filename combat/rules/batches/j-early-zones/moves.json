@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_DRAGON_RAGE": {
       "cost": 28,
-      "description": "Fire a homing shot for fixed damage capped at 40% of the target\u2019s maximum HP.",
+      "description": "Fire a homing shot that knocks a foe back. It deals 40 HP or 40% of the foe's max HP, whichever is lower, before battle damage scaling.",
       "behavior": {
         "kind": "projectile"
       },
@@ -27,7 +27,7 @@
     },
     "MOVE_FIRE_SPIN": {
       "cost": 22,
-      "description": "Place a ring of fire for five seconds; crossing its rim hurts, but its center is safe.",
+      "description": "Place a ring of fire for 5 s. Foes can take damage each time they cross the rim, at most once per second. The center is safe.",
       "behavior": {
         "kind": "strike"
       },
@@ -56,7 +56,7 @@
     },
     "MOVE_HEAT_WAVE": {
       "cost": 32,
-      "description": "Release an expanding ring of heat that pushes foes and may burn them.",
+      "description": "Send an expanding ring of heat out to 90 px. The wave pushes foes away and has a 25% chance to burn each foe it hits for 6 s.",
       "behavior": {
         "kind": "area"
       },
@@ -81,7 +81,7 @@
     },
     "MOVE_LIGHT_SCREEN": {
       "cost": 26,
-      "description": "Carry a protective screen that halves direct special damage for seven seconds.",
+      "description": "Carry a screen that halves direct special damage for 7 s. A damaging Brick Break removes the screen early.",
       "behavior": {
         "kind": "self",
         "status": "light_screen"
@@ -102,7 +102,7 @@
     },
     "MOVE_FEATHERDANCE": {
       "cost": 22,
-      "description": "Surround a foe with feathers, lowering its Attack two stages for six seconds.",
+      "description": "Target a foe with feathers to cut its Attack by two stages for 6 s. Use it to weaken a physical attacker.",
       "behavior": {
         "kind": "melee"
       },
@@ -127,7 +127,7 @@
     },
     "MOVE_SWEET_SCENT": {
       "cost": 16,
-      "description": "Scent an area for seven seconds, revealing foes and suppressing their evasion bonuses.",
+      "description": "Scent a patch of ground for 7 s. Foes inside lose camouflage and evasion bonuses until 1 s after leaving. They can still dodge.",
       "behavior": {
         "kind": "strike"
       },
@@ -151,7 +151,7 @@
     },
     "MOVE_SKULL_BASH": {
       "cost": 28,
-      "description": "Brace, track your foe, then charge. Knocking a foe into a wall adds 0.2 seconds of stagger.",
+      "description": "Track a foe with startup armor and one extra Defense stage. After charging for 0.8 s, ram it. Hitting a wall adds 0.2 s to the foe's stagger.",
       "behavior": {
         "kind": "melee"
       },
@@ -179,7 +179,7 @@
     },
     "MOVE_SUPER_FANG": {
       "cost": 25,
-      "description": "Bite away half a foe's current HP, up to 35% of its maximum HP.",
+      "description": "Bite for half the foe's current HP, capped at 35% of its max HP before battle scaling. Use it early while the foe is healthy.",
       "behavior": {
         "kind": "melee"
       },

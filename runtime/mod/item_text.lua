@@ -67,7 +67,7 @@ local held = {
 }
 for name,text in pairs(held) do descriptions[name]=text end
 local fieldUse = {
-  CUT = "Also cuts trees.", FLY = "Also flies to visited towns.", DIG = "Also exits caves.",
+  CUT = "Also cuts trees.", FLY = "Also lets you fly.", DIG = "Also exits caves.",
   SURF = "Also crosses water.", STRENGTH = "Also moves boulders.", FLASH = "Also lights caves.",
   ROCK_SMASH = "Also breaks cracked rocks.", WATERFALL = "Also climbs waterfalls.",
 }
@@ -97,9 +97,7 @@ return function(mod, lib, loadout, examples, summaries)
     if moveId and not key then return nextHook(moveId) end
     if not key then return {} end
     local t = lib.moves[key].adaptation
-    local cost = tostring(loadout.cost(key))
-    if t.channel and t.pulse_cost then cost = tostring(t.pulse_cost).."/pulse"
-    elseif t.revision=="solar" or t.revision=="hydro" then cost = "20/s" end
+    local cost = loadout.costLabel(key)
     local reach = t.kind~="self" and (t.range or 0)>0 and (t.range.."px") or "---"
     return {{"STA",cost},{"CD",t.cooldown.."s"},{"REACH",reach}}
   end)

@@ -3,8 +3,8 @@ return function(game)
   assert(love.filesystem.getIdentity():match("^kanto%-rush%-verify%-"))
   io.stdout:setvbuf("no")
   love.math.setRandomSeed(146)
-  local function module(name)
-    return assert(love.filesystem.load("mods/kanto_field/"..name..".lua"))()
+  local function module(name,...)
+    return assert(love.filesystem.load("mods/kanto_field/"..name..".lua"))(...)
   end
   local S,ground,damage=module("kernel").sim,module("ground"),module("damage")
   local Pokemon=require("src.core.game3.pokemon")
@@ -63,6 +63,51 @@ return function(game)
   local w,stage=s.world,s.ground
   local a,b=w.actors[1],w.actors[2]
   assert(s.walkSpeed==pace(a.battler.mon) and b.walkSpeed==pace(b.battler.mon))
+  -- Exercise the installed records with the native font. A long description
+  -- can scroll, but a preview or tip must fit without hiding its last line.
+  do
+    local ui=module("summary_ui")
+    local font=require("src.ui.game3.frlg_font")
+    local native=module("native_move")
+    local loadout=module("loadout")(w.library,native)
+    local details=module("move_details",ui,loadout,native,module("kernel").behaviors,module("balance"))
+    local briefs=module("move_summaries")
+    local seen={}
+    local function fits(text,width)
+      assert(font.measure(text,{small=true})<=width,text)
+    end
+    for key,recipe in pairs(w.library.moves) do
+      local id=key:match(":MOVE_(.+)$")
+      assert(recipe.field_description and recipe.field_description~="",key)
+      if not seen[id] then
+        seen[id]=true
+        assert(#ui.wrap(assert(briefs[id],key),105)<=3,key)
+        assert(font.measure(recipe.name)<=75,key)
+        local rows=details.rows(recipe,session.party[1])
+        for _,row in ipairs(rows) do
+          if row.label then fits(row.label,82) end
+          fits(row.text,row.label and 117 or 202)
+        end
+        if id=="HIDDEN_POWER" then
+          local power,element=require("src.core.game3.battle.damage").hiddenPower(session.party[1])
+          assert(details.element(recipe,session.party[1])==element)
+          local shown={}
+          for _,row in ipairs(rows) do if row.label then shown[row.label]=row.text end end
+          assert(tonumber(shown["Base power"])==power)
+        elseif id=="HYDRO_PUMP" or id=="SOLARBEAM" then
+          assert(loadout.costLabel(key)=="20/s")
+        end
+      end
+    end
+    for id in pairs(briefs) do assert(seen[id],id) end
+    for id,entry in pairs(module("type_passives").definitions) do
+      assert(font.measure(entry.description)<=222 and #ui.wrap(entry.details,212)<=6,id)
+    end
+    for _,topic in ipairs(module("tips")) do
+      for _,tip in ipairs(topic) do assert(#ui.wrap(tip[2],212)<=6,tip[1]) end
+    end
+    print("PASS descriptions and layout for all field moves, abilities and tips")
+  end
   do
     local save=Schema.newGame({name="LEAF",gender=1})
     local loadout=module("loadout")(w.library,module("native_move"))

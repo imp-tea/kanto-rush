@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_LEECH_LIFE": {
       "cost": 12,
-      "description": "Bite from a little farther away and recover half the damage as health.",
+      "description": "Bite a foe with a long-reaching strike. Recover half the HP the foe loses to the bite, rounded down.",
       "behavior": {
         "kind": "melee",
         "status": null,
@@ -52,7 +52,7 @@
     },
     "MOVE_MEGA_DRAIN": {
       "cost": 20,
-      "description": "Hold to drain a foe within 60 pixels through a mobile healing tether.",
+      "description": "Hold to drain your target every 0.2 s. Stay within 60 px and keep a clear line to heal all the damage dealt. Release to stop spending stamina.",
       "behavior": {
         "kind": "melee",
         "status": null,
@@ -109,7 +109,7 @@
     },
     "MOVE_GIGA_DRAIN": {
       "cost": 28,
-      "description": "Drain HP from a foe beyond a close inner gap, healing half the damage.",
+      "description": "Keep at least 22 px between you and the foe. A hit heals you for half the HP the foe loses. If you're too close, the move misses.",
       "behavior": {
         "kind": "melee",
         "status": null,
@@ -157,7 +157,7 @@
     },
     "MOVE_LICK": {
       "cost": 10,
-      "description": "Stretch your tongue to strike from farther away, with a chance to numb.",
+      "description": "Strike with a long tongue. A hit has a 25% chance to numb the foe for 4 s, cutting movement speed by 30% and halving stamina recovery.",
       "behavior": {
         "kind": "melee",
         "status": "numb",
@@ -203,7 +203,7 @@
     },
     "MOVE_CRUNCH": {
       "cost": 22,
-      "description": "Crush breakable cover in one hit. Against a foe, shove it back and lower Defense for six seconds.",
+      "description": "Bite through breakable cover in one hit. Hitting a foe pushes it back and lowers its Defense by one stage for 6 s.",
       "behavior": {
         "kind": "melee",
         "status": "exposed",
@@ -249,7 +249,7 @@
     },
     "MOVE_IRON_TAIL": {
       "cost": 27,
-      "description": "Shatter ice in your swing. A hit may lower Defense for six seconds.",
+      "description": "Sweep your tail to break ground ice and ice blocks, even on a miss. A hit has a 25% chance to lower Defense by one stage for 6 s.",
       "behavior": {
         "kind": "melee",
         "status": "exposed",
@@ -297,7 +297,7 @@
     },
     "MOVE_TAKE_DOWN": {
       "cost": 22,
-      "description": "Lunge into the foe with extended hit stun, taking recoil from the damage dealt.",
+      "description": "Lunge forward and stagger a foe for 0.4 s. You take recoil equal to a quarter of the damage dealt.",
       "behavior": {
         "kind": "melee",
         "status": null,
@@ -343,7 +343,7 @@
     },
     "MOVE_DOUBLE_EDGE": {
       "cost": 28,
-      "description": "Make a powerful rushing strike with extended hit stun, taking recoil damage.",
+      "description": "Resist interruption as you wind up, then rush up to 22 px and knock the foe back. Lose a quarter of the damage dealt as recoil, at least 1 HP on a damaging hit.",
       "behavior": {
         "kind": "melee",
         "status": null,

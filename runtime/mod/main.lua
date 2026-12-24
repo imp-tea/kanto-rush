@@ -1472,6 +1472,8 @@ mod.hooks:wrap("render.hud",function(nextHook,game,viewport)
   if active and Stack.top() and Stack.top().mod==active then view.hud(active,viewport) end
 end)
 local menuKeyboard=false
+Misty.SummaryUI=module("summary_ui.lua")
+module("field_help.lua",Misty.SummaryUI,module("tips.lua"),Misty.Passives,function()return menuKeyboard end)(mod)
 local moveSummaries=module("move_summaries.lua")
 module("machines.lua")(mod,library,Loadout,nativeMove,function()return menuKeyboard end,Misty.Rewards,
   module("item_text.lua"),moveSummaries)
@@ -1489,7 +1491,8 @@ mod.hooks:wrap("ui.move_description",function(nextHook,id,name)
   end
   return category:gsub("^%l",string.upper)..". "..brief
 end)
-local movePageFor=module("summary_moves.lua")(library,Loadout,function() return menuKeyboard end,moveSummaries,nativeMove,kernel.behaviors.pushDistance)
+local movePageFor=module("summary_moves.lua")(library,Loadout,function() return menuKeyboard end,moveSummaries,
+  Misty.SummaryUI,module("move_details.lua",Misty.SummaryUI,Loadout,nativeMove,kernel.behaviors,Balance))
 mod.hooks:wrap("ui.summary.moves",function(nextHook,session,mon,access)
   return movePageFor(session,mon,access) or nextHook(session,mon,access)
 end)
@@ -1810,11 +1813,20 @@ local buttons={["1"]="leftshoulder",["2"]="rightshoulder",["3"]="triggerleft",["
   ["["]="dpleft",["]"]="dpright",z="dpup",c="dpdown",tab="y",space="a",q="rightstick",x="x",r="back",
   escape="start",p="start",e="b"}
 mod.hooks:wrap("input.pointer",function(nextHook,game,event)
-  local page=editingMoves()
-  if page and event.phase=='pressed' and event.insideGame and (event.button==1 or event.source=='touch')then
+  local top=Stack.top()
+  if top and (top.mod==Summary or top.id=="kanto_help") and event.phase=="pressed"
+      and event.insideGame and (event.button==1 or event.source=="touch") then
     local viewport=require("src.render.GameViewport")
     local scale,x,y,_,_,scaleY=require("src.core.game3.display").fit(viewport.dimensions())
-    if page.click((event.gameX-x)/scale,(event.gameY-y)/scaleY)then return true end
+    local px,py=(event.gameX-x)/scale,(event.gameY-y)/scaleY
+    if top.id=="kanto_help" then top.mod.click(px,py);return true end
+    local page=editingMoves()
+    if page and page.click(px,py) then return true end
+    if Summary._page==Summary.PAGE_SKILLS and not Summary._slide.active and py>=128 and py<160 then
+      local mon=Summary._party[Summary._cursor]
+      local passive=Pokemon.customPassive(mon)
+      if passive and passive.openDetails then passive.openDetails(mon);return true end
+    end
   end
   if active and (active.evolving or active.rewardUI or active.choosingReplacement or active.itemPartyOpen or active.catchingUI) then return nextHook()end
   if active and event.phase=="pressed" and event.insideGame and (event.button==1 or event.source=="touch") then

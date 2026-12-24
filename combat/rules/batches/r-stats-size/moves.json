@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_CALM_MIND": {
       "cost": 24.0,
-      "description": "Center yourself to strengthen special attacks and special defense.",
+      "description": "Raise Special Attack and Special Defense by one stage each for 8 s. You deal more special damage and take less in return.",
       "behavior": {
         "kind": "self",
         "status": null
@@ -60,7 +60,7 @@
     },
     "MOVE_COSMIC_POWER": {
       "cost": 25.0,
-      "description": "Draw in starlight to reinforce both defenses.",
+      "description": "Draw on starlight to raise Defense and Special Defense by one stage each for 8 s.",
       "behavior": {
         "kind": "self",
         "status": null
@@ -116,7 +116,7 @@
     },
     "MOVE_DRAGON_DANCE": {
       "cost": 25.0,
-      "description": "Gain one Attack stage and move 20% faster for seven seconds.",
+      "description": "Gain one Attack stage and 20% more walking speed for 7 s. Use the speed to stay close while landing physical hits.",
       "behavior": {
         "kind": "self",
         "status": null
@@ -172,7 +172,7 @@
     },
     "MOVE_MINIMIZE": {
       "cost": 20.0,
-      "description": "Shrink your body and hurtbox for five seconds while keeping your footing.",
+      "description": "Shrink to three-quarters of your size for 5 s. Attacks must come closer to hit you, so sidestep narrow shots while small.",
       "behavior": {
         "kind": "self",
         "status": null
@@ -228,7 +228,7 @@
     },
     "MOVE_REFLECT": {
       "cost": 26.0,
-      "description": "Raise a moving screen that halves incoming physical damage.",
+      "description": "Carry a screen that halves direct physical damage for 7 s. A damaging Brick Break or a successful Screech ends it early.",
       "behavior": {
         "kind": "self",
         "status": null
@@ -288,7 +288,7 @@
     },
     "MOVE_ROLE_PLAY": {
       "cost": 20.0,
-      "description": "Borrow a visible foe's strongest attack stat for seven seconds, up to thirty percent.",
+      "description": "Target a visible foe within 72 px. Compare its better attack stat at your level with yours. If higher, raise your matching stat by up to 30% for 7 s.",
       "behavior": {
         "kind": "self",
         "status": null
@@ -344,7 +344,7 @@
     },
     "MOVE_HAZE": {
       "cost": 20.0,
-      "description": "Send out a haze that clears temporary stat changes on both sides.",
+      "description": "Reset temporary attack and defense changes on yourself and visible foes within 56 px. This clears boosts and penalties alike. Reflect and Light Screen stay up.",
       "behavior": {
         "kind": "area",
         "status": null

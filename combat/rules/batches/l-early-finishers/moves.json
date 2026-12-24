@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_MIRROR_MOVE": {
       "cost": 25,
-      "description": "Replay a direct shot or beam seen in the last five seconds at 70% damage.",
+      "description": "Watch a foe within 120 px. If the last attack you saw was a simple damaging shot or beam, use Mirror Move within 5 s to fire it once at 70% damage.",
       "behavior": {
         "kind": "self"
       },
@@ -25,7 +25,7 @@
     },
     "MOVE_BLAST_BURN": {
       "cost": 41,
-      "description": "Erupt in three expanding fire rings; the final ring pushes foes away.",
+      "description": "Release three expanding rings of flame that can ignite grass. Each ring can hit a foe once. The first hits hardest and the last pushes foes away.",
       "behavior": {
         "kind": "area"
       },
@@ -48,7 +48,7 @@
     },
     "MOVE_FRENZY_PLANT": {
       "cost": 43,
-      "description": "Send four roots forward to hurt and pin a foe for 1s. The last eruption grows a breakable hedge for 7s.",
+      "description": "Send four roots erupting in a line. Each foe can be hit once and rooted for 1 s. The last eruption grows a breakable hedge for 7 s.",
       "behavior": {
         "kind": "area"
       },
@@ -80,7 +80,7 @@
     },
     "MOVE_HYDRO_CANNON": {
       "cost": 40,
-      "description": "Charge briefly, then fire a powerful water cannon that sends foes flying.",
+      "description": "Adjust your aim while charging in place for 0.6 s. Fire a water beam that pushes back every foe in its path until it hits solid cover.",
       "behavior": {
         "kind": "beam"
       },

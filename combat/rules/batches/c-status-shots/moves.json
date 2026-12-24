@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_POISON_STING": {
       "cost": 9,
-      "description": "Fire a needle with a 25% chance to poison. The chance rises to 75% against a foe exposed to sludge.",
+      "description": "Fire a needle with a 25% chance to poison a foe for 6 s. The chance rises to 75% when the foe is exposed to sludge.",
       "behavior": {
         "kind": "projectile",
         "status": "poison"
@@ -50,7 +50,7 @@
     },
     "MOVE_SLUDGE": {
       "cost": 20,
-      "description": "Lob a sticky glob that slows a foe and may poison it.",
+      "description": "Lob sludge to slow a foe by 25% for 3.5 s, with a separate 25% chance to poison for 6 s. The glob also leaves a toxic patch where it lands.",
       "behavior": {
         "kind": "projectile",
         "status": "slow"
@@ -101,7 +101,7 @@
     },
     "MOVE_PSYBEAM": {
       "cost": 22,
-      "description": "Fire a prismatic shot that may disorient a foe.",
+      "description": "Hit a foe with a prismatic shot for a 25% chance to disrupt its aim for 3 s. Each new damaging attack cuts confusion by 1 s.",
       "behavior": {
         "kind": "projectile",
         "status": "confuse"
@@ -148,7 +148,7 @@
     },
     "MOVE_ICY_WIND": {
       "cost": 19,
-      "description": "Slow a foe with a cold gust. Push clouds forward and snuff flames along its path.",
+      "description": "Fire a gust that slows a foe by 40% for 5 s. The gust pushes clouds forward, snuffs flames along its path and freezes the ground where it ends.",
       "behavior": {
         "kind": "projectile",
         "status": "slow"
@@ -193,7 +193,7 @@
     },
     "MOVE_MUD_SHOT": {
       "cost": 18,
-      "description": "Fire a mud pellet that slows a foe on impact.",
+      "description": "Fire a mud pellet to slow a foe by 40% for 5 s. The mud it leaves also slows grounded fighters by 25% unless they are Ground types.",
       "behavior": {
         "kind": "projectile",
         "status": "slow"
@@ -238,7 +238,7 @@
     },
     "MOVE_WILL_O_WISP": {
       "cost": 20,
-      "description": "Send a strongly homing ghost flame through obstacles to burn a foe.",
+      "description": "Send a flame that turns sharply toward a foe and passes through walls to burn it for 6 s. The flame can also clear webs and ignite dry grass.",
       "behavior": {
         "kind": "projectile",
         "status": "burn"
@@ -283,7 +283,7 @@
     },
     "MOVE_POISONPOWDER": {
       "cost": 21,
-      "description": "Quickly poison nearby foes with a wider dust burst that clings to those hit.",
+      "description": "Scatter dust around you to poison nearby foes for 6 s. They lose HP each second even if they move away.",
       "behavior": {
         "kind": "area",
         "status": "poison"
@@ -333,7 +333,7 @@
     },
     "MOVE_STRING_SHOT": {
       "cost": 14,
-      "description": "Spit a strand that slows a foe on contact.",
+      "description": "Spit silk to slow the target by 45% for 5 s. The web where it lands slows grounded fighters by 35% unless they're Bug types.",
       "behavior": {
         "kind": "projectile",
         "status": "slow"
