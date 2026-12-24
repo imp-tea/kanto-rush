@@ -134,13 +134,23 @@ function M.rockTime(world,x,y,dx,dy,r)
  end
  return t,obstacle
 end
-function M.wallTime(world,x,y,dx,dy,r,groundOffsetY)
+function M.wallTime(world,x,y,dx,dy,r,groundOffsetY,walking)
  -- Attacks travel at sprite-body height; every solid is stored at foot height.
  -- Project the query once for map walls, arena bounds AND breakable cover.
  -- Movement already uses foot coordinates and leaves this offset unset.
  y=y+(groundOffsetY or 0)
  local t,wall
- for _,o in ipairs(world.walls)do local hit=M.rectSweep(x,y,dx,dy,o,r);if hit and(not t or hit<t)then t,wall=hit,o end end
+ for _,o in ipairs(world.walls)do
+  local hit=M.rectSweep(x,y,dx,dy,o,r)
+  -- Walking uses round feet in constrain(). At a corner a legal position
+  -- can start inside rectSweep's square padding. Allow a step away from
+  -- that corner while still testing every other wall along the path.
+  if walking and hit==0 and (dx~=0 or dy~=0) then
+   local nx,ny=x-clamp(x,o.x,o.x+o.w),y-clamp(y,o.y,o.y+o.h)
+   if nx*nx+ny*ny>=r*r-1e-8 and nx*dx+ny*dy>=0 then hit=nil end
+  end
+  if hit and(not t or hit<t)then t,wall=hit,o end
+ end
  local bounds=world.sweepBounds
  if not bounds or bounds.w~=world.w or bounds.h~=world.h then
   bounds={w=world.w,h=world.h,{x=-100,y=-100,w=100,h=world.h+200},{x=world.w,y=-100,w=100,h=world.h+200},{x=0,y=-100,w=world.w,h=100},{x=0,y=world.h,w=world.w,h=100}}

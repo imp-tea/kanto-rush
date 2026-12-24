@@ -10,6 +10,8 @@
         "status": null
       },
       "tuning": {
+        "hit_stun": 0.36,
+        "min_hit_stop": 0.135,
         "revision": "o_body",
         "range": 28,
         "radius": 6,
@@ -124,12 +126,14 @@
     },
     "MOVE_HORN_DRILL": {
       "cost": 34.0,
-      "description": "Commit to a powerful thrust that bypasses temporary physical defenses.",
+      "description": "Bypass temporary physical defenses and break solid cover in one thrust.",
       "behavior": {
         "kind": "melee",
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.17,
+        "hit_stun": 0.42,
         "revision": "o_horn",
         "range": 22,
         "radius": 6,

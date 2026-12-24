@@ -1,7 +1,6 @@
-local Bag=require("src.core.game3.bag")
-local HM_CUT=require("src.core.game3.constants.firered.items").byName.ITEM_HM01_CUT
 local Pokemon=require("src.core.game3.pokemon")
 local Moves=require("src.core.game3.constants.firered.moves").byName
+local cutMoves={[5]="MOVE_WIDE_SLASH",[10]="MOVE_VACUUM_CUT"}
 
 return function(lib,nativeMove)
   local L={}
@@ -57,12 +56,21 @@ return function(lib,nativeMove)
       if stage and stage~=dex and ancestor(stage,dex) and
         ((lib.learnsetHistory or {})[tostring(stage)] or {})[move] then h.known[move]=true end
     end
-    local knowsCutTechniques=session.bag and Bag.has(session.bag,HM_CUT,1)
     for move,how in pairs((lib.learnsetHistory or {})[tostring(dex)] or {})do
       local hm=Pokemon.isHmMove(Moves[move]) and Moves[move]
       if how.machine and (session.modData.kantoTrainingMachines or
-          knowsCutTechniques and (move=="MOVE_VACUUM_CUT" or move=="MOVE_WIDE_SLASH") or
           hm and Pokemon.knowsMove(mon,hm)) then h.known[move]=true end
+    end
+    -- Cut can be taught with all four inputs full. Keep its original level
+    -- across assignments and evolutions, including native Cut on older saves.
+    if h.known.MOVE_CUT and not h.cutLevel then h.cutLevel=mon.level end
+    for gain,move in pairs(cutMoves) do
+      if h.cutLevel and (mon.level or 1)>=h.cutLevel+gain then
+        h.known[move]=true
+      elseif not (session.modData.kantoTrainingMachines or h.machines and h.machines[move]) then
+        -- Discard stale grants from older versions that only checked the bag.
+        h.known[move]=nil
+      end
     end
     for _,name in ipairs({"MOVE_MEGA_PUNCH","MOVE_MEGA_KICK","MOVE_ROCK_SLIDE","MOVE_COUNTER","MOVE_SHADOW_BALL","MOVE_TAUNT","MOVE_FRUSTRATION","MOVE_SNATCH"}) do
       if Pokemon.knowsMove(mon,Moves[name]) then h.known[name]=true end
@@ -102,9 +110,21 @@ return function(lib,nativeMove)
     end
   end
   L.available=available
-  function L.taughtMachines(session,mon)
+  local function history(session,mon)
     local histories=session and session.modData and session.modData.kantoLearnedMoves
-    local h=histories and mon.personality and histories[identity(mon)]
+    return histories and mon.personality and histories[identity(mon)]
+  end
+  -- EXP awards can span both thresholds. Announce each on its own level.
+  function L.cutMoveAtLevel(session,mon,level)
+    local h=history(session,mon)
+    local move=h and h.cutLevel and cutMoves[level-h.cutLevel]
+    if move then
+      local key=string.format("%03d:%s",Pokemon.national(mon.species),move)
+      if lib.moves[key] then return key end
+    end
+  end
+  function L.taughtMachines(session,mon)
+    local h=history(session,mon)
     return h and h.machines
   end
   -- Counter and Mirror Coat deal their damage in response to a hit.
@@ -284,6 +304,7 @@ return function(lib,nativeMove)
     if not h then return false end
     local move=canonical(key)
     h.known[move]=true
+    if move=="MOVE_CUT" then h.cutLevel=h.cutLevel or mon.level end
     h.machines=h.machines or {};h.machines[move]=true
     L.save(session,mon,slots,true)
     return true

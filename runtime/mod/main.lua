@@ -124,6 +124,7 @@ Misty.Held.evolutions(mod)
 local FieldDamage = module("damage.lua",nativeMove,Misty.Stats,kernel.behaviors,Misty.Held)
 local Balance = module("balance.lua")
 Misty.Rewards=module("reward_flow.lua")(library,Loadout,Sim,FieldDamage)
+Misty.Rewards.watchDaycare(mod)
 mod.hooks:wrap("party.rare_candy_moves",Misty.Rewards.rareCandyMoves)
 module("party_share.lua")(mod)
 module("field_dialogue.lua")(mod)
@@ -265,19 +266,21 @@ Misty.Flames = module("flames.lua",module("flame_sources.lua",kernel,Emitters))
 Water.Moves = module("water_moves.lua",kernel,Emitters)
 Misty.SteelMoves = module("steel_moves.lua",kernel,library.moves)
 Misty.DragonMoves = module("dragon_moves.lua",kernel,library.moves,Emitters)
+Misty.Needles = module("needle_art.lua")
 Misty.MoveArt = {
   order={"BUG","GHOST","POISON","ICE","GROUND","ROCK","GRASS","DARK","FLYING","NORMAL","FIGHTING","PSYCHIC"},
   PSYCHIC=module("psychic_moves.lua",kernel,library.moves,Emitters),
   FIGHTING=module("fighting_moves.lua",kernel,library.moves),
   NORMAL=module("normal_moves.lua",kernel,library.moves,Emitters,module("sound_moves.lua",kernel,Emitters),
-    module("combo_moves.lua",kernel,Emitters)),
+    module("combo_moves.lua",kernel,Emitters),module("power_moves.lua",kernel,Emitters),
+    module("strike_moves.lua",kernel,Emitters,Misty.Needles)),
   GRASS=module("grass_moves.lua",kernel,library.moves,Emitters,Vines),
   DARK=module("dark_moves.lua",kernel,library.moves,Emitters),
   FLYING=module("flying_moves.lua",kernel,library.moves,Emitters),
   ICE=module("ice_moves.lua",kernel,library.moves,Emitters),
   GROUND=module("ground_moves.lua",kernel,library.moves,Emitters,Misty.Ground),
   ROCK=module("rock_moves.lua",kernel,library.moves,Emitters,module("cover_art.lua")),
-  BUG=module("bug_moves.lua",kernel,library.moves,Emitters),
+  BUG=module("bug_moves.lua",kernel,library.moves,Emitters,Misty.Needles),
   GHOST=module("ghost_moves.lua",kernel,library.moves,Emitters),
   POISON=module("poison_moves.lua",kernel,library.moves,Emitters)
 }

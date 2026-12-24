@@ -74,10 +74,65 @@ return function(lib,loadout,Sim,damage)
   local slots,options=loadout.equipped(session,mon)
   loadout.save(session,mon,slots,true)
   local PartyMenu=require('src.ui.game3.party_menu')
-  return watchLearned(session,mon,options,function(key,advance)
+  local learned=watchLearned(session,mon,options,function(key,advance)
    PartyMenu.showMessage(box(Pokemon.displayMonName(mon)..' learned '..lib.moves[key].name..'!'),function()
     R.prompt(session,party,slot,key,advance)
    end)
+  end)
+  return function(done)
+   -- The native candy menu raises the level without advancing EXP. Keep
+   -- the new level valid for a trade immediately after the prompt.
+   require('src.core.game3.battle.experience').syncExpToLevel(mon)
+   learned(done)
+  end
+ end
+ local function announce(session,mon,key,view,done)
+  local layer={fieldViewOptions=view}
+  function layer.update()Message.tick()end
+  function layer.handleInput(input)
+   if input:wasPressed('a')or input:wasPressed('b')then Message.advance()end
+  end
+  Stack.push('kanto_learn_move',layer,{isMenu=true,hideBelow=false})
+  Message.show(box(Pokemon.displayMonName(mon)..' learned '..lib.moves[key].name..'!'),{session=session,speed=0,done=function()
+   Stack.pop('kanto_learn_move')
+   done()
+  end})
+ end
+ -- Day Care applies EXP while the Pokémon is still deposited. Wait for the
+ -- pickup dialogue to finish before opening the party assignment screen.
+ function R.watchDaycare(mod)
+  local Daycare=require('src.core.game3.daycare')
+  local Runtime=require('src.core.game3.runtime')
+  local pending={}
+  mod.events:on('pokemon.level_up',function(ev)
+   local session,mon=Runtime.getSession(),ev.mon
+   if not session or not session.modData then return end
+   local key=loadout.cutMoveAtLevel(session,mon,ev.level)
+   if not key then return end
+   local dc=session.modData[Daycare.saveKey(session)]
+   if not dc or not (dc.route5Daycare and dc.route5Daycare.mon==mon
+       or Daycare.mon(dc.daycare,1)==mon or Daycare.mon(dc.daycare,2)==mon) then return end
+   pending[#pending+1]={mon=mon,key=key}
+  end)
+  mod.events:on('script.ended',function(ev)
+   if #pending==0 then return end
+   local session,queue=Runtime.getSession(),pending
+   pending={}
+   if not session or not ev.completed then return end
+   local function advance()
+    local entry=table.remove(queue,1)
+    if not entry then return end
+    for slot,mon in ipairs(session.party)do
+     if mon==entry.mon then
+      loadout.remember(session,mon)
+      return announce(session,mon,entry.key,nil,function()
+       R.prompt(session,session.party,slot,entry.key,advance)
+      end)
+     end
+    end
+    advance()
+   end
+   advance()
   end)
  end
  function R.attach(s)
@@ -137,16 +192,9 @@ return function(lib,loadout,Sim,damage)
     local slot=entry.partyIndex
     local learned=watchLearned(s.game.session,entry.mon,loadout.available(s.game.session,entry.mon),function(key,advance)
      s.rewardUI=true
-     local layer={fieldViewOptions=s.fieldViewOptions}
-     function layer.update()Message.tick()end
-     function layer.handleInput(input)
-      if input:wasPressed('a')or input:wasPressed('b')then Message.advance()end
-     end
-     Stack.push('kanto_evolution_learn',layer,{isMenu=true,hideBelow=false})
-     Message.show(box(Pokemon.displayMonName(entry.mon)..' learned '..lib.moves[key].name..'!'),{session=s.game.session,speed=0,done=function()
-      Stack.pop('kanto_evolution_learn')
+     announce(s.game.session,entry.mon,key,s.fieldViewOptions,function()
       flow.assign({slot=slot,learnedMove=key},advance)
-     end})
+     end)
     end)
     s.evolving=true;s.attack,s.dodge,s.pendingChannel=nil,nil,nil;s.held,s.keys={},{ }
     s.game.input:reset()

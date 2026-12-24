@@ -440,7 +440,7 @@
     },
     "MOVE_SPIKE_CANNON": {
       "cost": 20,
-      "description": "Fire three hard spikes; a connected final spike pushes the foe.",
+      "description": "Fire three spikes. The last shoves on hit or plants Spikes for three seconds at full range.",
       "behavior": {
         "kind": "projectile",
         "status": null,
@@ -449,6 +449,9 @@
         "rest": null
       },
       "tuning": {
+        "min_hit_stop": 0.05,
+        "finisher_hit_stop": 0.11,
+        "finisher_hit_stun": 0.32,
         "range": 145,
         "radius": 3.5,
         "cooldown": 2.0,
@@ -478,7 +481,7 @@
         "damage_fraction": null,
         "min_range": null,
         "interrupt_stun": null,
-        "hit_stun": null,
+        "hit_stun": 0.2,
         "stream_seconds": null,
         "stream_turn": null,
         "cone_degrees": null,

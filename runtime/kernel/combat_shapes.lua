@@ -90,8 +90,39 @@ function Shapes.contactTiming(world,attack,tune)
  return active,tune.hit_count or 1,tune.hit_interval or active
 end
 
+-- Sweep only the newly exposed part of the ray. A dodge spends that
+-- fighter's one contact attempt, and the glowing trail is harmless.
+local function advanceBeam(world,beam,dt,sim,recipe,tune)
+ local owner=world.actors[beam.owner]
+ if world.winner or not owner or owner.withdrawn or owner.hp<=0 then
+  beam.advancing=false
+  return
+ end
+ local x,y=beam.x+beam.dx*beam.length,beam.y+beam.dy*beam.length
+ local reach=math.min(tune.range,beam.length+tune.speed*dt)
+ local distance=reach-beam.length
+ local dx,dy=beam.dx*distance,beam.dy*distance
+ local wall,cover=sim.wallTime(world,x,y,dx,dy,tune.radius,beam.groundOffset)
+ -- Stop permanently before resolving the break, even if cover disappears.
+ beam.length=wall and beam.length+wall*distance or reach
+ beam.advancing=not wall and reach<tune.range
+ for _,target in ipairs(world.actors)do
+  if target~=owner and not beam.hits[target.id] and sim.trackable(target)then
+   local tx,ty=target.x+target.hurtX,target.y+target.hurtY
+   local at=sim.circleSweep(x,y,dx,dy,tx,ty,tune.radius+target.hurtRadius)
+   if at and (not wall or at<wall)then
+    beam.hits[target.id]=true
+    sim.hit(world,owner,target,recipe,tx,ty,beam.attack,nil,beam.dx,beam.dy)
+   end
+  end
+ end
+ if cover and world.hitObstacle then world.hitObstacle(cover,recipe,beam.attack) end
+end
+
 function Shapes.stepBeam(world, beam, dt, sim)
- local tune = sim.config(world.library.moves[beam.key])
+ local recipe=world.library.moves[beam.key]
+ local tune=sim.config(recipe)
+ if beam.advancing then return advanceBeam(world,beam,dt,sim,recipe,tune) end
  if not (tune.stream_seconds or tune.cone_degrees) then return end
  local owner = world.actors[beam.owner]
  if owner.attack ~= beam.attack or world.winner then

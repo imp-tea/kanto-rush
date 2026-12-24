@@ -483,7 +483,10 @@ return function(kernel,ground,Terrain)
     if self.webCount>0 and (clearsWeb(t) or poweredLeaf(p,recipe)) then
       self:clearWeb(x,y,p.radius or S.config(recipe).radius or 5,name=="RAZOR_LEAF" and self.onTornWeb)
     end
-    if webRadius[name] then
+    if name=="EGG_BOMB" and (reason=="expiry" or reason=="contact" or reason=="terrain") then
+      if reason=="terrain" then x,y=x-p.dx,y-p.dy end
+      self:clearWeb(x,y,20,self.onTornWeb)
+    elseif webRadius[name] then
       if reason=="terrain" then x,y=x-(p.dx or 0),y-(p.dy or 0) end
       if reason=="expiry" or reason=="contact" or reason=="terrain" then self:webPatch(x,y,webRadius[name]) end
     elseif name=="BULLET_SEED" or name=="BARRAGE" or name=="LEECH_SEED" then

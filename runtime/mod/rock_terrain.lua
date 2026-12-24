@@ -62,7 +62,7 @@ end
 
 local function response(rock,recipe,move,tune,attack,distance,reach)
   local name=(recipe.borrowedFrom or recipe.id):match(":MOVE_(.+)$")
-  if name=="CRUNCH" then return 2 end
+  if name=="CRUNCH" or name=="HYPER_BEAM" or name=="HORN_DRILL" then return 2 end
   if rock.material then
     local fire=move.type==Types.ID.FIRE and (tune.damage or 0)>0 and not tune.no_damage
     if rock.material=="ice" then

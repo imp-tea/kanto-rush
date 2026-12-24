@@ -383,7 +383,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
             g.pop()
           end,actor.y+1)
         end
-        add(actor.x,actor.y,function(x,y)complexMoves.drawActor(w,actor,x,y);statusTiming.drawActor(w,actor,x,y);shotMoves.drawActor(w,actor,x,y,emitters.offset)end,actor.y+1)
+        add(actor.x,actor.y,function(x,y)complexMoves.drawActor(w,actor,x,y);statusTiming.drawActor(w,actor,x,y);shotMoves.drawActor(w,actor,x,y,emitters.offset,fx)end,actor.y+1)
       end end
       for _,f in ipairs(w.finishers or {})do
         if not (fx and (flames.isRing(f) or f.kind=='frenzy')) then
@@ -614,7 +614,9 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         local dodging=kernel.sim.dodgeInvulnerable(w,actor) and math.floor(actor.dodge.age/.045)%2==0
         local tint,dx,dy=impact.pose(actor,s.age)
         if fx and actor.attack and not material then
-          local facing,lift=moveArt.NORMAL.tailPose(actor,clip)
+          local shiftX,shiftY=moveArt.NORMAL.pose(actor)
+          dx,dy=dx+shiftX,dy+shiftY
+          local facing,lift=moveArt.NORMAL.idlePose(actor,clip)
           if facing then
             clip,age,loop,dir=clips[string.format("body.%03d.07",actor.species)],actor.attack.age,true,facing
             dy=dy-lift
@@ -880,7 +882,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         if c and actor.hp>0 and not actor.withdrawn then
           local r=w.library.moves[c.key]
           local revision=kernel.sim.config(r).revision
-          if not (fx and (revision=="o_meteor" or revision=="o_megahorn" or revision=="o_roll")) then
+          if not (fx and (revision=="o_meteor" or revision=="o_megahorn" or revision=="o_roll" or revision=="o_horn")) then
             add(actor.x,actor.y,function(x,y)w.oContactMoves.drawCast(w,actor,c,r,x,y,drawClip)end,actor.y+2)
           end
         end
@@ -934,7 +936,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       add(link.owner.x,link.owner.y+link.owner.hurtY,function(x,y)setupMoves.drawLink(w,link,x,y)end,w.h)
     end
     for _,effect in ipairs(w.setupFX or {})do
-      if not (fx and (effect.kind=='sound' or effect.kind=='powder' and effect.sleep)) then
+      if not (fx and (effect.kind=='sound' or effect.kind=='spin' or effect.kind=='powder' and effect.sleep)) then
         local x,y=effect.x,effect.y
         if effect.target then x,y=effect.target.x+effect.target.hurtX,effect.target.y+effect.target.hurtY end
         add(x,y,function(px,py)setupMoves.drawFX(effect,px,py)end)
@@ -1027,6 +1029,8 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       local clip=lib.effects[tostring(tune.beam)]
       if fx and dragonMoves.isBreath(beam) then
         dragonMoves.beam(beam,w.actors[beam.owner],add)
+      elseif fx and tune.revision=='p_hyper' then
+        moveArt.NORMAL.hyperBeam(beam,add)
       elseif tune.revision=='p_hyper'then
         add(beam.x,beam.y,function(x,y)shotMoves.drawBeam(beam,x,y,drawClip,clip,lib.timebase.seconds_per_tick,emitters.offset)end)
       elseif tune.revision=='cannon' then

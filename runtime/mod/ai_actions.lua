@@ -9,7 +9,7 @@ return function(K,M)
   local t=d.tune
   local id=d.key:match('[^:]+$')
   d.commitment=commitments[t.revision] or id=='MOVE_SKY_ATTACK' or nil
-  if t.revision=='p_hyper' then d.startup=.65/d.startupRate;d.recovery=.95 end
+  if t.revision=='p_hyper' then d.startup=.65/d.startupRate;d.recovery=t.recovery end
   if d.commitment and t.revision~='p_hyper' then
    local active,count,interval=K.combat_shapes.contactTiming(w,{release=d.startup},t)
    d.recovery=math.max(d.recovery,(count-1)*interval+math.max(active,t.lunge_seconds or 0)+(t.recovery or .25))

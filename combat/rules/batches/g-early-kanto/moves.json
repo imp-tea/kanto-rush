@@ -154,6 +154,8 @@
         "status": null
       },
       "tuning": {
+        "hit_stun": 0.3,
+        "min_hit_stop": 0.11,
         "range": 27,
         "radius": 6,
         "cooldown": 1.7,

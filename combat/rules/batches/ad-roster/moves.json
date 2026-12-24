@@ -446,11 +446,13 @@
     },
     "MOVE_EGG_BOMB": {
       "cost": 23,
-      "description": "Lob an explosive egg that knocks its target back.",
+      "description": "Lob an explosive egg that knocks a foe back and clears exposed webs within 20 px of the blast.",
       "behavior": {
         "kind": "projectile"
       },
       "tuning": {
+        "min_hit_stop": 0.12,
+        "hit_stun": 0.32,
         "range": 105,
         "damage": 24,
         "cooldown": 3.2,

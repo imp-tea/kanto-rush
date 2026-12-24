@@ -9,6 +9,8 @@
         "kind": "projectile"
       },
       "tuning": {
+        "hit_stun": 0.24,
+        "min_hit_stop": 0.075,
         "range": 72,
         "radius": 3,
         "speed": 130,
@@ -48,6 +50,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.085,
+        "hit_stun": 0.24,
         "range": 22,
         "radius": 6,
         "cooldown": 3,

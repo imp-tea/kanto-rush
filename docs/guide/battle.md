@@ -183,14 +183,27 @@ Gust costs 22 stamina and cools down in 3.6 seconds. Aim along the edge of a Spo
 
 | Normal move | Minimum hit stop | Base hit stun |
 |---|---:|---:|
+| [Body Slam](moves.md#move-body-slam) | 135 ms | 360 ms |
 | [Cut](moves.md#move-cut) | 105 ms | 290 ms |
 | [Dizzy Punch](moves.md#move-dizzy-punch) | 150 ms | 365 ms |
+| [Double-Edge](moves.md#move-double-edge) | 150 ms | 400 ms |
+| [Egg Bomb](moves.md#move-egg-bomb) | 120 ms | 320 ms |
+| [Extremespeed](moves.md#move-extremespeed) | 105 ms | 300 ms |
+| [Fake Out](moves.md#move-fake-out) | 85 ms | 240 ms |
 | [False Swipe](moves.md#move-false-swipe) | 85 ms | 250 ms |
+| [Headbutt](moves.md#move-headbutt) | 100 ms | 270 ms |
 | [Horn Attack](moves.md#move-horn-attack) | 115 ms | 320 ms |
+| [Horn Drill](moves.md#move-horn-drill) | 170 ms | 420 ms |
+| [Hyper Beam](moves.md#move-hyper-beam) | 190 ms | 460 ms |
+| [Hyper Fang](moves.md#move-hyper-fang) | 110 ms | 300 ms |
 | [Hyper Voice](moves.md#move-hyper-voice) | 160 ms | 360 ms |
+| [Pay Day](moves.md#move-pay-day) | 75 ms | 240 ms |
 | [Pound](moves.md#move-pound) | 95 ms | 260 ms |
 | [Quick Attack](moves.md#move-quick-attack) | 70 ms | 235 ms |
+| [Rapid Spin](moves.md#move-rapid-spin) | 85 ms | 255 ms |
+| [Skull Bash](moves.md#move-skull-bash) | 160 ms | 390 ms |
 | [Snore](moves.md#move-snore) | 110 ms | 275 ms |
+| [Sonicboom](moves.md#move-sonicboom) | 95 ms | 260 ms |
 | [Stomp](moves.md#move-stomp) | 145 ms | 500 ms |
 | [Swift](moves.md#move-swift) | 85 ms | 265 ms |
 | [Tackle](moves.md#move-tackle) | 85 ms | 250 ms |
@@ -204,10 +217,23 @@ Gust costs 22 stamina and cools down in 3.6 seconds. Aim along the edge of a Spo
 | [Doubleslap](moves.md#move-doubleslap) | 65 / 305 ms | 125 / 320 ms |
 | [Fury Attack](moves.md#move-fury-attack) | 55 / 265 ms | 120 / 315 ms |
 | [Fury Swipes](moves.md#move-fury-swipes) | 60 / 205 ms | 115 / 300 ms |
+| [Spike Cannon](moves.md#move-spike-cannon) | 50 / 200 ms | 110 / 320 ms |
+| [Thrash](moves.md#move-thrash) | 75 / 305 ms | 155 / 370 ms |
+| [Tri Attack](moves.md#move-tri-attack) | 50 / 250 ms | 105 / 310 ms |
 
 The third strike gets the longer pause even if the first two miss. **Fury Swipes** strikes every 280 ms, leaving a 75 ms window to dodge after a clean hit. **Comet Punch** pushes the foe away on the second punch. Its last hit is a traveling shockwave, so a foe can escape by moving out of its path.
 
+**Skull Bash** adds 200 ms of stagger if the knockback drives the foe into a wall or solid cover. **Horn Drill** breaks a boulder, ice block or hedge section in one thrust. The obstacle still shields a fighter behind it.
+
+**Headbutt** adds 300 ms of stagger when you interrupt an unarmored windup. Start **Fake Out** within 250 ms after finishing a dodge to raise its hit stun to 500 ms against an unarmored foe.
+
 Use **False Swipe** to whittle a target down to 1 HP. A hit leaves sleep and freeze intact, and both timers continue to count down normally.
+
+**Hyper Beam** takes 0.65 seconds to wind up. Its aim locks for the last 0.25 seconds. The beam reaches **224 pixels in 0.2 seconds**. Its leading edge hits each foe once. You can dodge through it or cross the glowing trail safely. It stops at the first obstacle, breaking a boulder, ice block or hedge section in one shot.
+
+You **recharge for one second** starting when the beam fires. Watch the five bars at your feet fill up. You can’t move, dodge or attack until they fill, even if you miss or get hit. Interrupting the windup prevents the shot and the recharge. The move’s own cooldown lasts 8.25 seconds.
+
+**Rapid Spin** sheds Leech Seed, roots and Bind and clears exposed [webs and enemy Spikes](terrain.md#reading-the-ground) within the spin, even on a miss. Walls and solid cover protect hazards behind them.
 
 **Hyper Voice** reaches 80 pixels in a 70° cone. It shatters exposed [ice blocks](terrain.md#reading-the-ground), even on a miss. Each block still shelters fighters and other blocks behind it from that shout.
 

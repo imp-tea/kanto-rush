@@ -110,6 +110,82 @@ return function(game)
   press("a")
   waitFor("wild return",function()return not battle() end)
   assert(not Field.isLocked())
+  do
+    local Exp=require("src.core.game3.battle.experience")
+    local Use=require("src.core.game3.item_use")
+    local Events=require("src.mods.Runtime")
+    local PartyMenu=require("src.ui.game3.party_menu")
+    local Daycare=require("src.core.game3.daycare")
+    local cut=require("src.core.game3.constants.firered.items").byName.ITEM_HM01_CUT
+    assert(require("src.core.game3.bag").add(session.bag,cut,1))
+    local function module(file)
+      return assert(love.filesystem.load("mods/kanto_field/"..file..".lua"))()
+    end
+    local lib=wild.world.library
+    local loadout=module("loadout")(lib,module("native_move"))
+    local function teach()
+      assert(require("src.core.game3.party").giveMon(session,4,12))
+      local slot=#session.party
+      local member=session.party[slot]
+      assert(Use.useTm(session,session.bag,cut,slot))
+      local h=loadout.remember(session,member)
+      assert(h.cutLevel==12 and h.known.MOVE_CUT)
+      for _,key in pairs(loadout.equipped(session,member))do assert(key~="004:MOVE_CUT") end
+      return member,h
+    end
+    local function decline()
+      assert(Stack.top().id=="kanto_assign_move")
+      frames(18)
+      press("b")
+    end
+    local member,h=teach()
+    Exp.apply(member,Exp.expForLevel(member,16)-member.exp)
+    assert(require("src.core.game3.evolution").apply(member,5,session,session.bag,"level"))
+    assert(h.cutLevel==12 and not h.known.MOVE_WIDE_SLASH)
+    local function candy(move)
+      local offer=Events.call("party.rare_candy_moves",function()end,session,session.party,2)
+      assert(Use.useRareCandy(session,member))
+      local done=false
+      offer(function()done=true end)
+      assert(not done and PartyMenu.mode=="message" and h.known[move])
+      PartyMenu.dismissMessage()
+      decline()
+      assert(done and not Stack.top())
+      for _,key in pairs(loadout.equipped(session,member))do assert(key~="005:"..move) end
+    end
+    candy("MOVE_WIDE_SLASH")
+    assert(member.level==17 and not h.known.MOVE_VACUUM_CUT)
+    local trade=module("union_offer")(lib,loadout,module("union_validation")(lib))
+    local text=assert(trade.pack(session,2))
+    local received=assert(trade.read(text,{party={},modData={}}))
+    assert(received.history.cutLevel==12 and received.history.known.MOVE_WIDE_SLASH)
+    Exp.apply(member,Exp.expForLevel(member,21)-member.exp)
+    assert(not loadout.remember(session,member).known.MOVE_VACUUM_CUT)
+    candy("MOVE_VACUUM_CUT")
+    assert(member.level==22 and h.known.MOVE_WIDE_SLASH)
+    print("PASS unequipped Cut at 12, evolution, Rare Candy prompts at 17 and 22, and trade history")
+
+    local other,second=teach()
+    assert(not second.known.MOVE_WIDE_SLASH and not second.known.MOVE_VACUUM_CUT)
+    assert(Daycare.depositRoute5(session,3))
+    -- A legacy save has no teaching level. Start at the deposited level
+    -- before the withdrawal applies EXP. Existing progress must survive.
+    second.cutLevel=nil
+    second.known.MOVE_WIDE_SLASH,second.known.MOVE_VACUUM_CUT=true,true
+    Events.emit("save.loaded",{game=game,save=session})
+    assert(second.cutLevel==12 and not second.known.MOVE_WIDE_SLASH and not second.known.MOVE_VACUUM_CUT)
+    assert(h.cutLevel==12 and h.known.MOVE_VACUUM_CUT)
+    Daycare.route5Of(session).steps=Exp.expForLevel(other,22)-other.exp
+    assert(Daycare.takeRoute5(session)==4 and other.level==22 and not Stack.top())
+    Events.emit("script.ended",{completed=true})
+    for i=1,2 do
+      assert(Stack.top().id=="kanto_learn_move")
+      press("a")
+      decline()
+    end
+    assert(not Stack.top() and second.known.MOVE_WIDE_SLASH and second.known.MOVE_VACUUM_CUT)
+    print("PASS Day Care pickup offers both Cut techniques after the dialogue")
+  end
   press("start")
   assert(require("src.ui.game3.start_menu").isOpen())
   print("PASS Sweet Scent returned control to the field")

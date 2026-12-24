@@ -27,6 +27,7 @@ return function(K,Early,Setup)
    elseif t.revision=='spin' then
     B.cleanse(a,{'seed','root','bound'})
     if a.bindLink then Setup.clearBind(w,a)end
+    if s.surfaces then s.surfaces:clearWeb(a.x,a.y,t.range,s.surfaces.onTornWeb) end
     fx(w,{kind='spin',target=a,radius=t.range,duration=.3})
    elseif t.revision=='scary' then
     c.holdUntil=c.release+.5;c.bodyEnd=c.holdUntil+t.recovery

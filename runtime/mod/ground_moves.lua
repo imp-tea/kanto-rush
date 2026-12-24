@@ -652,6 +652,15 @@ function T.collect(s,add,visible)
     end
     layer(add,p.x,p.y,true,function()
       color(ink,.82);g.ellipse('fill',0,0,9,6)
+      if p.expiresAt then
+        local remaining=unit((p.expiresAt-w.time)/3)
+        g.push();g.scale(1,.65)
+        color(ink,.92);g.setLineWidth(3)
+        g.arc("line","open",0,0,11,0,pi,20)
+        color(remaining<.25 and hot or sand,1);g.setLineWidth(1.5)
+        g.arc("line","open",0,0,11,0,pi*remaining,20)
+        g.pop()
+      end
       plant(age and unit(age/.34) or 1)
       if sin(w.time*5+p.x)>.8 then glint(5,-3,4,white,1) end
     end)

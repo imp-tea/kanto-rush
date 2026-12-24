@@ -1,6 +1,6 @@
 -- Small physical attacks. All coordinates are native field pixels. Use the
 -- attack clock for tells and movement, the feedback clock for detached marks.
-local kernel,moves,emitters,sound,combo=...
+local kernel,moves,emitters,sound,combo,power,strikes=...
 local S,g=kernel.sim,love.graphics
 local pi,cos,sin,min,max,abs=math.pi,math.cos,math.sin,math.min,math.max,math.abs
 local tau=pi*2
@@ -31,9 +31,18 @@ local function name(key)
 end
 function T.replaces(key)
   local n=name(key)
-  return palette[n] or sound.moves[n] or combo.moves[n]
+  return palette[n] or sound.moves[n] or combo.moves[n] or power.moves[n] or strikes.moves[n]
 end
-function T.replacesContact(key) return combo.moves[name(key)] end
+function T.replacesContact(key)
+  local n=name(key)
+  return combo.moves[n] or power.moves[n] or strikes.moves[n]
+end
+T.hyperBeam=power.beam
+function T.pose(a)
+  local n=name(a.attack.key)
+  if strikes.moves[n] then return strikes.pose(n,a.attack,moves[a.attack.key]) end
+  return power.pose(n,a.attack)
+end
 local function unit(t) return min(1,max(0,t)) end
 local function ease(t) return 1-(1-unit(t))^3 end
 local function angle(c) return math.atan2(c.dy,c.dx) end
@@ -199,12 +208,15 @@ local function stomp(e,t,back)
   end
 end
 
--- Turn the real sprite away, flick its tail across the aim line and back,
--- then face forward. This is a drawing pose only. Aim and collision stay put.
+-- A drawing pose only. Aim and collision stay put.
 local wagBeat=.11
-function T.tailPose(a,clip)
+function T.idlePose(a,clip)
   local c=a.attack
-  if name(c.key)~="TAIL_WHIP" or clip.id~=moves[c.key].body_clip then return end
+  if not moves[c.key] or clip.id~=moves[c.key].body_clip then return end
+  local n=name(c.key)
+  -- The native drill clip spins the whole body away from the drill point.
+  if n=="HORN_DRILL" then return c.facing,0 end
+  if n~="TAIL_WHIP" then return end
   local t=c.age-c.release
   local turn,lift
   if t<0 then
@@ -316,10 +328,13 @@ local function star(x,y,r,h,a)
   g.pop()
   glint(x,y,r*.52,white,a)
 end
-function T.shot(s,p,x,y)
-  if p.shockwave and name(p.key)=="COMET_PUNCH" then return combo.shot(p,x,y) end
-  if sound.shot(name(p.key),p,x,y) then return true end
-  if name(p.key)~="SWIFT" then return false end
+function T.shot(s,p,x,y,progress)
+  local n=name(p.key)
+  if strikes.moves[n] then return strikes.shot(s.world,n,p,x,y,progress) end
+  if power.shot(n,p,x,y) then return true end
+  if p.shockwave and n=="COMET_PUNCH" then return combo.shot(p,x,y) end
+  if sound.shot(n,p,x,y) then return true end
+  if n~="SWIFT" then return false end
   g.push("all");g.setLineStyle("rough")
   local path=s.vfx.swift[p]
   if path then
@@ -479,6 +494,8 @@ local function live(w,a,add)
   local c=a.attack
   if not c or a.hp<=0 or c.age<0 then return end
   local n=name(c.key)
+  if strikes.moves[n] then return strikes.live(w,a,c,n,add,layer,reach) end
+  if power.moves[n] then return power.live(a,c,n,add,layer,n=="HYPER_FANG" and reach(w,a,c)) end
   if sound.moves[n] then return sound.windup(n,a,c,add,layer) end
   if combo.moves[n] then return combo.live(w,a,c,n,add,layer,reach(w,a,c)) end
   if n=="TACKLE" or not palette[n] then return end
@@ -512,7 +529,11 @@ function T.collect(s,add,visible,drawClip,clips)
   end
   for _,e in ipairs(s.vfx.normal) do
     local t=unit(e.age/e.life)
-    if e.kind=="combo" then
+    if e.kind=="strike" then
+      strikes.paint(e,t,add,layer)
+    elseif e.kind=="power" then
+      power.paint(e,t,add,layer)
+    elseif e.kind=="combo" then
       combo.paint(e,t,add,layer,visible)
     elseif e.kind=="sound" then
       sound.paint(e,t,add,layer,visible)
@@ -545,7 +566,7 @@ local function track(s)
   local fx=s.vfx
   for i=1,#fx.normal do
     local e=fx.normal[i]
-    if e.kind=="release" and e.name=="QUICK_ATTACK" then
+    if e.kind=="release" and (e.name=="QUICK_ATTACK" or e.name=="EXTREMESPEED") then
       local a,c=e.owner,e.cast
       if a.attack==c and ((a.x-e.lastX)^2+(a.y-e.lastY)^2)>=25 then
         local sample=spawn(s,"echo",e.name,e.lastX,e.lastY,.126)
@@ -571,11 +592,13 @@ local function track(s)
     end
   end
 end
-local lives={CUT=.35,POUND=.25,QUICK_ATTACK=.34,STOMP=.43}
+local lives={CUT=.35,POUND=.25,QUICK_ATTACK=.34,EXTREMESPEED=.18,STOMP=.43}
 function T.attach(s)
   local w=s.world
   sound.attach(s,name)
   combo.attach(s,name,spawn)
+  power.attach(s,name,spawn)
+  strikes.attach(s,name,spawn)
   s.vfx.swift=setmetatable({},{__mode="k"})
   local step=w.afterStep
   w.afterStep=function(dt)
@@ -591,7 +614,7 @@ function T.attach(s)
     e.angle=angle(c)
     if n=="CUT" then
       e.r=S.config(r).range
-    elseif n=="QUICK_ATTACK" then
+    elseif n=="QUICK_ATTACK" or n=="EXTREMESPEED" then
       e.owner,e.cast,e.lastX,e.lastY=a,c,a.x,a.y
       e.y=a.y+a.emitterY
     elseif n=="POUND" or n=="STOMP" then
@@ -631,6 +654,8 @@ function T.attach(s)
 end
 function T.hit(s,b,c,r,damage,hitIndex)
   local n=name(c.key)
+  if strikes.moves[n] then return strikes.hit(s,n,b,c,hitIndex,spawn) end
+  if power.moves[n] then return power.hit(s,n,b,c,hitIndex,spawn) end
   if combo.moves[n] then return combo.hit(s,n,b,c,hitIndex,spawn) end
   if sound.moves[n] then return sound.hit(s,n,b,c) end
   if not palette[n] then return false end

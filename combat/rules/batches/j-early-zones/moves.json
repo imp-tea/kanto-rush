@@ -151,11 +151,14 @@
     },
     "MOVE_SKULL_BASH": {
       "cost": 28,
-      "description": "Brace without flinching, track your foe, then lunge headfirst into a heavy strike.",
+      "description": "Brace, track your foe, then charge. Knocking a foe into a wall adds 0.2 seconds of stagger.",
       "behavior": {
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.16,
+        "hit_stun": 0.39,
+        "wall_stun": 0.2,
         "range": 26,
         "cooldown": 3,
         "charge_seconds": 0.8,

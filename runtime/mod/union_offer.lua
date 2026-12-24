@@ -43,7 +43,11 @@ return function(library,Loadout,Check)
         if move.machine and h.machines and h.machines[name]==true then machines[name]=true end
       end
     end
-    return {known=known,stages=stages,machines=machines,version=1}
+    local level=h.cutLevel
+    if not (known.MOVE_CUT and type(level)=="number" and level>=1 and level<=mon.level and level==math.floor(level)) then
+      level=nil
+    end
+    return {known=known,stages=stages,machines=machines,cutLevel=level,version=1}
   end
 
   local function unpackOffer(text)

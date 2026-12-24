@@ -58,7 +58,8 @@ return function(K,M)
     sourceX=seen and owner.x,sourceY=seen and owner.y}
   end end
   for _,f in ipairs(w.rosterSpikes or {})do
-   o.zones[#o.zones+1]={kind='spikes',x=f.x,y=f.y,emitterY=0,radius=8,age=0,duration=math.huge,
+   o.zones[#o.zones+1]={kind='spikes',x=f.x,y=f.y,emitterY=0,radius=8,age=0,
+    duration=f.expiresAt and math.max(0,f.expiresAt-w.time) or math.huge,
     own=f.owner==a,hostile=S.hostile(f.owner,a)}
   end
   for _,f in ipairs(w.finishers or {})do

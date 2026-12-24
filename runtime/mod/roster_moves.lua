@@ -77,6 +77,16 @@ return function(K, stats)
     local unavailable,can=w.moveUnavailable,w.canAttack
     w.moveUnavailable=function(a,key,ownOnly) return reason(a,key,ownOnly) or unavailable and unavailable(a,key,ownOnly) end
     w.canAttack=function(a,key,ownOnly) return not reason(a,key,ownOnly) and (not can or can(a,key,ownOnly)) end
+    -- Only the last dart reaching open ground plants a short-lived cluster.
+    -- Reuse Spikes ownership, damage, targeting and removal by other moves.
+    local ended=w.onProjectileEnded
+    w.onProjectileEnded=function(owner,p,r,reason,victim,connected,obstacle)
+      if ended then ended(owner,p,r,reason,victim,connected,obstacle) end
+      if reason=='expiry' and p.shot==3 and (r.borrowedFrom or p.key):match(':MOVE_SPIKE_CANNON$') then
+        w.rosterSpikes[#w.rosterSpikes+1]={x=p.x,y=p.y+S.projectileGroundOffset(w,p),
+          owner=owner,castId=p.attack.id,expiresAt=w.time+3}
+      end
+    end
     local release=w.releaseRevision
     w.releaseRevision=function(a,c,r)
       local t=B.config(r)
@@ -182,6 +192,10 @@ return function(K, stats)
     w.stepRevisions=function(dt)
       if step then step(dt) end
       if w.winner then return end
+      for i=#w.rosterSpikes,1,-1 do
+        local expiry=w.rosterSpikes[i].expiresAt
+        if expiry and w.time>=expiry then table.remove(w.rosterSpikes,i) end
+      end
       local weather=w.weather
       if weather and weather.name=='hail' then
         weather.nextChip=weather.nextChip or w.time+1

@@ -157,8 +157,9 @@ return function(K,Channel,Terrain)
   local released=w.onAttackReleased
   w.onAttackReleased=function(a,c,r)
    if released then released(a,c,r)end
-   if revision(r)=='s_secret'then c.sTerrain=Terrain.sample(s,a)end
-   if revision(r)=='s_psychic' and w.rosterSpikes then
+   local rev=revision(r)
+   if rev=='s_secret'then c.sTerrain=Terrain.sample(s,a)end
+   if (rev=='s_psychic' or rev=='spin') and w.rosterSpikes then
     local pulse={x=a.x,y=a.y,radius=B.config(r).range}
     for i=#w.rosterSpikes,1,-1 do
      local p=w.rosterSpikes[i]

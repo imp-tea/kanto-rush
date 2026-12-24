@@ -78,6 +78,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "hit_stun": 0.3,
+        "min_hit_stop": 0.105,
         "revision": "extreme_speed",
         "lunge_distance": 40,
         "lunge_seconds": 0.12,

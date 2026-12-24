@@ -63,6 +63,63 @@ return function(game)
   local w,stage=s.world,s.ground
   local a,b=w.actors[1],w.actors[2]
   assert(s.walkSpeed==pace(a.battler.mon) and b.walkSpeed==pace(b.battler.mon))
+  do
+    local save=Schema.newGame({name="LEAF",gender=1})
+    local loadout=module("loadout")(w.library,module("native_move"))
+    local scyther=individual(123,5)
+    local cut=require("src.core.game3.constants.firered.items").byName.ITEM_HM01_CUT
+    local vacuum,wide="123:MOVE_VACUUM_CUT","123:MOVE_WIDE_SLASH"
+    local function checkMoves()
+      local slots,options=loadout.equipped(save,scyther)
+      for _,list in ipairs({slots,options}) do
+        for _,key in pairs(list) do assert(key~=vacuum and key~=wide) end
+      end
+      local h=loadout.remember(save,scyther)
+      assert(not h.known.MOVE_VACUUM_CUT and not h.known.MOVE_WIDE_SLASH)
+      return h
+    end
+    local h=checkMoves()
+    assert(require("src.core.game3.bag").add(save.bag,cut,1))
+    checkMoves()
+    -- Old saves can have both history flags and automatically filled inputs.
+    h.known.MOVE_VACUUM_CUT,h.known.MOVE_WIDE_SLASH=true,true
+    local id=loadout.identity(scyther)
+    save.modData.kantoLoadouts[id]={"123:MOVE_QUICK_ATTACK","123:MOVE_LEER",vacuum,wide}
+    checkMoves()
+    assert(loadout.learnMachine(save,scyther,"123:MOVE_CUT"))
+    assert(checkMoves().known.MOVE_CUT)
+    assert(loadout.learnMachine(save,scyther,wide))
+    assert(loadout.remember(save,scyther).known.MOVE_WIDE_SLASH and not h.known.MOVE_VACUUM_CUT)
+    print("PASS HM01 ownership, old auto-filled moves and individual machine teaching")
+  end
+  do
+    local save=Schema.newGame({name="LEAF",gender=1})
+    local party=require("src.core.game3.party")
+    local loadout=module("loadout")(w.library,module("native_move"))
+    assert(party.giveMon(save,4,5) and party.giveMon(save,4,5))
+    local lead,bench=save.party[1],save.party[2]
+    local award=module("experience")
+    assert(loadout.learnMachine(save,bench,"004:MOVE_CUT"))
+    bench.item=require("src.core.game3.constants.firered.items").byName.ITEM_EXP_SHARE
+    local battle={game={session=save},team=save.party,teamSlots={1,2},slot=1,mon=lead,
+      participants={[1]=true},foe={species=113,level=100},fighters={},keepLoadouts={}}
+    local level,seen=nil,{}
+    for _,page in ipairs(award(battle,w.library,loadout)) do
+      if page.levelStep then level=page.levelStep.grewTo end
+      if page.learnedMove and w.library.moves[page.learnedMove].rescueTechnique then
+        assert(page.slot==2 and page.mon==bench and not seen[page.learnedMove])
+        seen[page.learnedMove]=level
+      end
+    end
+    assert(seen["004:MOVE_WIDE_SLASH"]==10 and seen["004:MOVE_VACUUM_CUT"]==15)
+    assert(not loadout.remember(save,lead).known.MOVE_WIDE_SLASH)
+    local restored=Schema.fromSaveTable(Schema.toSaveTable(save))
+    local h=loadout.remember(restored,restored.party[2])
+    assert(h.cutLevel==5 and h.known.MOVE_WIDE_SLASH and h.known.MOVE_VACUUM_CUT)
+    battle.participants={[1]=true}
+    for _,page in ipairs(award(battle,w.library,loadout)) do assert(not seen[page.learnedMove]) end
+    print("PASS multi-level bench EXP announces each Cut technique once and saves progress")
+  end
   -- Check the actual Battle Options toggle and awards with a fresh profile.
   do
     local save=Schema.newGame({name="LEAF",gender=1})
@@ -134,6 +191,11 @@ return function(game)
     assert(ground.placeSendOut(stage,w,b,stage.rival,a,S))
     checkPath()
   end
+  -- At this bend the only clear first step is back to the same tile's centre.
+  a.x,a.y=8.5*16-stage.ox,35.5*16-stage.oy
+  S.move(w,a,-6,6)
+  assert(ground.placeSendOut(stage,w,b,stage.rival,a,S))
+  checkPath()
   -- The strip under the eastern fence has several open cells on row 35.
   -- Give its middle cell the best possible score, with the lead on the road.
   a.x,a.y=11.5*16-stage.ox,32.5*16-stage.oy
@@ -1100,6 +1162,7 @@ return function(game)
     S.setSpecies(w,b,7)
     local function prepare(key,gap)
       reset(gap)
+      w.beams={}
       rocks.clear(w)
       S.setSpecies(w,a,tonumber(key:sub(1,3)))
       a.statuses,b.statuses={},{}
@@ -1116,6 +1179,185 @@ return function(game)
       cast(a,key,1)
       for _=1,90 do S.step(w,dt,{});if b.hp<1000 then break end end
       assert(b.hp<1000 and s.hitLag>=row[3] and b.hurt==row[4],key)
+    end
+    do
+      local B=module("kernel").behaviors
+      local beam,spin="149:MOVE_HYPER_BEAM","237:MOVE_RAPID_SPIN"
+      local oldHP,oldTraps=a.hp,w.rosterSpikes
+      w.rosterSpikes={}
+      for _,row in ipairs({{beam,90,.19,.46},{spin,24,.085,.255},
+          {"059:MOVE_EXTREMESPEED",46,.105,.30},{"143:MOVE_BODY_SLAM",27,.135,.36},
+          {"128:MOVE_DOUBLE_EDGE",35,.15,.40},{"020:MOVE_HYPER_FANG",22,.11,.30},
+          {"052:MOVE_PAY_DAY",55,.075,.24}}) do
+        local key=row[1]
+        prepare(key,row[2]);cast(a,key,1)
+        for _=1,90 do S.step(w,dt,{});if b.hp<1000 then break end end
+        assert(b.hp<1000 and s.hitLag>=row[3] and b.hurt==row[4],key)
+        if key==beam then assert(a.statuses.recharging and w.oContactMoves.recovering(w,a)) end
+      end
+      prepare("137:MOVE_TRI_ATTACK",70)
+      cast(a,"137:MOVE_TRI_ATTACK",1)
+      for i=1,3 do
+        local before=b.hp
+        s.hitLag=0
+        for _=1,90 do S.step(w,dt,{});if b.hp<before then break end end
+        assert(b.hp<before and s.hitLag>=(i==3 and .105 or .05) and b.hurt==(i==3 and .31 or .25))
+      end
+
+      -- The leading edge takes 200 ms to reach 224 px. Targets outside
+      -- the old range can be hit, but never before it reaches them.
+      prepare(beam,190)
+      cast(a,beam,1)
+      for _=1,12 do S.step(w,dt,{}) end
+      local ray=assert(w.beams[1])
+      assert(math.abs(ray.length-112)<.001 and b.hp==1000 and s.hitLag==0)
+      for _=1,12 do S.step(w,dt,{}) end
+      assert(math.abs(ray.length-224)<.001 and b.hp<1000 and ray.hits[b.id])
+      local hpAfter=b.hp
+      b.invulnerable=0
+      for _=1,12 do S.step(w,dt,{}) end
+      assert(b.hp==hpAfter and ray.length==224)
+
+      -- Moving into the wake cannot trigger a late contact.
+      prepare(beam,80)
+      b.y=b.y+55
+      cast(a,beam,1)
+      for _=1,14 do S.step(w,dt,{}) end
+      b.y=a.y
+      for _=1,26 do S.step(w,dt,{}) end
+      assert(b.hp==1000 and s.hitLag==0)
+
+      -- An interrupted windup costs no recharge. After firing, losing the
+      -- attack pose cannot bypass the lock, even when the ray missed.
+      prepare(beam,100)
+      local c=windup(a,beam,1,.12)
+      S.step(w,dt,{})
+      assert(not c.released and not a.statuses.recharging)
+      B.interrupt(a)
+      S.step(w,dt,{})
+      assert(not a.statuses.recharging and not a.attack and a.cooldowns[beam]<=1)
+      prepare(beam,100)
+      b.y=b.y+60
+      c=cast(a,beam,1)
+      assert(c.release==.65 and math.abs(a.cooldowns[beam]-8.25)<1e-8)
+      S.step(w,dt,{})
+      assert(b.hp==1000 and s.hitLag==0 and a.statuses.recharging.remaining==1)
+      B.interrupt(a)
+      assert(not a.attack and a.cooldowns[beam]>8)
+      local x=a.x
+      assert(w.oContactMoves.recovering(w,a) and not S.dodge(w,a,1,0))
+      assert(not S.attack(w,a,"149:MOVE_DRAGON_CLAW",x+40,a.y))
+      for _=1,119 do S.step(w,dt,{[a.id]={mx=1}}) end
+      assert(a.x==x and a.statuses.recharging)
+      S.step(w,dt,{[a.id]={mx=1}})
+      assert(a.x>x and not a.statuses.recharging and a.cooldowns[beam]>6)
+      assert(S.attack(w,a,"149:MOVE_DRAGON_CLAW",x+40,a.y))
+
+      -- A single shot cannot tunnel through cover it just destroyed.
+      for _,material in ipairs({"stone","ice","hedge"}) do
+        prepare(beam,105)
+        local function block(dx)
+          return {x=a.x+dx,y=a.y,r=9,material=material,hp=2,maxHp=2,breakable=true,
+            life=8,remaining=8,expiresAt=w.time+8}
+        end
+        local front,back=block(45),block(76)
+        w.solidBodies=material=="ice" and {front} or {back,front}
+        cast(a,beam,1);S.step(w,dt,{})
+        assert(front.hp==2 and w.beams[1].length<20)
+        for _=1,18 do S.step(w,dt,{}) end
+        assert(front.hp==0 and #w.solidBodies==(material=="ice" and 0 or 1) and back.hp==2)
+        assert(b.hp==1000 and a.statuses.recharging)
+        assert(w.beams[#w.beams].length<45)
+      end
+
+      -- A whiff still clears the open side. Neither friendly traps nor
+      -- hazards beyond the spin or behind the wall are touched.
+      prepare(spin,115)
+      local function trap(owner,dx,dy) return {owner=owner,x=a.x+dx,y=a.y+dy} end
+      local friendly,hidden,far=trap(a,0,-22),trap(b,22,0),trap(b,0,27)
+      w.rosterSpikes={friendly,trap(b,-24,0),hidden,far}
+      g:webPatch(a.x+16,a.y,1);g:webPatch(a.x-16,a.y,1)
+      w.walls={{x=a.x+10,y=a.y-16,w=1,h=32}}
+      cast(a,spin,1);S.step(w,dt,{})
+      assert(g:at(a.x+16,a.y).web and not (g:at(a.x-16,a.y) or {}).web)
+      local left=w.rosterSpikes
+      assert(#left==3 and left[1]==friendly and left[2]==hidden and left[3]==far)
+      assert(s.hitLag==0 and b.hp==1000)
+      g.cells,g.webCount={},0
+      a.hp,w.rosterSpikes=oldHP,oldTraps
+      print("PASS Hyper Beam recharge and cover, Rapid Spin hazard clearing and eight Normal impacts")
+    end
+    do
+      local oldTraps=w.rosterSpikes
+      w.rosterSpikes={}
+      local drill,bash,bomb,cannon="112:MOVE_HORN_DRILL","009:MOVE_SKULL_BASH","113:MOVE_EGG_BOMB","091:MOVE_SPIKE_CANNON"
+      for _,row in ipairs({{drill,25,.17,.42},{bash,42,.16,.39},{bomb,62,.12,.32},
+          {"082:MOVE_SONICBOOM",62,.095,.26},{"104:MOVE_HEADBUTT",24,.10,.27},{"053:MOVE_FAKE_OUT",21,.085,.24},
+          {"057:MOVE_THRASH",22,.075,.305,.155,.37},{cannon,32,.05,.20,.11,.32}}) do
+        local key=row[1]
+        prepare(key,row[2])
+        a.rollEndedAt=nil
+        cast(a,key,1)
+        for i=1,row[5] and 3 or 1 do
+          local before=b.hp
+          s.hitLag=0
+          for _=1,120 do S.step(w,dt,{});if b.hp<before then break end end
+          local n=i==3 and 5 or 3
+          assert(b.hp<before and s.hitLag>=row[n] and math.abs(b.hurt-row[n+1])<1e-6,
+            key.." hit "..i.." hp "..b.hp.." pause "..s.hitLag.." stun "..b.hurt)
+        end
+      end
+      assert(#w.rosterSpikes==0)
+      for _,material in ipairs({"stone","ice","hedge"}) do
+        prepare(drill,40)
+        local cover={x=a.x+22,y=a.y,r=8,material=material,hp=2,maxHp=2,breakable=true,
+          life=8,remaining=8,expiresAt=w.time+8}
+        w.solidBodies={cover}
+        cast(a,drill,1)
+        for _=1,20 do S.step(w,dt,{}) end
+        assert(cover.hp==0 and #w.solidBodies==0 and b.hp==1000,material)
+      end
+      prepare(bash,42)
+      w.walls={{x=b.x+b.r+4,y=b.y-16,w=4,h=32}}
+      cast(a,bash,1)
+      for _=1,30 do S.step(w,dt,{});if b.hurt>.39 then break end end
+      assert(b.hurt>.5 and b.hurt<=.59+1e-6 and not b.knockback,"Skull Bash wall stagger")
+
+      -- An egg detonating against a wall clears only the near side.
+      prepare(bomb,100)
+      g.cells,g.webCount={},0
+      g:webPatch(a.x+40,a.y,1);g:webPatch(a.x+56,a.y,1)
+      w.walls={{x=a.x+48,y=a.y-24,w=2,h=48}}
+      cast(a,bomb,1)
+      for _=1,80 do S.step(w,dt,{}) end
+      assert(b.hp==1000 and not (g:at(a.x+40,a.y) or {}).web and g:at(a.x+56,a.y).web)
+      g.cells,g.webCount={},0
+
+      -- One temporary cluster, only from a clean third miss. It obeys
+      -- ordinary team rules, is consumed once and never ages other Spikes.
+      local function volley(blocked)
+        prepare(cannon,60)
+        b.y=a.y+50
+        if blocked then w.walls={{x=a.x+45,y=a.y-32,w=2,h=64}} end
+        cast(a,cannon,1)
+        for _=1,230 do S.step(w,dt,{}) end
+        assert(#w.projectiles==0 and b.hp==1000)
+      end
+      volley(true);assert(#w.rosterSpikes==0)
+      volley(false);assert(#w.rosterSpikes==1)
+      local p=w.rosterSpikes[1]
+      assert(p.owner==a and p.expiresAt>w.time+2.6 and p.expiresAt<w.time+3)
+      a.x,a.y=p.x,p.y
+      S.step(w,dt,{});assert(#w.rosterSpikes==1)
+      a.x=a.x-60;b.x,b.y=p.x,p.y
+      S.step(w,dt,{});assert(#w.rosterSpikes==0 and b.hp<1000)
+      volley(false)
+      local permanent={owner=a,x=a.x,y=a.y}
+      table.insert(w.rosterSpikes,permanent)
+      for _=1,361 do S.step(w,dt,{}) end
+      assert(#w.rosterSpikes==1 and w.rosterSpikes[1]==permanent)
+      w.rosterSpikes=oldTraps
+      print("PASS Eight Normal attacks, wall stagger, cover, web blast and spent cannon spikes")
     end
     local whip="007:MOVE_TAIL_WHIP"
     prepare(whip,27)
@@ -1532,19 +1774,26 @@ return function(game)
     print("PASS Normal impacts, Tail Whip, dash recovery, Cut webs and Stomp ice")
   end
 
-  -- Follow the ordinary trainer announcement into a real replacement.
+  -- Walk flush against a Route 6 fence corner. The round footprint fits
+  -- inside the square sweep padding, and the survivor can walk back out.
   reset(42)
   w.walls,w.solidBodies=terrain,bodies
-  a.x,a.y=9.5*16-stage.ox,33.5*16-stage.oy
+  a.x,a.y=10.5*16-stage.ox,33.5*16-stage.oy
+  S.move(w,a,-6,6)
+  local x,y=a.x,a.y
+  assert(S.wallTime(w,x,y,4,-4,a.r)==0)
+  assert(not ground.walkBlocked(w,x,y,4,-4,a.r,S))
+  assert(ground.walkBlocked(w,x,y,-4,4,a.r,S))
   b.hp,w.winner=0,1
   s.cut={phase="announce",nextName="Raticate"}
   game:gamepadpressed(nil,"a")
   game:gamepadreleased(nil,"a")
   b=w.actors[2]
   assert(s.enemySlot==2 and b.species==20 and s.transfer and s.transfer.actor==b)
+  assert(not s.outcome and s.opponents[1].hp==0 and a.x==x and a.y==y)
   checkPath()
   assert(s.brain.walkSpeed==pace(b.battler.mon))
-  print("PASS trainer sent out level 16 Raticate on Route 6")
+  print("PASS Route 6 trainer sent out level 16 Raticate with the survivor against a fence corner")
 
   -- Reuse the first opponent as a reserve to exercise a mandatory send-out
   -- with no legal footprint. Trainer scripts must be cancelled, never won.

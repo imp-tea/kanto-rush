@@ -64,7 +64,7 @@ local function adjacent(id,dir,columns,rows)
 end
 
 function Ground.walkBlocked(world,x,y,dx,dy,r,sim)
-  if sim.wallTime(world,x,y,dx,dy,r)then return true end
+  if sim.wallTime(world,x,y,dx,dy,r,nil,true)then return true end
   for _,body in ipairs(world.solidBodies or {})do
     local hit=sim.circleSweep(x,y,dx,dy,body.x,body.y,r+body.r)
     local approaching=(x-body.x)*dx+(y-body.y)*dy<0
@@ -280,6 +280,15 @@ local function walkToSpawn(stage,world,actor,sim,radius,stride,rankLanding,origi
   local function tileAt(x,y)return stage.passable[math.floor(y/cell)*columns+math.floor(x/cell)]end
   local start=math.floor(player.y/step+.5-mid)*gridWidth+math.floor(player.x/step+.5-mid)
   local queue,seen={{id=start,x=player.x,y=player.y,steps=0}},{[start]=true}
+  -- An off-centre survivor may need to step back to the middle of its
+  -- own cell before it can turn into a narrow passage.
+  if origin then
+    local x,y=(start%gridWidth+mid)*step,(math.floor(start/gridWidth)+mid)*step
+    if (x~=player.x or y~=player.y) and tileAt(x,y)
+        and not Ground.walkBlocked(world,player.x,player.y,x-player.x,y-player.y,radius,sim) then
+      queue[2]={id=start,x=x,y=y,steps=1,parent=queue[1]}
+    end
+  end
   local choices,fallback={},nil
   local preferred,preferredDistance
   local i=1

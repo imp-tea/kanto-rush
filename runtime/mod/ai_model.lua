@@ -339,6 +339,10 @@ return function(K, Ground, moveCost, Effects, Actions, Fields, Control, Zones, C
   end
   for _,line in ipairs(o.lines or {})do
    local at=line.at-elapsed
+   if line.speed then
+    local along=(a.x+a.hurtX-line.x)*line.dx+(a.y+a.hurtY-line.y)*line.dy
+    at=at+clamp(along-line.radius-a.hurtRadius,0,line.range)/line.speed
+   end
    if at>=0 and at<=horizon and not invulnerable(at)then
     local px,py=pos(at);local body=M.survival.body(a,at)
     local hit=S.circleSweep(line.x,line.y,line.dx*line.range,line.dy*line.range,px+(body.hurtX or 0),py+(body.hurtY or 0),body.hurtRadius+line.radius)
@@ -370,9 +374,13 @@ return function(K, Ground, moveCost, Effects, Actions, Fields, Control, Zones, C
   local w=s.world
   if target.battler and o.visible then o.type1,o.type2=target.battler.type1,target.battler.type2 end
   o.recovering=o.visible and w.oContactMoves and w.oContactMoves.recovering(w,target) or false
-  o.recoveryLeft=o.recovering and math.max(0,target.attack.bodyEnd-target.attack.age) or 0
-  if o.recovering then
+  o.recoveryLeft=0
+  if o.recovering and target.statuses.recharging then
+   -- An incoming hit can cancel the pose while the recharge continues.
+   o.recoveryLeft=target.statuses.recharging.remaining
+  elseif o.recovering then
    local c=target.attack;local t=S.config(w.library.moves[c.key])
+   o.recoveryLeft=math.max(0,c.bodyEnd-c.age)
    if t.revision=='cannon' then
     local active=K.combat_shapes.contactTiming(w,c,t)
     o.recoveryLeft=math.max(0,math.max(c.bodyEnd or 0,c.release+active+t.recovery)-c.age)
@@ -384,6 +392,7 @@ return function(K, Ground, moveCost, Effects, Actions, Fields, Control, Zones, C
    if t.revision=='p_hyper' or t.revision=='cannon' then
     o.lines[1]={threat=c,x=target.x+target.emitterX,y=target.y+target.emitterY,dx=c.dx,dy=c.dy,range=t.range,radius=t.radius,
      at=math.max(0,c.release-c.age)/(c.startupRate or 1),groundOffset=-target.emitterY,
+     speed=t.revision=='p_hyper' and t.speed or nil,
      type=r.move_type,category=r.category,damaging=true,delivery='beam',sourceX=target.x,sourceY=target.y}
    elseif t.kind=='beam' and not t.channel and (not t.revision or t.stream_seconds or t.cone_degrees) then
     local starts=math.max(0,c.release-c.age)/(c.startupRate or 1)
@@ -418,7 +427,13 @@ return function(K, Ground, moveCost, Effects, Actions, Fields, Control, Zones, C
    if beam.owner~=a.id then
     local r=w.library.moves[beam.key];local t=S.config(r);local source=w.actors[beam.owner]
     local visible=source and B.trackable(source) and not source.withdrawn
-    if t.revision~='p_hyper' and t.revision~='cannon' then
+    if beam.advancing and not beam.hits[a.id] then
+     o.lines[#o.lines+1]={threat=beam.attack,at=0,speed=t.speed,range=t.range-beam.length,radius=t.radius,
+      x=beam.x+beam.dx*beam.length,y=beam.y+beam.dy*beam.length,dx=beam.dx,dy=beam.dy,groundOffset=beam.groundOffset,
+      type=r.move_type,category=r.category,damaging=true,delivery='beam',sourceId=beam.owner,
+      friendly=source and not S.hostile(a,source),sourceX=visible and source.x,sourceY=visible and source.y,
+      neutralFor=visible and M.groups.neutral(a,source) or 0}
+    elseif t.revision~='p_hyper' and t.revision~='cannon' then
      local remaining=beam.duration-beam.age
      if not t.stream_seconds and not t.cone_degrees and beam.attack then
       local active,count,interval=K.combat_shapes.contactTiming(w,beam.attack,t)

@@ -17,7 +17,8 @@ return function(K,M)
    p.sureHit=source.statuses.sure_shot~=nil or c and S.config(w.library.moves[c.key]).sure_hit
   end
   if o.strike then o.strike.type=o.strike.type or o.attackType;label(o.strike)end
-  for _,p in ipairs(o.lines or {})do label(p)end
+  -- In-flight fronts already carry the real shooter, which can be a third fighter.
+  for _,p in ipairs(o.lines or {})do if not p.sourceId then label(p)end end
   for _,name in ipairs({'shots','beams'})do for _,p in ipairs(o[name] or {})do if p.predicted then label(p)end end end
  end
  function G.susceptible(a,p,elapsed)

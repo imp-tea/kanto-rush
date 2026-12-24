@@ -10,7 +10,7 @@ return function(K)
   -- Native FX64 repeats the same east-facing crescent in every direction.
   return math.atan2(p.dy,p.dx)
  end
- function P.leave(w,a)if a then a.statuses.p_acid=nil end end
+ function P.leave(w,a)if a then a.statuses.p_acid=nil;a.statuses.recharging=nil end end
  function P.clear(s)
   for _,a in pairs(s.fighters or {})do P.leave(s.world,a)end
   for _,a in ipairs(s.world.actors)do P.leave(s.world,a)end
@@ -81,16 +81,6 @@ return function(K)
   if p.distance>=t.range then finish(w,p,r,'expiry');return true end
   return false
  end
- local function hitLine(w,a,c,r)
-  local t=B.config(r);local x,y=a.x+a.emitterX,a.y+a.emitterY
-  local wall=S.wallTime(w,x,y,c.dx*t.range,c.dy*t.range,t.radius,-a.emitterY)
-  for _,b in ipairs(w.actors)do if b.id~=a.id and b.hp>0 and B.trackable(b)then
-   local tx,ty=b.x+b.hurtX,b.y+b.hurtY
-   local at=S.circleSweep(x,y,c.dx*t.range,c.dy*t.range,tx,ty,t.radius+b.hurtRadius)
-   if at and(not wall or at<wall)then S.hit(w,a,b,r,tx,ty,c)end
-  end end
-  return t.range*(wall or 1)
- end
  function P.attach(s)
   local w=s.world;w.pShotFX={}
   local beforeHit=w.beforeHit
@@ -131,7 +121,7 @@ return function(K)
    if t.revision=='p_hyper'then
     c.qBodyCue=r.release_events[c.facing+1].ticks*w.library.timebase.seconds_per_tick
     c.qTellSeconds=.65;c.bodyStart=c.qStartupDelay or 0
-    c.release=c.bodyStart+.65;c.bodyEnd=c.release+.95;c.assistTarget=nil
+    c.release=c.bodyStart+.65;c.bodyEnd=c.release+t.recovery;c.assistTarget=nil
     c.pHyperEmission=w.emission and w.emission(w,a,c,r)
    end
   end
@@ -161,7 +151,7 @@ return function(K)
   end
   local endTime=w.attackEndTime
   w.attackEndTime=function(a,c,r,default)
-   if B.config(r).revision=='p_hyper'then return c.release+.95 end
+   if B.config(r).revision=='p_hyper'then return c.bodyEnd end
    return endTime and endTime(a,c,r,default)or default
   end
   local direction=w.projectileDirection
@@ -194,13 +184,17 @@ return function(K)
   w.releaseRevision=function(a,c,r)
    local t=B.config(r)
    if t.revision=='p_hyper'then
-    c.spentContact=true;c.holdUntil=c.release+.95
-    local length=hitLine(w,a,c,r)
+    -- The advancing front owns contact. Skip the generic full-range
+    -- melee pulse that would otherwise fire on the release tick.
+    c.pulse,c.spentContact=0,true;c.holdUntil=c.bodyEnd
+    -- An incoming hit can interrupt the pose but cannot refund a fired beam.
+    a.statuses.recharging={remaining=t.recovery,duration=t.recovery}
     local emission=w.emission and w.emission(w,a,c,r);c.pHyperEmission=emission
     w.beams[#w.beams+1]={owner=a.id,key=c.key,attack=c,x=a.x+a.emitterX,y=a.y+a.emitterY,
-     dx=c.dx,dy=c.dy,facing=c.facing,length=length,age=0,duration=.4,muzzle=a.emitterForward,emission=emission}
+     dx=c.dx,dy=c.dy,facing=c.facing,groundOffset=-a.emitterY,advancing=true,hits={},
+     length=0,age=0,duration=t.range/t.speed+.20,muzzle=a.emitterForward,emission=emission}
     local fx=S.effect(w,t.release,a.x+a.emitterX+c.dx*a.emitterForward,a.y+a.emitterY+c.dy*a.emitterForward,c.facing)
-    if fx then fx.emission=emission end
+    if fx then fx.emission=emission;fx.releaseKey=c.key end
     return true
    elseif t.revision=='p_voice'then
     local x,y=a.x+a.emitterX,a.y+a.emitterY
@@ -236,14 +230,29 @@ return function(K)
   if emissionOffset then local ex,ey=emissionOffset(c.pHyperEmission,0);px,py=px+ex,py+ey end
   return px,py
  end
- function P.drawActor(w,a,x,y,emissionOffset)
+ function P.drawActor(w,a,x,y,emissionOffset,fx)
   local g=love.graphics
   if a.statuses.p_acid then
    g.setColor(.65,1,.25,.85);g.rectangle('fill',x+4,y+a.hurtY-6,2,3)
    g.setColor(.25,.65,.1,.7);g.rectangle('fill',x-4,y+a.hurtY-2,2,2)
   end
   local c=a.attack
-  if c and not c.released and B.config(w.library.moves[c.key]).revision=='p_hyper'then
+  -- The gauge stays visible through hit reactions and with effects disabled.
+  local charge=a.statuses.recharging
+  if charge then
+   local p=1-charge.remaining/charge.duration
+   local left,top=math.floor(x+.5)-10,math.floor(y+.5)+4
+   g.setColor(.09,.06,.16,.94);g.rectangle('fill',left,top,21,5)
+   for i=0,4 do
+    local k=left+1+i*4
+    g.setColor(.32,.29,.40,1);g.rectangle('fill',k,top+1,3,3)
+    local width=math.floor(math.min(1,math.max(0,p*5-i))*3+.5)
+    if width>0 then
+     g.setColor(1,.56+.31*p,.14,1);g.rectangle('fill',k,top+1,width,3)
+     g.setColor(1,1,.83,1);g.rectangle('fill',k,top+1,width,1)
+    end
+   end
+  elseif not fx and c and not c.released and B.config(w.library.moves[c.key]).revision=='p_hyper'then
    local progress=math.max(0,math.min(1,(c.age-(c.qStartupDelay or 0))/.65))
    local px,py=P.hyperMuzzle(a,c,x,y,emissionOffset)
    g.setColor(1,.85,.45,.3+.5*progress);g.circle('fill',px,py,2+4*progress)

@@ -104,7 +104,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | Move | Type · category | Stamina | Cooldown (s) | What it does |
 |---|---|---|---|---|
 | <a name="move-earthquake"></a>**Earthquake** | Ground · Physical | 36 | 6.75 | Shake the ground and shatter ice within 100 px. Hits hardest up close. |
-| <a name="move-egg-bomb"></a>**Egg Bomb** | Normal · Physical | 23 | 4.8 | Lob an explosive egg that knocks its target back. |
+| <a name="move-egg-bomb"></a>**Egg Bomb** | Normal · Physical | 23 | 4.8 | Knock a foe back and clear exposed webs within 20 px of the blast. |
 | <a name="move-ember"></a>**Ember** | Fire · Special | 24 | 1.5 | Fan out six embers that settle at different distances and can ignite grass. |
 | <a name="move-encore"></a>**Encore** | Normal · Status | 19 | 5 | For five seconds, repeating the last move costs less. Changing moves costs extra. |
 | <a name="move-endeavor"></a>**Endeavor** | Normal · Physical | 23 | 4 | Strike away the HP difference against a healthier foe, up to 35% of its maximum HP. |
@@ -168,10 +168,10 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-hi-jump-kick"></a>**Hi Jump Kick** | Fighting · Physical | 22 | 3.3 | Leap farther for a heavy kick and lose stamina if it misses. |
 | <a name="move-hidden-power"></a>**Hidden Power** | Varies by IVs · Special | 18 | 1.5 | Fire a bolt whose element and power depend on the individual Pokémon’s IVs. |
 | <a name="move-horn-attack"></a>**Horn Attack** | Normal · Physical | 15 | 1 | Make a long horn thrust with strong knockback. |
-| <a name="move-horn-drill"></a>**Horn Drill** | Normal · Physical | 34 | 5.5 | Commit to a powerful thrust that bypasses temporary physical defenses. |
+| <a name="move-horn-drill"></a>**Horn Drill** | Normal · Physical | 34 | 5.5 | Bypass temporary physical defenses or break a piece of cover in one thrust. |
 | <a name="move-hydro-cannon"></a>**Hydro Cannon** | Water · Special | 40 | 8.25 | Charge briefly, then fire a powerful water cannon that sends foes flying. |
 | <a name="move-hydro-pump"></a>**Hydro Pump** | Water · Special | 20/s while charging | 4.8 | Hold to store a charge. Tap to send out a widening wave that pushes foes back and breaks up on contact. |
-| <a name="move-hyper-beam"></a>**Hyper Beam** | Normal · Special | 40 | 8.25 | Fire a devastating straight beam, then endure a long recovery. |
+| <a name="move-hyper-beam"></a>**Hyper Beam** | Normal · Special | 40 | 8.25 | Pierce foes up to 224 pixels away and break the first piece of cover. Recharge for one second even on a miss. |
 | <a name="move-hyper-fang"></a>**Hyper Fang** | Normal · Physical | 23 | 1.7 | Bite down hard and briefly root a foe that is retreating from you. |
 | <a name="move-hyper-voice"></a>**Hyper Voice** | Normal · Special | 28 | 4.5 | Project a widening shout that shatters exposed ice blocks. Foes behind the ice stay safe from that shout. |
 | <a name="move-hypnosis"></a>**Hypnosis** | Psychic · Status | 25 | 7.5 | Send a slow hypnotic pulse that puts its target to sleep. |
@@ -298,7 +298,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 |---|---|---|---|---|
 | <a name="move-rage"></a>**Rage** | Normal · Physical | 16 | 6 | For seven seconds, taking direct hits raises Attack, up to two stages. |
 | <a name="move-rain-dance"></a>**Rain Dance** | Water · Status | 28 | 10 | Call ten seconds of rain: Water damage rises by 25%, while Fire damage falls by 20%. |
-| <a name="move-rapid-spin"></a>**Rapid Spin** | Normal · Physical | 17 | 1.5 | Spin to strike nearby foes and clear Leech Seed, roots and Bind. |
+| <a name="move-rapid-spin"></a>**Rapid Spin** | Normal · Physical | 17 | 1.5 | Strike nearby foes and shed Leech Seed, roots and Bind. Sweep away webs and enemy Spikes. |
 | <a name="move-razor-leaf"></a>**Razor Leaf** | Grass · Physical | 17 | 2.025 | The leaf gains power halfway through its flight. From there it cuts webs and slices through a hedge section in one hit. |
 | <a name="move-recover"></a>**Recover** | Normal · Status | 32 | 10 | Concentrate briefly, then restore forty percent of your maximum HP. |
 | <a name="move-recycle"></a>**Recycle** | Normal · Status | 18 | 8 | Recover half the HP restored by your last Potion, up to 15% of max HP. |
@@ -342,7 +342,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-silver-wind"></a>**Silver Wind** | Bug · Special | 24 | 5.7 | Clear webs in a 42 px circle. An outer-edge hit grants 20% movement speed for six seconds. |
 | <a name="move-sing"></a>**Sing** | Normal · Status | 22 | 7.5 | Send a slow musical note that puts its target to sleep for a short time. |
 | <a name="move-skill-swap"></a>**Skill Swap** | Psychic · Status | 21 | 7 | Exchange your offensive specialty with the target, borrowing its Attack and Special Attack for six seconds. |
-| <a name="move-skull-bash"></a>**Skull Bash** | Normal · Physical | 28 | 3 | Brace without flinching, track your foe, then lunge headfirst into a heavy strike. |
+| <a name="move-skull-bash"></a>**Skull Bash** | Normal · Physical | 28 | 3 | Brace without flinching, track your foe and charge. A wall collision adds 0.2 seconds of stagger. |
 | <a name="move-sky-attack"></a>**Sky Attack** | Flying · Physical | 27 | 4.3 | Gather strength, then rush forward with an armored wing strike. |
 | <a name="move-sky-uppercut"></a>**Sky Uppercut** | Fighting · Physical | 21 | 2.5 | Drive a rising punch through the foe and knock it back. |
 | <a name="move-slam"></a>**Slam** | Normal · Physical | 22 | 1.5 | Deliver a heavy strike. Its outer reach knocks foes farther away. |
@@ -360,7 +360,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-sonicboom"></a>**Sonicboom** | Normal · Special | 18 | 3.6 | Fire a narrow pressure wave for capped, fixed damage. |
 | <a name="move-spark"></a>**Spark** | Electric · Physical | 18 | 1.35 | Lunge in a shower of sparks that may numb the foe. |
 | <a name="move-spider-web"></a>**Spider Web** | Bug · Status | 19 | 4 | Cast a web that roots its target and leaves sticky ground at contact. |
-| <a name="move-spike-cannon"></a>**Spike Cannon** | Normal · Physical | 20 | 3 | Fire three hard spikes. A connected final spike pushes the foe. |
+| <a name="move-spike-cannon"></a>**Spike Cannon** | Normal · Physical | 20 | 3 | Fire three spikes. The last pushes on hit or plants [Spikes](terrain.md#reading-the-ground) for three seconds at full range. |
 | <a name="move-spikes"></a>**Spikes** | Ground · Status | 20 | 4.5 | Scatter spikes at your feet. The next enemy to tread on them takes damage. |
 | <a name="move-spit-up"></a>**Spit Up** | Normal · Special | 22 | 3.3 | Spend all stored charges on a single shot that grows stronger with each charge. |
 | <a name="move-spite"></a>**Spite** | Ghost · Status | 18 | 5.5 | Add 3 seconds of cooldown to the foe’s last released move. Requires a previous move and respects Safeguard. |
@@ -423,7 +423,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 
 | Move | Type · category | Stamina | Cooldown (s) | What it does |
 |---|---|---|---|---|
-| <a name="move-vacuum-cut"></a>**Vacuum-Cut** | Flying · Special | 20 | 3.75 | Slice the air in a circle, cutting webs and striking foes in reach. |
+| <a name="move-vacuum-cut"></a>**Vacuum-Cut** | Flying · Special | 20 | 3.75 | Slice the air in a circle, cutting webs and striking foes in reach. Learned 10 levels after [Cut](controls.md#known-moves). |
 | <a name="move-vicegrip"></a>**Vicegrip** | Normal · Physical | 14 | 1.9 | Catch the foe between your claws and briefly pin it. |
 | <a name="move-vine-whip"></a>**Vine Whip** | Grass · Physical | 13 | 1.3 | Snap two vines without flinching during startup. Their meeting point hits harder and stuns. |
 | <a name="move-vital-throw"></a>**Vital Throw** | Fighting · Physical | 24 | 3.5 | Catch a close physical strike, halve its damage and throw the attacker behind you. |
@@ -438,7 +438,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-water-sport"></a>**Water Sport** | Water · Status | 20 | 6 | Wet the ground to halve direct Fire damage for anyone inside. |
 | <a name="move-waterfall"></a>**Waterfall** | Water · Physical | 21 | 2.6 | Rush forward and bring water crashing down on the foe, shoving them back. |
 | <a name="move-whirlwind"></a>**Whirlwind** | Normal · Status | 24 | 2.25 | Sweep a wide arc, blowing foes back up to 100 px. They spin during the slide and stay stunned for half a second when they stop. |
-| <a name="move-wide-slash"></a>**Wide Slash** | Normal · Physical | 17 | 2.1 | Sweep a broad arc to hit nearby foes and cut down one incoming shot. |
+| <a name="move-wide-slash"></a>**Wide Slash** | Normal · Physical | 17 | 2.1 | Sweep a broad arc to hit nearby foes and cut down one incoming shot. Learned 5 levels after [Cut](controls.md#known-moves). |
 | <a name="move-will-o-wisp"></a>**Will-O-Wisp** | Fire · Status | 20 | 6 | Send a strongly homing ghost flame through obstacles to burn a foe. |
 | <a name="move-wing-attack"></a>**Wing Attack** | Flying · Physical | 16 | 1.1 | Sweep a wing through a broad forward arc to strike once. |
 | <a name="move-wish"></a>**Wish** | Normal · Status | 24 | 8 | Make a wish that heals the fighter in your field position two seconds later. |

@@ -1,6 +1,6 @@
 -- Native-pixel Bug effects. Keep the moving shapes on the real actor, ray
 -- or projectile. Only the short follow-throughs live on the feedback clock.
-local kernel,moves,emitters=...
+local kernel,moves,emitters,needles=...
 local S,g=kernel.sim,love.graphics
 local pi,sin,cos,min,max,abs=math.pi,math.sin,math.cos,math.min,math.max,math.abs
 local function unit(t) return max(0,min(1,t)) end
@@ -20,7 +20,7 @@ local purple={.72,.34,1}
 local silk={.76,.96,1}
 local hues={pink,gold,lime,cyan,blue,purple}
 local accents={FURY_CUTTER=lime,MEGAHORN=gold,LEECH_LIFE=pink,
-  PIN_MISSILE=cyan,TWINEEDLE=gold,SILVER_WIND=silk,SIGNAL_BEAM=purple,
+  PIN_MISSILE=needles.silver,TWINEEDLE=needles.silver,SILVER_WIND=silk,SIGNAL_BEAM=purple,
   SPIDER_WEB=silk,STRING_SHOT=cyan}
 local function move(key)
   local r=moves[key]
@@ -50,24 +50,6 @@ local function save(s,e)
   list[#list+1]=e
 end
 
--- The same crystalline barbs are seen loading and in flight. A short flat
--- fletching on each pin keeps the nine separate at their actual spacing.
-local function dart(twin,last)
-  if twin then
-    g.scale(1.18,1.35)
-    local top,base=last and pink or gold,last and purple or orange
-    poly(ink,1,-11,-1,-5,-1,-8,-5,6,0,-8,5,-5,1,-11,1)
-    poly(base,1,-9,-.6,-4,-.6,-6,-3,4,0,-6,3,-4,.6,-9,.6)
-    poly(top,1,-5,-2,4,0,-3,1)
-    line(white,1,1,-5,0,3,0)
-  else
-    g.scale(last and 1.84 or 1.52,last and 1.8 or 1.38)
-    gem(ink,1,-1,0,5,2.5)
-    gem(last and gold or cyan,1,-1,0,4,1.5)
-    poly(last and orange or lime,1,-6,-2,-3,0,-6,2)
-    line(white,1,1,-2,0,3,0)
-  end
-end
 local function thread(distance,age,alpha)
   local length=min(43,distance)
   if length<1 then return end
@@ -96,19 +78,8 @@ function T.shot(s,p,x,y)
     thread(p.distance,p.age,1)
     knot(p.age*14,1)
   else
-    local twin=name=="TWINEEDLE"
     local last=p.shot==S.config(moves[p.key]).hit_count
-    if twin then
-      for i=1,8 do
-        local d=8+i*2
-        if p.distance>d then
-          local y=sin(p.age*29-i*.55)*3*(last and -1 or 1)
-          gem(last and purple or orange,1-i*.09,-d,y,2,1.7)
-          gem(white,1-i*.09,-d,-y,1,1)
-        end
-      end
-    end
-    dart(twin,last)
+    needles.draw(name,last,p.dx,p.age)
   end
   g.pop()
   return true
@@ -385,7 +356,7 @@ local function burst(e,t)
   local f=ease(t)
   local r=(heavy and 28 or e.finisher and 21 or e.name=="PIN_MISSILE" and 10 or 17)*(.48+.52*f)
   local n=heavy and 12 or e.finisher and 8 or rainbow and 6 or 5
-  local c=e.finisher and (e.name=="TWINEEDLE" and purple or gold) or accents[e.name]
+  local c=e.finisher and needles.yellow or accents[e.name]
   for i=1,n do
     local theta=i*2*pi/n+.3+f*(rainbow and 1.2 or .3)
     local d=r*(1+.22*cos(i*5))
@@ -423,7 +394,7 @@ local function fallout(e,t)
   end
 end
 
-local function windup(name,t,forward)
+local function windup(name,t,forward,dx)
   g.translate(forward,0)
   if name=="SIGNAL_BEAM" then
     g.scale(.35+.65*t);lens(t*pi,unit(5*t))
@@ -432,12 +403,12 @@ local function windup(name,t,forward)
   elseif name=="TWINEEDLE" then
     for i=-1,1,2 do
       g.push();g.translate(0,i*(8-4*t));g.rotate(-i*.4*(1-t))
-      g.scale(.5+.36*t);dart(true,i==1);g.pop()
+      g.scale(.5+.36*t);needles.draw(name,i==1,dx);g.pop()
     end
-  else
+  elseif name=="PIN_MISSILE" then
     for i=-2,2 do
       g.push();g.rotate(i*(.84-.47*t));g.translate(3+5*t,0)
-      g.scale(.5+.32*t);dart(false,i==0);g.pop()
+      g.scale(.5+.32*t);needles.draw(name,i==0,dx);g.pop()
     end
   end
 end
@@ -459,7 +430,7 @@ local function actorCast(add,a,c,name)
       horn(r,t,c.oDistance,alpha)
     elseif name=="FURY_CUTTER" then sickle(r,t,tiers[c.mistyNativePower] or 1,true)
     elseif name=="LEECH_LIFE" then jaws(r,t,true)
-    else windup(name,t,a.emitterForward) end
+    else windup(name,t,a.emitterForward,c.dx) end
   end)
 end
 local function swing(e,t)
@@ -554,7 +525,7 @@ function T.attach(s)
       local x,y=emitters.projectilePosition(w,p,S.config(r),S)
       local last=p.shot==S.config(r).hit_count
       save(s,{launch=true,x=x,y=y,angle=math.atan2(p.dy,p.dx),
-        color=last and (name=="TWINEEDLE" and purple or gold) or accents[name],
+        color=last and needles.yellow or accents[name],
         life=name=="PIN_MISSILE" and not last and .065 or .14})
     end
   end

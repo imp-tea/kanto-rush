@@ -158,19 +158,21 @@
     },
     "MOVE_HYPER_BEAM": {
       "cost": 40.0,
-      "description": "Fire a devastating straight beam, then endure a long recovery.",
+      "description": "Fire a piercing beam up to 224 pixels. Recharge for one second even on a miss. You cannot move, dodge or attack while recharging.",
       "behavior": {
         "kind": "beam",
         "status": null
       },
       "tuning": {
+        "hit_stun": 0.46,
+        "min_hit_stop": 0.19,
         "revision": "p_hyper",
-        "range": 150,
+        "range": 224,
         "radius": 5,
         "damage": 32,
         "cooldown": 5.5,
-        "recovery": 0.95,
-        "speed": 125,
+        "recovery": 1.0,
+        "speed": 1120,
         "knockback": 18,
         "knockback_seconds": 0.12,
         "status_duration": null,

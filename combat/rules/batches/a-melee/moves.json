@@ -101,6 +101,7 @@
         "hit_count": null
       },
       "tuning": {
+        "min_hit_stop": 0.1,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,
@@ -124,7 +125,7 @@
         "sure_hit": null,
         "min_range": null,
         "interrupt_stun": 0.3,
-        "hit_stun": null,
+        "hit_stun": 0.27,
         "radius": 6,
         "recovery": 0.22,
         "cooldown": 1.4,

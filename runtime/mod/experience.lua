@@ -54,16 +54,19 @@ return function(s,lib,loadout)
     if not partyShare and award.announce~=false and result.gained>0 then
       pages[#pages+1]={text=name.." gained "..result.gained.." EXP."}
     end
+    local function learned(key)
+      if not key or known[slot][key] then return end
+      known[slot][key]=true
+      pages[#pages+1]={text=name.." learned "..lib.moves[key].name.."!",learnedMove=key,mon=mon,slot=slot}
+      moveTutorial(s,pages)
+    end
     for _,step in ipairs(result.steps) do
       if step.grewTo then
         pages[#pages+1]={text=name.." grew to Lv. "..step.grewTo.."!",mon=mon,levelStep=step}
         for _,row in ipairs(lib.fieldMoves[dex]) do
-          if row.level==step.grewTo and not row.inherited and not known[slot][row.key]then
-            known[slot][row.key]=true
-            pages[#pages+1]={text=name.." learned "..lib.moves[row.key].name.."!",learnedMove=row.key,mon=mon,slot=slot}
-            moveTutorial(s,pages)
-          end
+          if row.level==step.grewTo and not row.inherited then learned(row.key) end
         end
+        learned(loadout.cutMoveAtLevel(s.game.session,mon,step.grewTo))
       end
     end
     local fighter=s.fighters[slot]

@@ -46,6 +46,21 @@ return function(mod,lib,loadout,nativeMove,usingKeys,rewards,installItemText,sum
     if known then return "known" end
     return loadout.learnMachine(session,mon,key)
   end)
+  -- Start legacy Cut users at their saved level, before a Day Care withdrawal
+  -- or EXP award can change it. Include boxed Pokémon and field-only HMs.
+  mod.events:on("save.loaded",function(ev)
+    local session=ev.save
+    if session.modData.kantoDojo then return end
+    local histories=session.modData.kantoLearnedMoves or {}
+    require("src.core.game3.save_schema_firered").eachHeldMon(session,function(mon)
+      if not mon.personality or Pokemon.isEgg(mon) then return end
+      local h=histories[loadout.identity(mon)]
+      if h and h.cutLevel then return end
+      if h and h.known.MOVE_CUT or Pokemon.knowsMove(mon,Moves.MOVE_CUT) then
+        loadout.remember(session,mon)
+      end
+    end)
+  end)
   -- Old tutors wrote a single-use story flag and one native move slot. Recover
   -- only moves still present on an individual at the time this save is upgraded.
   mod.events:on("save.created",function(ev) ev.save.modData.kantoFieldTutorsMigrated=true end)

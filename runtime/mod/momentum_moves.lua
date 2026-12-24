@@ -11,13 +11,16 @@ return function(K)
  function O.reach(t)return(t.range or 0)+(rushes[t.revision]and rushes[t.revision].distance or 0)end
  function O.recovering(w,a)
   local c=a and a.attack
-  if not c or a.hp<=0 or a.hurt>0 or a.sleep>0 or a.dodge or B.blocked(a,'attack')or not c.released then return false end
+  if not a or a.hp<=0 or a.hurt>0 or a.sleep>0 or a.dodge or B.blocked(a,'recovery') then return false end
+  -- Recharging still counts for Opportunist after a hit cancels the pose.
+  if a.statuses.recharging then return true end
+  if not c or not c.released then return false end
   local t=config(w.library.moves[c.key])
   if c.oStopped then return c.age>=(c.oStopAt or c.age)end
   if t.channel then return c.channelStopped and c.age>=(c.channelStoppedAt or c.age)or false end
   local active,count,interval=Shapes.contactTiming(w,c,t)
   local finish=c.release+(count-1)*interval
-  if t.revision=='p_hyper'then finish=c.release -- P's instantaneous line enters recovery on release.
+  if t.revision=='p_hyper'then finish=c.release -- The recharge starts on release.
   elseif t.kind=='melee'or t.kind=='beam'then finish=finish+active
   elseif t.kind=='vines'then finish=finish+(t.vine_extend or 0)+(t.vine_retract or 0)end
   return c.age>=finish

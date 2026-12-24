@@ -3,7 +3,7 @@
 local S={};S.__index=S
 local names={torment='Tormented',ancient_ward='Stone ward',perish_song='Perish Song',dire_hit='Dire Hit',snatch="Snatch ready",destiny_bond="Destiny Bond",taunt="Taunted",grudge="Grudge",counter_ready="Counter ready",sharpen="Sharpen",imprison="Moves sealed",missile_lock="Missile lock",conversion="Conversion",haunting_mark="Haunting mark",lingering_fear="STA regen -40%",sticky_contact="Speed -30%",frostbite="Frostbite",sand_wake="Dusty aim",take_root="Take Root",cold_trail="Cold Trail",perennial="Perennial",tailwind="Tailwind",composure="Composure",odor_sleuth="Odor Sleuth",acid_armor="Acid Armor",vital_throw="Vital Throw",mirror_coat="Mirror Coat",identified="Identified",item_suppressed="Item disabled",barrier="Barrier",nightmare="Nightmare",mud_blind="Muddy aim",p_acid="Acid softened",t_follow="Follow Me",t_mean="Cannot retreat",t_trick="Position swap",t_help="Helping Hand",q_attract="Hesitation",q_kinesis="Bent aim",minimize='Minimize',reflect='Reflect',dragon_dance='Dragon Dance: speed',curse_boost="ATK/DEF up; slow",haunted="Cursed",disabled="Disabled",encore="Encore",special_exposed="SP.DEF -2",charged="Charged",sleep='Asleep',weaken='ATK down',burn='Burned',poison='Poisoned',toxic='Bad poison',freeze='Frozen',
  stun='Stunned',numb='Numb',paralyze='Paralyzed',confuse='Confused',root='Rooted',seed='Leech Seed',yawn='Drowsy',
- recovery_lock='STA locked',slow='Slowed',inaccurate='Accuracy down',exposed='DEF down',scented='Marked',
+ recharging='Recharging',recovery_lock='STA locked',slow='Slowed',inaccurate='Accuracy down',exposed='DEF down',scented='Marked',
  bound='Bound',binding='Binding',defense_up='DEF up',haste='Speed up',regenerate='Regenerating',withdraw='Withdraw',
  light_screen='Light Screen',skull_guard='Braced',decoy='Decoys',swagger='Swagger',moon_guard='Defenses up',
  moon_stamina='STA regen x2',mist_power='Mist boost',mist_slow='Mist slow',rage='Rage',growth='SP.ATK up',focus='Focused',
@@ -27,7 +27,7 @@ function S:updateActor(a)
   local timed=remaining<math.huge and not conditional[key]and not forceConditional
   local bad=negativeStat or harmful[key]
   local color=(key=='freeze'or key=='sleep'or key=='numb')and colors.cold
-   or (key=='poison'or key=='toxic')and colors.poison or bad and colors.bad or colors.good
+   or (key=='poison'or key=='toxic')and colors.poison or key=='recharging' and colors.charge or bad and colors.bad or colors.good
   rows[#rows+1]={key=key,label=label or names[key]or key:gsub('_',' '),remaining=timed and remaining or nil,
    fraction=timed and math.min(1,remaining/c.total)or nil,color=color,order=priority[key]or(bad and 20 or 40)}
  end

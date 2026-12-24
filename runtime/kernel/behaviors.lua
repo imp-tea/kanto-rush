@@ -45,6 +45,7 @@ function B.sleepMove(key)
 end
 function B.blocked(a,action,key)
  local s=a.statuses
+ if s.recharging and action~="recovery" then return true end
  return (a.knockback and a.knockback.spinFacing~=nil) or a.toss or (a.sleep>0 and not B.sleepMove(key) and not (key and a.callingSleepMove==key)) or s.freeze or s.stun or (action=='move'and s.root)or(action~='move'and s.paralyze)or(action=='dodge'and (s.root or s.bound or s.binding))
 end
 local function markSource(a) return a.battler and a.battler.mon or a end
@@ -219,8 +220,9 @@ function B.tick(a,dt,world,S)
      end
     end
    end
-   if s.remaining<=0 then
+   if s.remaining<=0 or (key=="recharging" and s.remaining<1e-8) then
     a.statuses[key]=nil
+    if key=="recharging" and world and world.onRecharged and not world.winner and a.hp>0 then world.onRecharged(a) end
     if valid and key=='yawn'and world and not world.winner then B.status(a,{status='sleep',status_duration=s.sleepDuration or 2},world,s.sourceActor or world.actors[s.source])end
    end
   end

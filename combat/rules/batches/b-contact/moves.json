@@ -349,6 +349,7 @@
         "hit_count": null
       },
       "tuning": {
+        "min_hit_stop": 0.15,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,

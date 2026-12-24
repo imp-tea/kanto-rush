@@ -156,11 +156,13 @@
     },
     "MOVE_RAPID_SPIN": {
       "cost": 17,
-      "description": "Spin to strike nearby foes and clear Leech Seed, roots and Bind.",
+      "description": "Spin to strike nearby foes, shed seeds, roots and binds, and clear nearby webs and enemy Spikes.",
       "behavior": {
         "kind": "area"
       },
       "tuning": {
+        "hit_stun": 0.255,
+        "min_hit_stop": 0.085,
         "range": 25,
         "radius": 25,
         "cooldown": 1.5,

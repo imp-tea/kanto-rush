@@ -162,6 +162,10 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.075,
+        "hit_stun": 0.305,
+        "finisher_hit_stop": 0.155,
+        "finisher_hit_stun": 0.37,
         "revision": "thrash",
         "range": 26,
         "cooldown": 3.6,

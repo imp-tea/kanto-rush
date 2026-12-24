@@ -135,6 +135,10 @@ Open the lead’s moves with LB or M, or select **Summary → Known Moves** for 
 
 When a Pokémon learns a move, you can decline immediate assignment and equip it later. Taught moves and input assignments follow the individual into PC storage. Replacing a native PP move is a separate decision. During a forced replacement you can inspect the list before choosing the next fighter. [Move list and detail screen](../../runtime/mod/summary_moves.lua) · [Learning and loadouts](../../runtime/mod/loadout.lua)
 
+**Learning moves with Cut.** Teach a Pokémon [Cut](moves.md#move-cut) with HM01. After it gains **5 levels** it learns [Wide Slash](moves.md#move-wide-slash), then **5 levels later** it learns [Vacuum-Cut](moves.md#move-vacuum-cut). Each move gets its own assignment prompt. You can leave Cut and Wide Slash unequipped. Evolution, PC storage and trades preserve progress.
+
+For example, a Charmander taught Cut at Lv. 12 learns Wide Slash at Lv. 17 and Vacuum-Cut at Lv. 22, even if it evolves into Charmeleon at Lv. 16. On older saves, Pokémon that already know Cut start counting from their level when you first load the save after updating. Carrying HM01 alone grants neither move.
+
 ## Options and display
 
 | Setting | Where to change it | What changes |

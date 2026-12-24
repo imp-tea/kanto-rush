@@ -6,11 +6,14 @@ local Auto={};Auto.__index=Auto
 local dragonPitches={DRAGON_CLAW=.81,DRAGONBREATH=1.18,DRAGON_RAGE=.8,TWISTER=.9}
 local outragePitches={1.13,1,.72}
 local kickPitches={DOUBLE_KICK={1.1,.84},TRIPLE_KICK={1.18,1,.79}}
-local comboPitches={COMET_PUNCH={1.05,1.23,.72},FURY_SWIPES={1.22,1.08,.84},
+local comboPitches={THRASH={1.09,.93,.68},SPIKE_CANNON={1.22,1.36,.85},
+ COMET_PUNCH={1.05,1.23,.72},FURY_SWIPES={1.22,1.08,.84},
  FURY_ATTACK={.97,1.16,.81},DOUBLESLAP={1.24,1.44,.91}}
-local callPitches={GROWL=.91,SNORE=.69,HYPER_VOICE=.8,UPROAR=.95,
+local callPitches={HORN_DRILL=.76,SKULL_BASH=.77,FAKE_OUT=1.28,SONICBOOM=.79,SPIKE_CANNON=1.34,
+ HYPER_BEAM=.84,GROWL=.91,SNORE=.69,HYPER_VOICE=.8,UPROAR=.95,
  WIDE_SLASH=.8,VICEGRIP=.74,DIZZY_PUNCH=1.32,FALSE_SWIPE=1.27}
-local replyPitches={SING=1.26,SUPERSONIC=.74,SCREECH=.78,SNORE=.86,HYPER_VOICE=.74}
+local replyPitches={SKULL_BASH=.72,HEADBUTT=.84,HORN_DRILL=.71,EGG_BOMB=.82,SONICBOOM=1.19,FAKE_OUT=1.2,
+ HYPER_BEAM=1.26,SING=1.26,SUPERSONIC=.74,SCREECH=.78,SNORE=.86,HYPER_VOICE=.74}
 local function chain(w,key,fn)
  local prior=w[key]
  w[key]=function(...)if prior then prior(...)end;fn(...)end
@@ -19,12 +22,25 @@ function Auto.new(audio,profiles,bank,kernel)
  local self=setmetatable({audio=audio,s=audio.s,profiles=profiles.moves,bank=bank,kernel=kernel,
   prepared={},casts=setmetatable({},{__mode='k'}),channels={},charges={}},Auto)
  local w=self.s.world
+ chain(w,'onAttackStarted',function(a,c,r)
+  if (r.borrowedFrom or c.key):match(':MOVE_HYPER_BEAM$') then
+   audio:cue('auto_se_203',a,{gain=.16,pitch=1.34,maxAge=.59,follow=true,role='charge'})
+  end
+ end)
+ chain(w,'onRecharged',function(a)
+  audio:cue('auto_se_167',a,{gain=.14,pitch=1.44,maxAge=.26,role='release'})
+ end)
  chain(w,'onAttackReleased',function(a,c,r)
   local p=self:profile(c.key)
   if p then self:release(a,c,p)end
  end)
- chain(w,'onProjectileSpawned',function(a,c,r)
-  local p=self:profile(c.key);if p and not p.channel then self:release(a,c,p)end
+ chain(w,'onProjectileSpawned',function(a,c,r,shot)
+  local p=self:profile(c.key)
+  if p and not p.channel then
+   if shot and (shot.shot or 1)>1 and (r.borrowedFrom or c.key):match(':MOVE_SPIKE_CANNON$') then
+    audio:cue(p.release,a,{gain=p.release_gain,pitch=shot.shot==2 and 1.48 or .95,maxAge=.32,role='release'})
+   else self:release(a,c,p) end
+  end
  end)
  chain(w,'onChannelPulse',function(a,c,r)
   local p=self:profile(c.key);if not p or not p.channel then return end
@@ -36,7 +52,7 @@ function Auto.new(audio,profiles,bank,kernel)
    if voice then self.channels[a]={cast=c,voice=voice}end
   end
  end)
- chain(w,'afterHit',function(a,b,r,c,damage)if damage>0 then self:impact(a,b,r,c)end end)
+ chain(w,'afterHit',function(a,b,r,c,damage,shot)if damage>0 then self:impact(a,b,r,c,shot)end end)
  chain(w,'afterStatus',function(a,b,r,c,applied)if applied then self:impact(a,b,r,c)end end)
  return self
 end
@@ -61,7 +77,7 @@ function Auto:release(a,c,p)
   self.audio:cue(p.release,a,{gain=p.release_gain,pitch=callPitches[name],maxAge=p.channel and .20 or 1.2,role='release'})
  end
 end
-function Auto:impact(a,b,r,c)
+function Auto:impact(a,b,r,c,shot)
  local p=self:profile(c.key);if not p or not p.impact then return end
  local st=self:state(c);local now=self.s.world.time
  -- A damaging hit followed by its status notification is one sound. Long
@@ -76,7 +92,8 @@ function Auto:impact(a,b,r,c)
  elseif r and r.move_type=="NORMAL" then
   local name=(r.borrowedFrom or r.id):match(":MOVE_(.+)$")
   local pitches=comboPitches[name]
-  pitch=pitches and pitches[(c.pulse or 0)+1] or replyPitches[name]
+  local beat=name=="SPIKE_CANNON" and shot or (c.pulse or 0)+1
+  pitch=pitches and pitches[beat] or replyPitches[name]
  elseif r and r.move_type=="FIGHTING" then
   local pitches=kickPitches[(r.borrowedFrom or r.id):match(":MOVE_(.+)$")]
   if pitches then pitch=pitches[(c.pulse or 0)+1] end

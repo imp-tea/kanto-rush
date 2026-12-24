@@ -32,6 +32,8 @@
         "kind": "projectile"
       },
       "tuning": {
+        "min_hit_stop": 0.095,
+        "hit_stun": 0.26,
         "knockback": 8,
         "cooldown": 2.4,
         "recovery": 0.25,
@@ -164,6 +166,10 @@
         "kind": "projectile"
       },
       "tuning": {
+        "finisher_hit_stun": 0.31,
+        "finisher_hit_stop": 0.105,
+        "hit_stun": 0.25,
+        "min_hit_stop": 0.05,
         "knockback": 0,
         "cooldown": 2.8,
         "recovery": 0.25,
