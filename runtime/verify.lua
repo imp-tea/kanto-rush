@@ -645,6 +645,8 @@ return function(game)
     hit=hit or (b.hp<hp and cast and cast.released)
   end
   waitFor("first rival battle result",function() return s.world.winner end,fight,12000)
+  assert(s.cut and s.cut.phase=="faint" and s.hitLag==0 and s.clock.rates.knockout==.4,
+    "The finishing hit should start slow motion without a separate KO freeze")
   assert(hit,"A released player move must deal damage in the field battle")
   print("PASS gamepad Scratch dealt damage, first rival battle result",s.world.winner==1 and "win" or "loss")
   for _,axis in ipairs({"rightx","righty","leftx","lefty"}) do game:gamepadaxis(nil,axis,0) end

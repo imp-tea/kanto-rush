@@ -1596,3 +1596,71 @@ diff --git a/src/ui/game3/summary_menu.lua b/src/ui/game3/summary_menu.lua
 +    local hint = passive and passive.detailsHint and passive.detailsHint() .. "   " or ""
 +    return hint .. RomText.plain("gText_PokeSum_Controls_Page")
    elseif page == PAGE_MOVES then
+diff --git a/src/core/game3/display.lua b/src/core/game3/display.lua
+index ddf6170..3da683b 100644
+--- a/src/core/game3/display.lua
++++ b/src/core/game3/display.lua
+@@ -384,5 +384,6 @@ local function presentPlanes(game)
+   local vw, vh = Renderer:worldViewSize()
+   local options = fieldViewOptions(vw, vh)
+-  Renderer:beginWorldPass(options.windowResolution)
++  Renderer:beginWorldPass(options.windowResolution, options.projection)
++  vw, vh = Renderer.worldCanvas:getDimensions()
+   love.graphics.push("all")
+   love.graphics.origin()
+diff --git a/src/render/Renderer.lua b/src/render/Renderer.lua
+index 15874e0..f31e2ec 100644
+--- a/src/render/Renderer.lua
++++ b/src/render/Renderer.lua
+@@ -347,4 +347,5 @@ end
+ -- transparent: the world pass shows through (UI pass draws overlays only)
+ function Renderer:beginFrame(transparent)
++  self.worldProjection = nil
+   self.uiOpaque = not transparent
+   self.worldActive = false
+@@ -504,6 +505,10 @@ local function worldSurface(canvas, w, h, density, filter)
+ end
+
+-function Renderer:beginWorldPass(windowResolution)
++function Renderer:beginWorldPass(windowResolution, projection)
+   local vw, vh = self:worldViewSize()
++  -- A moving field camera can reuse a fixed overscan surface and vary
++  -- only the final nearest-neighbour blit. UI and survey settings stay put.
++  self.worldProjection = projection
++  if projection then vw, vh = projection.width, projection.height end
+   local density = windowResolution and math.max(1, Zoom.scale(self:fitScale())) or 1
+   self.worldCanvas = worldSurface(self.worldCanvas, vw, vh, density, "nearest")
+@@ -537,5 +542,5 @@ end
+ -- plane while these stay upright.  Only entered while Tilt.active().
+ function Renderer:beginUprightPass()
+-  local vw, vh = self:worldViewSize()
++  local vw, vh = self.worldCanvas:getDimensions()
+   local M = self.UPRIGHT_MARGIN
+   local cw, ch = vw + 2 * M, vh + 2 * M
+@@ -1208,5 +1213,6 @@ function Renderer:endFrame(zones, worldZones, frameOpts)
+     end
+   elseif self.worldActive then
+-    local sp = Zoom.scale(Sp)
++    local lens = self.worldProjection
++    local sp = Zoom.scale(Sp) * (lens and lens.zoom or 1)
+     local sx, sy = sp / dpiX, sp / dpiY
+     local wvw = self.worldCanvas:getWidth()
+@@ -1214,4 +1220,8 @@ function Renderer:endFrame(zones, worldZones, frameOpts)
+     local woxPx = vx + math.floor((pw - wvw * sp) / 2)
+     local woyPx = vy + math.floor((ph - wvh * sp) / 2) - R.lift
++    if lens then
++      woxPx = woxPx + math.floor(lens.dx * sp + .5)
++      woyPx = woyPx + math.floor(lens.dy * sp + .5)
++    end
+     local wox, woy = woxPx / dpiX, woyPx / dpiY
+     if present and ShaderFX.active() and sp ~= Up then
+diff --git a/src/ui/game3/option_rows.lua b/src/ui/game3/option_rows.lua
+--- a/src/ui/game3/option_rows.lua
++++ b/src/ui/game3/option_rows.lua
+@@ -611,5 +611,5 @@
+     members = { "sound", "musicVol", "sfxVol", "musicFilter" } },
+   { id = "group.battle", label = "BATTLE OPTIONS",
+-    members = { "battleScene", "battleStyle", "kantoExpShare" } },
++    members = { "battleScene", "battleStyle", "kantoExpShare", "kantoBattleCamera" } },
+   { id = "group.extras", label = "EXTRAS",
+     members = { "tilt", "zoom", "voidFill", "eventTickets" } },

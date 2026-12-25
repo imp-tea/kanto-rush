@@ -628,7 +628,7 @@ local function sendOut(s,slot)
   b.speed=b.walkSpeed
   if not s.group then s.brain=wild.new(b,w.time,nil,s.leaderTuning)end
   s.intro,s.endAge,s.accumulator=0,0,0
-  s.lossRead,s.lossRecalled=nil,nil
+  s.lossRead,s.lossRecalled,s.finishPlayed=nil,nil,nil
   s.attack,s.dodge,s.pendingChannel=nil,nil,nil
   Transfer.start(s,slot and a or b,slot and s.ground.trainer or s.dojoReserveAnchor or s.ground.rival,"send")
 end
@@ -764,6 +764,24 @@ local function throwBall(s,ballId,contactChance,confirmed)
   s.attack,s.dodge,s.pendingChannel=nil,nil,nil
 end
 
+-- Resolve the shot only after a complete simulation step. Recoil, held
+-- items and simultaneous contacts can still change who actually fainted.
+local function pollBattle(s)
+  local w=s.world
+  if Misty.Groups.poll(s,Cinematic,function()return awardExperience(s,library,Loadout)end,finish,Transfer)then return true end
+  if s.battleFlowLifecycle then s.battleFlowLifecycle.poll()end
+  if w.winner~=1 then return false end
+  if s.aiTeam then s.aiTeam.orderReplacement(w.actors[2])end
+  local nextSlot=s.enemySlot+1
+  while s.opponents[nextSlot]and s.opponents[nextSlot].hp<=0 do nextSlot=nextSlot+1 end
+  local nextFoe=s.opponents[nextSlot]
+  local nextName=nextFoe and library.bodies[tostring(Pokemon.national(nextFoe.species))].name
+  s.mon.hp=w.actors[1].hp
+  local rewards=s.battleFlowLifecycle and s.battleFlowLifecycle.award(function()return awardExperience(s,library,Loadout)end)or awardExperience(s,library,Loadout)
+  Cinematic.start(s,nextName,rewards)
+  return true
+end
+
 local function update(s,dt)
   if s.lab and active~=s then return end
   if s.returnPan then Misty.Exit.stepReturn(s,dt);return end
@@ -784,12 +802,19 @@ local function update(s,dt)
   Misty.Flow.advanceBlastVisuals(s,dt)
   if s.transfer then
     if not s.cut and s.intro==0 then Cinematic.follow(s,dt)end
+    if s.intro>0 and s.trainerId and not s.staticCamera and s.transfer.time>=0
+        and (not s.pairTrainers or s.transfer.actor.id==3) then
+      Cinematic.follow(s,0,true)
+    end
     Transfer.update(s,dt)
     return
   end
   if s.lossSpeech then return end
   Impact.updateNumbers(s,dt)
-  if s.dojo and (s.world.winner or s.lab and s.world.practice and s.world.actors[1].hp<=0) then
+  local dojoEnd=s.dojo and (s.world.winner or s.lab and s.world.practice and s.world.actors[1].hp<=0)
+  if dojoEnd or s.world.winner and s.world.winner~=1 then Cinematic.finishShot(s) end
+  if s.cut then Cinematic.update(s,dt,finish,Transfer); return end
+  if dojoEnd then
     s.audio:sync()
     s.endAge=s.endAge+dt
     local hold=.8
@@ -805,7 +830,6 @@ local function update(s,dt)
     end
     return
   end
-  if s.cut then Cinematic.update(s,dt,finish,Transfer); return end
   if s.unveiling then Misty.TowerGhost.reveal(s,dt) end
   if s.wildIntro then
     if s.wildIntro.phase~='fishing' then s.wildIntro.waitCries=Misty.Groups.intro(s) or s.shinyEntries~=nil end
@@ -843,36 +867,23 @@ local function update(s,dt)
       return
     end
   end
-  if Misty.Groups.poll(s,Cinematic,function()return awardExperience(s,library,Loadout)end,finish,Transfer)then return end
-  if s.battleFlowLifecycle then s.battleFlowLifecycle.poll()end
+  if pollBattle(s) then return end
   if w.winner then
-    local lost=w.winner~=1
-    if lost and not s.lossRead then return end
-    if lost and not s.lossRecalled then
+    if not s.lossRead then return end
+    if not s.lossRecalled then
       s.lossRecalled=true
       Transfer.start(s,w.actors[1],s.ground.trainer,"recall")
       return
     end
     s.endAge=s.endAge+dt
-    local replacement=lost and nextMember(s,s.slot,1)
+    local replacement=nextMember(s,s.slot,1)
     if replacement then
       chooseReplacement(s)
       return
     end
-    if lost and s.victoryPages and not s.victoryRead then
+    if s.victoryPages and not s.victoryRead then
       s.victoryRead=true;s.lossSpeech=true;s.pages=s.victoryPages;s.page=1
       s.endAge=0
-      return
-    end
-    if not lost then
-      if s.aiTeam then s.aiTeam.orderReplacement(w.actors[2])end
-      local nextSlot=s.enemySlot+1
-      while s.opponents[nextSlot]and s.opponents[nextSlot].hp<=0 do nextSlot=nextSlot+1 end
-      local nextFoe=s.opponents[nextSlot]
-      local nextName=nextFoe and library.bodies[tostring(Pokemon.national(nextFoe.species))].name
-      s.mon.hp=w.actors[1].hp
-      local rewards=s.battleFlowLifecycle and s.battleFlowLifecycle.award(function()return awardExperience(s,library,Loadout)end)or awardExperience(s,library,Loadout)
-      Cinematic.start(s,nextName,rewards)
       return
     end
     s.blackout=math.max(0,math.min(1,(s.endAge-lossHold)/lossFade))
@@ -893,13 +904,24 @@ local function update(s,dt)
     Sim.step(w,1/120,inputs)
     Cinematic.follow(s,1/120)
     s.audio:sync()
+    local groupKO=false
     for i,actor in ipairs(w.actors) do
       Conditions.sync(actor)
+      if s.groupResolved and i>1 and actor.hp<=0 and not s.groupResolved[i] then groupKO=true end
       if asleep[i] and actor.sleep==0 and actor.hp>0 then actor.wokeAt=s.age-s.accumulator end
     end
     if not w.winner then RockTerrain.step(w,Sim) end
     s.mon.hp=w.actors[1].hp
     if s.group then Misty.Groups.sync(s)else s.foe.hp=w.actors[2].hp end
+    if not s.staticCamera and (w.winner or (s.lab and w.practice and w.actors[1].hp<=0) or (groupKO and not s.dojo)) then
+      if s.dojo or w.actors[1].hp<=0 then Cinematic.finishShot(s) else pollBattle(s) end
+      if s.cut then
+        -- The KO shot owns the contact frame. Discard unused combat time
+        -- so the next opponent never inherits the end of this input step.
+        s.age,s.accumulator=s.age-s.accumulator,0
+        break
+      end
+    end
     if s.hitLag>0 then s.accumulator=Impact.consume(s,s.accumulator) end
   end
   if w.winner then s.clock:set("selector",nil);s.pendingChannel=nil end
@@ -1181,7 +1203,8 @@ local function openEncounter(nextHook,game,enc)
     foe.isShiny=row.isShiny
     opponents[#opponents+1]=foe
   end
-  local s={lab=enc.lab,dojoRosterMoves=enc.lab and enc.lab.moves,staticNpc=staticNpc,trainerTower=enc.trainerTower,trainerPic=enc.foe.trainerPicId,roamer=enc.foe.roamer,towerGhost=ghost,dojo=enc.dojo,world=w,game=game,mon=team[1],team=team,teamSlots=teamSlots,slot=1,opponents=opponents,enemySlot=1,
+  local s={staticCamera=game.session.options.kantoBattleCamera=="static",
+    lab=enc.lab,dojoRosterMoves=enc.lab and enc.lab.moves,staticNpc=staticNpc,trainerTower=enc.trainerTower,trainerPic=enc.foe.trainerPicId,roamer=enc.foe.roamer,towerGhost=ghost,dojo=enc.dojo,world=w,game=game,mon=team[1],team=team,teamSlots=teamSlots,slot=1,opponents=opponents,enemySlot=1,
     foe=opponents[1],partyRoster=enc.party,complete=enc.complete,cancel=enc.cancel,ground=stage,
     trainerId=tid,trainerClass=trainerClass,trainerName=enc.foe.trainerName,aiSkill=Leaders.aiSkill(tid,trainerClass,enc.trainerTower),leaderTuning=Leaders.tuning(tid,trainerClass),prize=tid and not enc.trainerTower and math.min(Prize.calc(tid,{double=enc.fieldPair}),Prize.MAX_MONEY-game.session.money),
     firstBattle=enc.firstBattle,earlyRival=enc.earlyRival,singleWild=enc.singleWild,

@@ -9,7 +9,7 @@ return function(view,Cinematic,Meters,Portraits,memory,Controls)
     local s,seat=m.display or m.state,m.seat
     local own,peer=s.sides[seat],s.sides[3-seat]
     local actors=s.world.actors
-    local field=setmetatable({focusX=184,focusY=120,blackout=0},{__index=s})
+    local field=setmetatable({staticCamera=game.session.options.kantoBattleCamera=="static",focusX=184,focusY=120,blackout=0},{__index=s})
     local hud=setmetatable({world=setmetatable({actors={},winner=false},{__index=s.world}),
       team=own.team,opponents=peer.team,fighters={},blackout=0,trainerId=true,
       game={session={gender=game.session.gender}},canConcede=true,unionOpponent=m.names[3-seat]},
@@ -52,12 +52,6 @@ return function(view,Cinematic,Meters,Portraits,memory,Controls)
       local options=view.field(field,width,height)
       local t=math.min(1,m.tick/108)
       options.cameraBlend=t*t*(3-2*t)
-      local function clamp(pos,size)
-        if size>=400 then return math.floor((400-size)/2) end
-        return math.max(0,math.min(400-size,pos))
-      end
-      options.cameraX=clamp(options.cameraX,width)
-      options.cameraY=clamp(options.cameraY,height)
       local collect=options.collectActors
       -- Move just the two draw records. The real trainers stay at their
       -- conversation tiles, even if the connection drops during the match.

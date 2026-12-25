@@ -57,7 +57,7 @@ function H:mark(x,y,w,h)
  end end
  return 1
 end
-function H:finish()
+function H:finish(opacity)
  g.pop()
  if not shader then shader=g.newShader([[
   extern vec4 regions[64];
@@ -77,6 +77,7 @@ function H:finish()
  shader:send('hudSize',{self.width,self.height});shader:send('regionCount',#self.regions)
  if #self.regions>0 then shader:send('regions',unpack(self.regions))end
  g.push('all');g.setShader(shader);g.setBlendMode('alpha','premultiplied');g.setColor(1,1,1,1)
+ if opacity then g.setColor(opacity,opacity,opacity,opacity) end
  g.draw(self.canvas,0,0);g.pop()
 end
 function H:close()

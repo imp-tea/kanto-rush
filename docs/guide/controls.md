@@ -153,6 +153,7 @@ For example, a Charmander taught Cut at Lv. 12 learns Wide Slash at Lv. 17 and V
 
 | Setting | Where to change it | What changes |
 |---|---|---|
+| Battle Camera | Start → Option → Battle Options → Battle Camera | [Dynamic](battle.md#how-the-battle-camera-follows-you) adjusts the zoom and shows knockout close-ups. Static keeps your usual map zoom. New games start on Dynamic. |
 | Party EXP Share | Start → Option → Battle Options → Party EXP Share | Off by default. Participants and Exp. Share holders earn EXP. Turn it on to split the base award among all eligible party members. Lucky Egg boosts its holder’s award either way. |
 | Zoom | Option → Extras → Zoom, or − / = | Changes how many tiles fit in view. A wider view helps track Red or a second opponent. |
 | Windowed / borderless | Option → Video → Video Mode, or F11 | Toggles the display mode. Some Mac keyboards require Fn–F11. |

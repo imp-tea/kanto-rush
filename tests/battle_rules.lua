@@ -62,6 +62,142 @@ return function(game)
   assert(s and s.trainerId==146 and s.opponents[2].species==20 and s.opponents[2].level==16)
   local w,stage=s.world,s.ground
   local a,b=w.actors[1],w.actors[2]
+  do
+    local camera=module("cinematic")
+    local player={x=100,y=120,hp=1,lockTarget=2}
+    local foe={x=130,y=120,hp=1,species=b.species}
+    local actors={player,foe}
+    local scene={world={actors=actors,library=w.library},ground={ox=0,oy=0},
+      walkSpeed=60,clock=module("battle_clock").new()}
+    local function zoom() return camera.zoom(scene,360,226,4) end
+    camera.follow(scene,0,true)
+    local close=zoom()
+    assert(close==1.375 and scene.focusX==115)
+    scene.framing,scene.focusX,scene.focusY=nil,nil,nil
+    scene.age=0
+    camera.startWild(scene)
+    local function advanceIntro(dt)
+      scene.age=scene.age+dt
+      camera.updateWild(scene,dt)
+    end
+    assert(zoom()==1)
+    advanceIntro(.475)
+    assert(scene.wildIntro.phase=="focus" and zoom()==(1+close)/2)
+    advanceIntro(.475)
+    assert(zoom()==close and scene.wildIntro.phase=="focus")
+    advanceIntro(.21)
+    assert(zoom()==close and scene.wildIntro.phase=="return")
+    advanceIntro(.4)
+    assert(zoom()==close,"The return pan should hold the opening zoom")
+    advanceIntro(.4)
+    assert(not scene.wildIntro and zoom()==close and scene.focusX==115)
+    camera.follow(scene,1/120)
+    assert(zoom()==close and scene.focusX==115,"No second zoom after the return pan")
+    foe.x=300
+    camera.follow(scene,1/120)
+    assert(zoom()>1,"A sudden separation should ease out")
+    camera.follow(scene,0,true)
+    assert(zoom()>=.9 and zoom()<1 and scene.focusX==200)
+    local left=camera.camera(scene,160,100,ground)
+    assert(left<=player.x-24,"A distant lock must leave space for the player")
+    foe.x=130
+    actors[3]={x=115,y=12,hp=1}
+    camera.follow(scene,0,true)
+    assert(zoom()<1 and scene.focusX==115)
+    actors[3].withdrawn=true
+    camera.follow(scene,0,true)
+    assert(zoom()==close)
+    player.lockTarget=nil
+    camera.follow(scene,0,true)
+    assert(zoom()==1 and scene.focusX==player.x)
+    player.lockTarget=2
+    camera.follow(scene,0,true)
+    foe.hp=0
+    scene.hitLag,scene.hitFeedback=.30,{flash=.24}
+    camera.start(scene,nil,{})
+    local contact=zoom()
+    assert(contact>close and scene.hitLag==0 and scene.clock.rate==.4)
+    assert(select(3,module("impact").screen(scene))==.24)
+    camera.update(scene,.14)
+    local peak=zoom()
+    local x,y=camera.camera(scene,360/peak,226/peak,ground)
+    assert(peak==2 and peak>contact and x<player.x and x+360/peak>foe.x and camera.hudOpacity(scene.cut)==0)
+    scene.focusY=foe.y+22
+    local _,top=camera.camera(scene,360/peak,226/peak,ground)
+    assert(top<foe.y-68,"A vertical finish needs headroom for the impact")
+    scene.focusY=player.y-9
+    camera.update(scene,.11)
+    local nx,ny=camera.camera(scene,360/peak,226/peak,ground)
+    assert(zoom()==peak and nx==x and ny==y and scene.clock.rate==1)
+    camera.update(scene,.8)
+    assert(zoom()==1 and scene.cut.phase=="faintText" and camera.hudOpacity(scene.cut)==1)
+    scene.cut=nil
+    camera.finishShot(scene)
+    camera.update(scene,.25)
+    camera.update(scene,.5)
+    camera.finishShot(scene)
+    assert(not scene.cut and zoom()==1 and scene.clock.rate==1)
+    -- In a group the real lock is restored by the reward sequence. The
+    -- close-up must ease directly to it, including across the first live tick.
+    local function checkReturn()
+      assert(scene.cut.phase=="toPlayer" and zoom()==peak)
+      camera.update(scene,.4)
+      assert(math.abs(zoom()-(peak+close)/2)<1e-6)
+      camera.update(scene,.39999)
+      local left,top=camera.camera(scene,360/zoom(),226/zoom(),ground)
+      camera.update(scene,.001)
+      assert(not scene.cut and zoom()==close)
+      camera.follow(scene,1/120)
+      local x,y=camera.camera(scene,360/zoom(),226/zoom(),ground)
+      assert(zoom()==close and math.abs(x-left)<.001 and math.abs(y-top)<.001)
+    end
+    actors[3]={id=3,x=70,y=120,hp=1,species=b.species}
+    local resumed=0
+    camera.start(scene,nil,{{text="EXP"}})
+    scene.cut.actor=foe
+    scene.cut.resume=function()
+      resumed=resumed+1
+      foe.withdrawn=true
+      player.lockTarget=3
+    end
+    camera.update(scene,.25)
+    camera.update(scene,.8)
+    assert(scene.cut.phase=="faintText" and zoom()==peak)
+    camera.advance(scene)
+    assert(scene.cut.phase=="rewards" and zoom()==peak)
+    camera.advance(scene)
+    camera.update(scene,.61)
+    checkReturn()
+    assert(resumed==1 and scene.focusX==85 and player.lockTarget==3)
+    actors[3]=nil
+    scene.trainerId=1
+    camera.start(scene,"Replacement",{})
+    camera.update(scene,.25)
+    camera.update(scene,.8)
+    camera.advance(scene)
+    assert(scene.cut.phase=="announce" and zoom()==peak)
+    camera.advance(scene,function()
+      foe.withdrawn,foe.hp,player.lockTarget=nil,1,2
+    end)
+    assert(scene.cut.phase=="reveal" and zoom()==peak)
+    camera.update(scene,.41)
+    checkReturn()
+    scene.staticCamera=true
+    scene.framing,scene.finishPlayed=nil,nil
+    foe.hp=1
+    camera.follow(scene,0,true)
+    assert(not scene.framing and zoom()==1 and scene.focusY==player.y)
+    foe.hp=0
+    camera.finishShot(scene)
+    assert(not scene.cut and scene.clock.rate==1)
+    camera.start(scene,nil,{})
+    assert(zoom()==1 and scene.clock.rate==1 and camera.hudOpacity(scene.cut)==1)
+    camera.update(scene,.25)
+    assert(scene.cut.phase=="toOpponent" and zoom()==1)
+    scene.cut,scene.playerName,scene.world.winner=nil,"Lead",2
+    assert(camera.message(scene)=="Lead fainted!")
+    print("PASS combat camera spacing, intro, groups, lock release, knockout shots and static mode")
+  end
   assert(s.walkSpeed==pace(a.battler.mon) and b.walkSpeed==pace(b.battler.mon))
   -- Exercise the installed records with the native font. A long description
   -- can scroll, but a preview or tip must fit without hiding its last line.
@@ -171,10 +307,19 @@ return function(game)
     local options={}
     local ctx={game={options=options,session=save},options=options,session=save}
     require("src.core.game3.options").bind(save,options)
-    local share
-    for _,row in ipairs(require("src.ui.game3.option_rows").build(ctx)) do
-      if row.id=="kantoExpShare" then share=row end
-    end
+    local share,camera
+    local rows=require("src.ui.game3.option_rows")
+    local groups=rows.group(rows.build(ctx),function(_,members)
+      for _,row in ipairs(members) do
+        if row.id=="kantoExpShare" then share=row end
+        if row.id=="kantoBattleCamera" then camera=row end
+      end
+    end)
+    for _,group in ipairs(groups)do if group.id=="group.battle" then group.activate(ctx) end end
+    assert(camera.value(ctx)=="DYNAMIC" and camera.step(ctx,1) and camera.value(ctx)=="STATIC")
+    assert(Schema.fromSaveTable(Schema.toSaveTable(save)).options.kantoBattleCamera=="static")
+    assert(camera.step(ctx,-1) and camera.value(ctx)=="DYNAMIC")
+    print("PASS Battle Camera defaults to Dynamic, saves Static and toggles back")
     local party=require("src.core.game3.party")
     assert(party.giveMon(save,4,25) and party.giveMon(save,7,25))
     local lead,bench=save.party[1],save.party[2]

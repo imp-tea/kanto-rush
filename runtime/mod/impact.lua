@@ -109,6 +109,18 @@ function Impact.hit(s,target,attack,damage,tune,armored,hitIndex)
     s.hitLag=duration
     s.hitFeedback={age=0,duration=duration,power=math.min(3,1+math.floor(damage/math.max(1,target.maxHP)*8)),
       flash=.12*math.min(1,damage/math.max(1,target.maxHP)/.25)}
+    -- Round resolution clears active attacks. Retain only the cast actually
+    -- on the field at contact, never a projectile's already-finished windup.
+    if target.hp<=0 and not s.unionSeat and not s.staticCamera then
+      for _,actor in ipairs(s.world.actors) do
+        if actor.attack==attack then
+          local cast={}
+          for key,value in pairs(attack) do cast[key]=value end
+          s.hitFeedback.striker,s.hitFeedback.cast=actor,cast
+          break
+        end
+      end
+    end
   end
   if not armored then target.hurt=tune.channel and .045 or math.max(target.hurt,.18+(weight-1)*.035)end
   -- The encounter clock already includes the unused part of this update.
@@ -130,6 +142,10 @@ end
 
 local shake={{1,0},{-1,1},{0,-1},{1,1},{-1,0},{0,1},{1,-1},{-1,-1}}
 function Impact.screen(s)
+  local c=s.cut
+  if c and c.contact then
+    return 0,0,c.contact.flash*math.max(0,1-c.time/.04),c.contact.color
+  end
   local f=s.hitFeedback
   if s.hitLag<=1e-8 or not f then return 0,0,0 end
   local q=math.min(1,f.age/f.duration)

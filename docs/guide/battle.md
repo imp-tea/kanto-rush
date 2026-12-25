@@ -9,6 +9,14 @@
 3. Watch the opponent begin an attack. Step to the side of its path or dodge with A / Space. Leave **10 stamina** for a dodge. While a move is cooling down you can reposition or use another ready move.
 4. After the battle, open the lead’s **Known Moves** with LB or M. Highlight a move to read it or put it on an input. Press X on an open stretch of the overworld to try your follower’s moves. Press X again to return to Red. [Controls and settings](controls.md)
 
+## How the battle camera follows you
+
+**Start → Option → Battle Options → Battle Camera** lets you choose **Dynamic** (the default) or **Static**. Static keeps the usual map zoom throughout the fight and skips knockout close-ups.
+
+With Dynamic, the camera adjusts the zoom as it first pans toward the wild Pokémon, then holds that zoom on the way back. With [target lock](controls.md#in-a-field-battle) on, the camera moves closer as you close the gap and pulls back as you separate. In a group, other active fighters can widen the view. Turn off target lock with **Q** or a click of the right stick to center the view on your Pokémon at your usual map zoom. Your HP bars and controls stay the same size.
+
+In story battles, a knockout blow starts a brief slow-motion close-up as soon as it connects. This takes the place of the usual [hit stop](#hit-stop-and-stagger). If the fight continues, the camera holds the close-up through the faint message and rewards, then pans and zooms directly to your next target. The Combat Lab plays the close-up at the end of the fight. Private Union Room battles keep running at their usual speed.
+
 ## Does Speed matter?
 
 **Speed sets your Pokémon’s walking pace in battle and when you [control your follower with X](controls.md#on-foot).** Each species has a natural pace determined by its base Speed. The Speed on your Pokémon’s summary determines where it falls between 75% and 150% of that pace. Early Speed gains make the biggest difference. At level 25, Rapidash covers about three tiles for every two Slowpoke walks.

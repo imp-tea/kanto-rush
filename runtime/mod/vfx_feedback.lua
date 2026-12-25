@@ -115,8 +115,8 @@ return function(kernel,lib,VFX,ground,flames,waterMoves,electricMoves,steelMoves
     if ko then F.knockout(s,target,attack,recipe,x,y,z,dx,dy,ramp) end
   end
 
-  -- Final blow: hold the frame a little longer with the fallen fighter lit
-  -- white, then burst outward.
+  -- Keep the extended freeze for KOs without a cinematic. A confirmed
+  -- faint shot takes over the flash and replaces this hold with slow motion.
   function F.knockout(s,target,attack,recipe,x,y,z,dx,dy,ramp)
     local fx=s.vfx
     s.hitLag=math.max(s.hitLag,F.koFreeze)

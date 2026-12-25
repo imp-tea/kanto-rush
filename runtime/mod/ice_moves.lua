@@ -297,7 +297,7 @@ end
 -- Hail belongs to the active weather, not a local rain of sprites around
 -- the caster. The pellets rebound once and split into small chips.
 local function hail(s,add,weather)
-  local w,cam=s.world,s.lastCamera
+  local w,cam=s.world,s.fieldCanvas
   local left,top,width,height=0,0,w.w,w.h
   if cam then
     left,top=cam.x-s.ground.ox,cam.y-s.ground.oy

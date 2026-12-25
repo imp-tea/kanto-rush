@@ -1,4 +1,6 @@
 local BallOpen=require("src.core.game3.battle.ball_open")
+local Renderer = require("src.render.Renderer")
+local Zoom = require("src.render.Zoom")
 local GameViewport = require("src.render.GameViewport")
 local Font = require("src.ui.game3.frlg_font")
 local Chrome = require("src.ui.game3.chrome")
@@ -594,6 +596,10 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
           if phase>=1 then return end
         end
         local pose,clashFlash=impact.clashPose(s,actor)
+        local contact=s.cut and s.cut.contact
+        if contact and contact.striker==actor and actor.hp>0 and not actor.attack and s.cut.time<.12 then
+          pose=setmetatable({attack=contact.cast},{__index=actor})
+        end
         local clip,age,loop,dir=kernel.poses.select(pose,lib,clips)
         if actor.toss then
           local lift
@@ -918,7 +924,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     end
     if w.weather then
       local left,top,width,height=0,0,w.w,w.h
-      local camera=s.lastCamera
+      local camera=s.fieldCanvas
       if s.ground.region and camera then
         left,top=camera.x-s.ground.ox,camera.y-s.ground.oy
         width,height=camera.width,camera.height
@@ -1228,16 +1234,40 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
   end
   function view.field(s,width,height)
     if s.safari and (s.returnPan and s.returnPan.atField or not s.returnPan and s.returnedToField) then return {} end
-    local x,y=cinematic.camera(s,width,height,ground)
-    s.lastCamera={x=x,y=y,width=width,height=height}
-    local t=s.lab and s.group and 1 or math.min(1,s.age/.95)
+    local projection
+    local vw,vh=width,height
+    if not s.staticCamera and (s.framing or s.cut) then
+      local zoom,wide=cinematic.zoom(s,width,height,Zoom.scale(Renderer:fitScale()))
+      vw,vh=width/zoom,height/zoom
+      -- Leave a pixel on either edge for the fractional camera offset.
+      projection={width=2*math.ceil(width/(2*wide))+2,height=2*math.ceil(height/(2*wide))+2,zoom=zoom}
+    end
+    local x,y=cinematic.camera(s,vw,vh,ground)
+    if s.unionSeat then
+      local function clamp(pos,size)
+        if size>=400 then return (400-size)/2 end
+        return math.max(0,math.min(400-size,pos))
+      end
+      x,y=clamp(x,vw),clamp(y,vh)
+    end
+    -- Visibility and positional audio use the cropped view. Tile drawing,
+    -- weather and surface culling use the fixed-size backing canvas.
+    s.lastCamera={x=x,y=y,width=vw,height=vh}
+    if projection then
+      x,y=x+(vw-projection.width)/2,y+(vh-projection.height)/2
+      local ix,iy=math.floor(x+.5),math.floor(y+.5)
+      projection.dx,projection.dy=ix-x,iy-y
+      x,y,width,height=ix,iy,projection.width,projection.height
+    end
+    s.fieldCanvas={x=x,y=y,width=width,height=height}
+    local blend=cinematic.openingBlend(s)
     if s.practice and s.returnPan then
-      return {cameraX=x,cameraY=y,cameraBlend=t*t*(3-2*t),collectActors=function(list) actors(s,list) end}
+      return {cameraX=x,cameraY=y,cameraBlend=blend,collectActors=function(list) actors(s,list) end}
     end
     local dx,dy=impact.screen(s)
     if s.vfx and s.vfx.enabled then local vx,vy=s.vfx:camera();dx,dy=dx+vx,dy+vy end
-    s.audioCamera={x=x+dx,width=width}
-    return confusionView(s,{cameraX=x+dx,cameraY=y+dy,cameraBlend=t*t*(3-2*t),
+    s.audioCamera={x=s.lastCamera.x+dx,width=vw}
+    return confusionView(s,{projection=projection,cameraX=x+dx,cameraY=y+dy,cameraBlend=blend,
       worldReach=s.ground.region and s.ground.region.reach,
       collectActors=function(list) actors(s,list) end})
   end
@@ -1263,7 +1293,8 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     g.scale(scale*viewport.width/pw,scale*viewport.height/ph)
     local a,b=s.world.actors[1],s.world.actors[2]
     if s.clock.shade>.001 then
-      g.setColor(.10,.13,.17,.58*s.clock.shade)
+      local dim=s.cut and .2 or .58
+      g.setColor(.10,.13,.17,dim*s.clock.shade)
       g.rectangle("fill",0,0,width,height)
     end
     local _,_,flash,tint=impact.screen(s)
@@ -1302,7 +1333,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         local result=({[0]="Draw","Your team wins!","Enemy team wins!"})[s.world.winner]
         text(result,math.floor((width-Font.measure(result,{small=true}))/2),height-14)
       end
-      s.hud:finish()
+      s.hud:finish(cinematic.hudOpacity(s.cut))
       if message then
         local fit=math.min(pw/240,ph/160)
         dialogue(message,width,height,(fit>=1 and math.floor(fit) or fit)/scale,s.cut and s.cut.statWindow)

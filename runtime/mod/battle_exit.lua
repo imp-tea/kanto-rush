@@ -41,6 +41,7 @@ return function(flow)
    end
   end
   if p.age>=p.duration then
+   s.framing=nil
    if p.toActor then s.focusX,s.focusY=nil,nil end
    s.returnPan=nil;s.returnedToField=true;p.done()
   end
