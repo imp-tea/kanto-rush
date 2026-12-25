@@ -92,6 +92,36 @@ E.trainers.FR_POKEMON_TOWER_6F={[451]=1,[452]=3,[453]=2}
 E.trainers.FR_POKEMON_TOWER_7F={[369]=2,[370]=3,[371]=4}
 for floor=3,7 do E.wild['FR_POKEMON_TOWER_'..floor..'F']={[92]=true,[93]=true,[104]=true} end
 
+-- Restrictions follow the resident species through a shuffle. Keep every slot
+-- in the habitat index, but give sleeping residents no tickets in a live roll.
+E.period={
+  [161]="Day",   -- Sentret
+  [163]="Night", -- Hoothoot
+  [165]="Day",   -- Ledyba
+  [167]="Night", -- Spinarak
+  [179]="Day",   -- Mareep
+  [187]="Day",   -- Hoppip
+  [191]="Day",   -- Sunkern
+  [198]="Night", -- Murkrow
+  [200]="Night", -- Misdreavus
+  [228]="Night", -- Houndour
+}
+function E.periodWeights(pool,period)
+  local weights=pool.weights
+  for i,row in ipairs(pool.slots) do
+    local when=E.period[row.species or row[1]]
+    if when and when~=period then
+      -- Native weights can be shared between every map of this type.
+      if weights==pool.weights then
+        weights={}
+        for j=1,#pool.slots do weights[j]=pool.weights[j] or 1 end
+      end
+      weights[i]=0
+    end
+  end
+  return weights
+end
+
 -- Shares are percentage points of the existing native pool for that method.
 local function habitat(species,low,high,weight)
   return {species=species,minLevel=low,maxLevel=high,weight=weight}

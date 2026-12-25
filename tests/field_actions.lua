@@ -35,7 +35,35 @@ return function(game)
   game:_enterField(session,"continue")
   local ids=require("src.ui.game3.screens").flags(session).IDS
   Flags.setFlag(require("src.core.game3.scripting.space").store,nil,ids.SYS_POKEMON_GET,true)
-  frames(90)
+  frames(30)
+  local morning=assert(session.modData.kantoTime)
+  frames(60)
+  assert(session.modData.kantoTime==morning+60)
+  do
+    local g=love.graphics
+    local canvas=g.newCanvas(80,48)
+    local function sample(map,hour)
+      g.push("all")
+      g.setCanvas(canvas)
+      g.origin()
+      g.clear(1,1,1,1)
+      game.fieldLighting({modData={kantoTime=hour*3600}},game.data.maps[map],80,48)
+      g.pop()
+      local pixels=canvas:newImageData()
+      local r,green,b=pixels:getPixel(40,24)
+      local corner=pixels:getPixel(0,0)
+      assert(corner==pixels:getPixel(79,47) and corner==pixels:getPixel(79,0)
+        and corner==pixels:getPixel(0,47) and r==pixels:getPixel(20,24))
+      return r,green,b,corner
+    end
+    local r,green,b,corner=sample(session.map,0)
+    assert(r<green and green<b and b<1 and corner>r*.8 and corner<r*.9)
+    local sunset,_,blue,duskCorner=sample(session.map,18)
+    assert(sunset>blue and sunset>r and duskCorner<sunset and duskCorner/sunset>corner/r)
+    assert(select(4,sample(session.map,12))==1 and select(4,sample("FR_OAKS_LAB",0))==1)
+    canvas:release()
+    print("PASS outdoor lighting, corner vignette, unchanged interiors and clock speed")
+  end
   press("leftshoulder")
   frames(30)
   local Summary=require("src.ui.game3.summary_menu")
@@ -265,6 +293,16 @@ return function(game)
   assert(require("src.ui.game3.start_menu").isOpen())
   print("PASS Sweet Scent returned control to the field")
   local start=require("src.ui.game3.start_menu")
+  session.modData.kantoTime=18*3600
+  local font=require("src.ui.game3.frlg_font")
+  local draw,shown=font.draw,false
+  font.draw=function(line,...)
+    if line=="6:00 PM" then shown=true end
+    return draw(line,...)
+  end
+  frames(6)
+  font.draw=draw
+  assert(shown and session.modData.kantoTime==18*3600,"Start clock missing or advancing")
   for _=1,#start.ENTRIES do
     if start.ENTRIES[start.cursor].id=="tips" then break end
     press("dpdown")

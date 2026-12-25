@@ -2,6 +2,7 @@
 return {
   {name="Field",
     {"Party shortcuts", "On foot, press RB for your party. LB or Y opens your lead's Known Moves. On a keyboard, press M for moves or choose Pokémon from the Start menu."},
+    {"Day and night", "Check the clock in Start. Day begins at 6 AM and night at 6 PM. Some Pokémon only appear during one of them. Look for Day or Night on the Pokédex Area list."},
     {"Take off and land", "With the Thunder Badge and a party member that knows Fly, click the left stick outdoors or choose Fly in the party menu. Click again or press Confirm over clear ground to land."},
     {"Try a move", "Press X on foot to control your healthy lead. Try attacks, aim at cover and test your reach. Press X again to return to your trainer. Give your follower room to get out."},
     {"Read your ability", "Open Summary and go to Skills. Press Confirm on the ability to see how it works. Browse the other possible abilities without changing yours."},

@@ -45,6 +45,18 @@ local EncounterPolicy = module("encounters.lua")
 EncounterPolicy.rescueSpecies = library.rescueScales
 EncounterPolicy.eachWildPool = module("wild_pools.lua")
 local WildShuffle = module("wild_shuffle.lua")
+local WorldClock = module("world_clock.lua")
+mod.hooks:wrap("input.step",function(nextHook,game,dt)
+  WorldClock.step(game,Stack.top())
+  return nextHook(game,dt)
+end)
+mod.events:on("game.ready",function(event)
+  module("daylight.lua")(event.game,WorldClock)
+  require("src.core.game3.evolution").isDaytime = WorldClock.isDay
+end)
+function EncounterPolicy.activeWeights(pool,session)
+  return EncounterPolicy.periodWeights(pool,WorldClock.isDay(session) and "Day" or "Night")
+end
 mod.hooks:wrap("catch.base_rate",WildShuffle.baseCatchRate)
 function EncounterPolicy.resolvePool(pool, session)
   local plan = session and session.modData and session.modData.kantoWildShuffle

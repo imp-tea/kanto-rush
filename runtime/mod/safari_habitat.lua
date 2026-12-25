@@ -10,6 +10,8 @@ local rodWeights={{70,30},{60,20,20},{40,40,15,4,1}}
 function H.new(map,policy,session)
   local t=assert(Encounters.tableFor(map),'missing Safari encounter table: '..map)
   local h={w=Collision._widthCells,h=Collision._heightCells,cells={},land={},water={},pools={land={},water={}}}
+  -- The habitat lasts for a visit. Check the current period at each spawn.
+  function h.weights(p) return policy.activeWeights(p,session) end
   local function pool(area,weights,method,biome,first)
     if not area then return end
     local source=area.slots or area.mons or area
@@ -88,11 +90,12 @@ function H.roll(h,biome,random)
   local pools=h.pools[biome]
   if #pools==0 then return end
   local p=pools[1+math.floor(random()*#pools)]
+  local weights=h.weights(p)
   local total=0
-  for _,v in ipairs(p.weights) do total=total+v end
+  for _,v in ipairs(weights) do total=total+v end
   local ticket=random()*total
   for i,row in ipairs(p.slots) do
-    ticket=ticket-p.weights[i]
+    ticket=ticket-weights[i]
     if ticket<0 then
       local lo=row.minLevel or row.level or row[2] or 5
       local hi=row.maxLevel or row.level or row[3] or lo

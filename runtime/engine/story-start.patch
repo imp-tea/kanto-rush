@@ -522,27 +522,14 @@ index a0c3aa0..627b16a 100644
 +  if target > 251 then return false end
    if target <= Evolution.KANTO_SPECIES_END then return true end
    return is_national_unlocked(session) and true or false
-@@ -100,6 +101,5 @@ end
-
- -- pokeemerald/src/pokemon.c:51
--local DAY_EVO_HOUR_BEGIN, DAY_EVO_HOUR_END = 12, 24
--local NIGHT_EVO_HOUR_BEGIN, NIGHT_EVO_HOUR_END = 0, 12
-+local DAY_EVO_HOUR_BEGIN, DAY_EVO_HOUR_END = 6, 18
-
- -- pokefirered/src/pokemon.c:5053
-@@ -111,9 +111,10 @@ local function row_matches_normal(evo, c)
+@@ -110,4 +111,7 @@ local function row_matches_normal(evo, c)
+   elseif m == Evolution.EVO_FRIENDSHIP_DAY or m == Evolution.EVO_FRIENDSHIP_NIGHT then
++    if Evolution.isDaytime then
++      return c.friendship >= 220 and Evolution.isDaytime(c.session) == (m == Evolution.EVO_FRIENDSHIP_DAY)
++    end
      -- pokeemerald/src/pokemon.c:5539
      local hours = local_hours(c.session)
--    if hours == nil or c.friendship < 220 then return false end
-+    if hours == nil then hours = tonumber(os.date("%H")) end
-+    if c.friendship < 220 then return false end
-     if m == Evolution.EVO_FRIENDSHIP_DAY then
-       return hours >= DAY_EVO_HOUR_BEGIN and hours < DAY_EVO_HOUR_END
-     end
--    return hours >= NIGHT_EVO_HOUR_BEGIN and hours < NIGHT_EVO_HOUR_END
-+    return hours < DAY_EVO_HOUR_BEGIN or hours >= DAY_EVO_HOUR_END
-   elseif m == Evolution.EVO_LEVEL then
-     return param <= c.level
+     if hours == nil or c.friendship < 220 then return false end
 diff --git a/src/core/game3/field.lua b/src/core/game3/field.lua
 --- a/src/core/game3/field.lua
 +++ b/src/core/game3/field.lua
@@ -557,6 +544,14 @@ diff --git a/src/core/game3/field.lua b/src/core/game3/field.lua
 +    Field.lock() -- Keep the failure message modal until dismissed.
      print("[game3/field] sweet scent startWild failed: " .. tostring(err))
    end
+diff --git a/src/core/game3/field_view.lua b/src/core/game3/field_view.lua
+--- a/src/core/game3/field_view.lua
++++ b/src/core/game3/field_view.lua
+@@ -2010,3 +2010,4 @@ function FieldView.draw(game, canvasW, canvasH, opts)
+   drawFlashMask(canvasW, canvasH)
+   if opts.fieldEffect then opts.fieldEffect(canvasW, canvasH, opts.actorsOnly, opts.fieldEffectState) end
++  if game.fieldLighting then game.fieldLighting(session, mapDef, canvasW, canvasH, opts.actorsOnly) end
+
 diff --git a/src/core/game3/link/battle.lua b/src/core/game3/link/battle.lua
 index 4f3c956..c44c3ec 100644
 --- a/src/core/game3/link/battle.lua
@@ -1476,6 +1471,18 @@ index 5da3242..515a712 100644
 +            PokedexChrome.drawAreaMarker(m.shape, mapX + m.x - map.x, mapY + m.y - map.y)
              drawn = drawn + 1
            end
+diff --git a/src/ui/game3/start_menu.lua b/src/ui/game3/start_menu.lua
+--- a/src/ui/game3/start_menu.lua
++++ b/src/ui/game3/start_menu.lua
+@@ -501,4 +501,8 @@
+ function StartMenu.draw()
+   if not StartMenu.open then return end
++  local game = StartMenu._game
++  if game and game.drawStartClock and StartMenu._kind == "normal" and not StartMenu._tutorial then
++    game.drawStartClock(StartMenu._session)
++  end
+   local dd = StartMenu._data
+   local ex = dd and dd.extraWindow and StartMenu._ctx and dd.extraWindow(StartMenu._kind, StartMenu._ctx) or nil
 diff --git a/src/ui/game3/title_screen.lua b/src/ui/game3/title_screen.lua
 index 2ae1d33..508031c 100644
 --- a/src/ui/game3/title_screen.lua

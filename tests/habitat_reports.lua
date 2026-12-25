@@ -42,14 +42,21 @@ return function(game)
       expected[id] = expected[id] or {}
       expected[id][map] = true
     end
-    policy.eachWildPool(function(pool)
-      -- Ask the live battle hook what actually occupies the slot table.
-      Events.call("encounter.pick_slot", function() return pool.slots[1] end, pool)
-      if pool.map == "FR_ROUTE_21_SOUTH" and pool.method == "land" then return end
-      for i, slot in ipairs(pool.slots) do
-        if pool.weights[i] > 0 then mark(pool.map, slot.species) end
-      end
-    end)
+    -- The Area list covers both windows, even for a species asleep now.
+    local previous=session.modData.kantoTime
+    for _,period in ipairs({"Day","Night"}) do
+      session.modData.kantoTime=(period=="Day" and 6 or 18)*3600
+      policy.eachWildPool(function(pool)
+        Events.call("encounter.pick_slot", function() return pool.slots[1] end, pool)
+        if pool.map == "FR_ROUTE_21_SOUTH" and pool.method == "land" then return end
+        for i, slot in ipairs(pool.slots) do
+          local when=policy.period[slot.species]
+          assert((pool.weights[i]>0)==(not when or when==period),pool.map.." "..slot.species)
+          if pool.weights[i] > 0 then mark(pool.map, slot.species) end
+        end
+      end)
+    end
+    session.modData.kantoTime=previous
     for map, residents in pairs(policy.stationary) do
       for id in pairs(residents) do mark(map, Pokemon.speciesFromNational(id)) end
     end
@@ -60,6 +67,7 @@ return function(game)
       if maps then
         for _, location in ipairs(entry.locations) do
           assert(maps[location.map] and entry.maps[location.map], Pokemon.name(id).." "..location.map)
+          if policy.period[id] then assert(location.name:find(" - "..policy.period[id],1,true)) end
           maps[location.map] = nil
         end
         assert(not next(maps), "Missing habitat for "..Pokemon.name(id))
@@ -153,6 +161,8 @@ return function(game)
     purchase(session, id)
     local maps, markers, names = viewArea(session,id)
     assert(maps.kanto and next(markers) and names:find("VIRIDIAN FOREST",1,true))
+    if id==165 then assert(names:find("Day",1,true)) end
+    if id==163 then assert(names:find("Night",1,true)) end
     local restored = Schema.fromSaveTable(Schema.toSaveTable(session))
     activate(restored)
     assert(restored.money == 500 and Dex.isSeen(restored.dex,id) and Data.habitatProvider(id).maps[forest])

@@ -68,4 +68,4 @@ A qualifying **level-up at level 40 or higher** replaces the trade for these spe
 
 [Held items](items.md#held-equipment) · [Engine changes for the story build](../../runtime/engine/)
 
-Eevee also evolves by leveling up at 220 friendship. Local time from 6 a.m. to before 6 p.m. gives Espeon, and the remaining hours give Umbreon. Omanyte, Kabuto and Aerodactyl come from fossil revival. Their families produce no Day Care eggs. Marill and Wobbuffet hatch as their own species.
+Eevee also evolves by leveling up at 220 friendship. Check the [in-game clock](encounters.md#day-and-night) in Start. Level up from 6 AM until just before 6 PM for Espeon, or from 6 PM until just before 6 AM for Umbreon. Omanyte, Kabuto and Aerodactyl come from fossil revival. Their families produce no Day Care eggs. Marill and Wobbuffet hatch as their own species.

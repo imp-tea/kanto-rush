@@ -128,6 +128,30 @@ return function(game)
       assert(victreebel and victreebel.maps.FR_SAFARI_ZONE_EAST)
     end
   end
+  local function verifyPeriods()
+    local Events = require("src.mods.Runtime")
+    local Runtime = require("src.core.game3.runtime")
+    local Encounters = require("src.core.game3.encounters")
+    local map = "FR_ROUTE_2"
+    local misses = {["163"]=20000}
+    local session = {modData={kantoWildMisses={[map]=misses}}}
+    Runtime.session,game.session=session,session
+    for _,case in ipairs({{21599,true},{21600,false},{64799,false},{64800,true}}) do
+      session.modData.kantoTime=case[1]
+      local enc = assert(Encounters.rollSweetScent(map,"land"))
+      assert((enc.species==163)==case[2])
+      local pool = enc.wildPool
+      local enabled={}
+      for i,slot in ipairs(pool.slots) do
+        if pool.weights[i]>0 then enabled[slot.species]=true end
+      end
+      assert(enabled[16] and (enabled[163] or false)==case[2] and enabled[167]==enabled[163])
+      local before=misses["163"]
+      Events.emit("encounter.pool_seen",{session=session,pool=pool,seen={16}})
+      assert(misses["163"]==before+(case[2] and 1 or 0))
+    end
+    print("PASS Sweet Scent, nighttime residents and streaks across both boundaries")
+  end
   local function verifyCatchRates()
     local Catching = require("src.core.game3.battle.catching")
     local Schema = require("src.core.game3.save_schema_firered")
@@ -240,12 +264,35 @@ return function(game)
     for _,id in ipairs({138,139,140,141,142}) do
       assert(Breeding.compatibility({{species=id,personality=0},{species=132,personality=1}},session)==0)
     end
-    local date = os.date
-    for _,case in ipairs({{"05",197},{"06",196},{"17",196},{"18",197}}) do
-      os.date = function(fmt,...) if fmt=="%H" then return case[1] end return date(fmt,...) end
-      assert(Evolution.levelTarget(eevee,session)==case[2], "Eevee at "..case[1])
+    local clock = module("world_clock")
+    assert(clock.label(session)=="8:00 AM")
+    for _,case in ipairs({
+      {0,197,"12:00 AM"}, {6*3600-1,197,"5:59 AM"}, {6*3600,196,"6:00 AM"},
+      {12*3600,196,"12:00 PM"}, {18*3600-1,196,"5:59 PM"}, {18*3600,197,"6:00 PM"},
+    }) do
+      session.modData.kantoTime=case[1]
+      assert(clock.label(session)==case[3])
+      assert(Evolution.levelTarget(eevee,session)==case[2], "Eevee at "..case[3])
     end
-    os.date = date
+    eevee.friendship,eevee.happiness=219,219
+    assert(not Evolution.levelTarget(eevee,session))
+    session.modData.kantoTime=86399
+    local decode=require("src.core.SaveSerializer").decode
+    local restored=Schema.fromSaveTable(assert(decode(encode(Schema.toSaveTable(session)))))
+    assert(restored.modData.kantoTime==86399)
+    clock.step({phase="field",session=restored})
+    assert(restored.modData.kantoTime==0 and session.modData.kantoTime==86399)
+    for _,h in ipairs({5,5.5,6,6.5,7}) do
+      session.modData.kantoTime=h*3600
+      local night,warm=clock.light(session)
+      session.modData.kantoTime=(24-h)*3600
+      local sunset,glow=clock.light(session)
+      assert(night==sunset and warm==glow)
+      if h==5 then assert(night==1 and warm==0)
+      elseif h==7 then assert(night==0 and warm==0)
+      else assert(night>0 and night<1 and warm>0) end
+    end
+    print("PASS game clock, save, midnight, twilight and friendship evolution boundaries")
     assert(Breeding.eggSpecies(184)==183 and Breeding.eggSpecies(202)==202)
     local old = Pokemon.speciesFromNational(252)
     assert(not Party.giveMon(session,old,5))
@@ -393,6 +440,7 @@ return function(game)
     end
     total, lowest, highest = total + early, math.min(lowest,early), math.max(highest,early)
   end
+  verifyPeriods()
   verifyCatchRates()
   verifyEarlyCatches()
   verifyLiveForest(nil)

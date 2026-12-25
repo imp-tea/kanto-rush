@@ -38,6 +38,10 @@ return function(game, policy)
       end
       if entry.maps[map] then return end
       local location = locations[map]
+      local period = policy.period[species]
+      if period then
+        location = {map=map, area=location.area, name=location.name.." - "..period}
+      end
       entry.maps[map] = true
       table.insert(entry.locations, location)
       if location.area then

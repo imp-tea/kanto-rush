@@ -155,13 +155,18 @@ return function(game)
     loadProfile(1)
     assert(game.session.name=="LEAF" and game.session.money==1234 and #game.session.party==0)
     waitFor("field quick save",function() return game:quickSaveAllowed() end,function() frames(2) end,300)
+    local t=assert(game.session.modData.kantoTime)
+    assert(t>=8*3600 and t<9*3600, "Older trainers should start in the morning")
+    game.session.modData.kantoTime=21*3600+17
     game.session.money=1357
     game:keypressed("f1");game:keyreleased("f1")
     old=assert(love.filesystem.read(oldFile))
     assert(Saves.load().money==1357)
     game.session.money=123
+    game.session.modData.kantoTime=0
     game:keypressed("f2");game:keyreleased("f2")
     assert(game.session.money==1357, "F2 reloaded another profile")
+    assert(game.session.modData.kantoTime==21*3600+17, "F2 lost the saved clock")
     goToTitle()
     loadProfile(2)
     assert(game.session.party[1].species==4 and game.session.map=="FR_OAKS_LAB")

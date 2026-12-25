@@ -87,6 +87,8 @@ If the opening matchup stalls, hold **Back** on the controller or **R** on the k
 
 Use the left stick or D-pad to navigate the title menu, the Start menu and the Combat Lab editor.
 
+**Start** shows your trainer’s [in-game clock](encounters.md#day-and-night) in the upper left. The sun marks daytime and the crescent marks night. The clock pauses while you browse the menu.
+
 **Start → Tips** opens a pocket guide while exploring. Up and Down jump between **Field**, **Battle**, **Status** and **Kanto**. Left and Right page through tips, including the controls for Fly and where to buy [habitat reports](encounters.md#why-the-odds-change). Confirm advances to the next tip. Back returns to the same Start menu row.
 
 **Summary → Skills** shows your Pokémon’s passive. Press A on a controller, press Z or Enter on a keyboard, or click the ability to read its [full effect](passives.md). Left and Right show the other abilities available to that species. Browsing leaves your current ability alone.

@@ -21,7 +21,8 @@ return function(mod,policy)
     -- All level slots of a species receive the same relative adjustment.
     local weights,sum={},0
     for i,row in ipairs(pool.slots) do
-      local weight=(pool.weights[i] or 1)*missGrowth^((misses[species(row)] or 0)-maxMisses)
+      local weight=pool.weights[i] or 1
+      if weight>0 then weight=weight*missGrowth^((misses[species(row)] or 0)-maxMisses) end
       weights[i]=weight
       sum=sum+weight
     end
@@ -49,7 +50,11 @@ return function(mod,policy)
   mod.hooks:wrap('encounter.pick_slot',function(nextHook,pool)
     local session=Runtime.getSession()
     policy.resolvePool(pool,session)
-    return F.pick(session,pool,function()return Rng.Random()/65536 end) or nextHook()
+    pool.weights=policy.activeWeights(pool,session)
+    -- The native picker defaults to slot one for a zero total.
+    for _,weight in ipairs(pool.weights) do
+      if weight>0 then return F.pick(session,pool,function()return Rng.Random()/65536 end) or nextHook() end
+    end
   end)
   mod.hooks:wrap('encounter.admit_random',function(nextHook)
     return nextHook() and Rng.Random()<32768
