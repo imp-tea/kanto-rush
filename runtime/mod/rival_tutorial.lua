@@ -1,5 +1,5 @@
 -- Short, acknowledged guidance over the live combat HUD, after the intro cry.
-return function(library,paginate)
+return function(library,paginate,bindings)
  local T={}
  function T.prepare(s)
   if not s.firstBattle then return end
@@ -11,20 +11,27 @@ return function(library,paginate)
     highlights[#pad]=highlight
    end
   end
-  page('Combat Tutorial:')
-  page('Use the left stick to move, and the A button to dodge!',
-       'Use WASD to move, and Space to dodge!')
-  page('Click the right stick to toggle lock-on;', 'Press Q to toggle lock-on;')
-  page('You can move the right stick to aim manually.', 'You can use IJKL to aim manually.')
-  page('Use the bumpers and triggers to activate moves!', 'Use 1, 2, 3 and 4 to activate moves!', 'moves')
+  local function instruction(template,highlight)
+   local function render(keyboard)
+    return (template:gsub("{([%w_]+)}",function(id)
+     if id=="walk" then return keyboard and "the arrows" or "the left stick" end
+     if id=="aim" then return bindings.aimHint(keyboard) end
+     return bindings.hint(id,keyboard)
+    end))
+   end
+   page(render(false),render(true),highlight)
+  end
+  page('Combat Tutorial')
+  instruction('Use {walk} to move and {a} to dodge!')
+  instruction('Press {rightstick} to toggle lock-on.')
+  instruction('Use {aim} to aim manually.')
+  instruction('Use {leftshoulder}, {rightshoulder}, {triggerleft} and {triggerright} to activate moves!', 'moves')
   page("Open SUMMARY, then KNOWN MOVES to assign battle moves.")
-  page('Use the D-pad to cycle between items and party members!',
-       'Use Z / C to select items, and [ / ] to select party members!', 'selectors')
-  page('Press X to use the selected item, and Y to change Pokemon.',
-       'Press X to use the selected item, and Tab to change Pokemon.')
+  instruction('Use {dpup} / {dpdown} to select items and {dpleft} / {dpright} to select party members!', 'selectors')
+  instruction('Press {x} to use the selected item and {y} to change Pokemon.')
   page('Watch your stamina - moves and dodges deplete it!', nil, 'stamina')
   if s.canConcede then
-    page('Hold Back to concede this practice battle.', 'Hold R to concede this practice battle.')
+    instruction('Hold {back} to concede this practice battle.')
   end
   page('Good luck!')
   s.tutorial={pad=pad,keys=keys,highlights=highlights,index=0}
@@ -39,8 +46,8 @@ return function(library,paginate)
   local first=paginate('Sometimes, multiple Pokemon will attack!')
   local pad,keys={},{}
   for _,page in ipairs(first)do pad[#pad+1]=page;keys[#keys+1]=page end
-  for _,page in ipairs(paginate('Use B to cycle between different targets.'))do pad[#pad+1]=page end
-  for _,page in ipairs(paginate('Use E to cycle between different targets.'))do keys[#keys+1]=page end
+  pad[#pad+1]='Use '..bindings.hint("b",false)..' to cycle targets.'
+  keys[#keys+1]='Use '..bindings.hint("b",true)..' to cycle targets.'
   s.tutorial={pad=pad,keys=keys,highlights={},index=0,group=true}
  end
  function T.update(s)

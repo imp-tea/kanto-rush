@@ -193,7 +193,7 @@ return function(K,Model,dodgeCost,Behavior,Trial,Prediction)
   if a.stamina<cheapest+reserve+4 then reserve=0 end
   b.reserve=reserve;a.aiReserve=reserve
   if a.stamina<cheapest then t.refilling=true end
-  if a.stamina>=math.min(100,cheapest+2)then t.refilling=false end
+  if a.stamina>=math.min(a.maxStamina,cheapest+2)then t.refilling=false end
   -- Recovery is a preference, not a refusal to defend an affordable opening.
   if close then for _,d in ipairs(descs)do
    if d.damage>0 and Model.legal(w,a,d,reserve) and Model.inRange(a,o,d,a.x,a.y)

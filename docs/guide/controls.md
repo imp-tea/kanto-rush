@@ -40,7 +40,7 @@ Face the other trainer, press Enter or A and choose **Battle**. Use the arrows o
 | --- | --- | --- |
 | Trainer items | Off | Each trainer gets one Potion, one Full Heal and one Ether for the whole battle. Use **Z** and **C** or D-pad up and down to choose, then **X** to use the item on your active Pokémon. An item with no effect stays in the kit. |
 | Held items | On | Pokémon keep the effects of their held items during the match. Turn this off to set them aside temporarily. |
-| Equalize strength | Off | Each eligible Pokémon starts at Level 50 with full HP. Each stat keeps half its earned EVs, rounded down. Species, evolution, IVs, nature, passives and equipped moves stay the same. |
+| Equalize strength | Off | Each eligible Pokémon starts at Level 50 with full HP. Stamina uses level 50 and the original met level, capped at 50. Each stat keeps half its earned EVs, rounded down. Species, evolution, IVs, nature, passives and equipped moves stay the same. |
 
 For example, a Pokémon with 252 Special Attack EVs fights with 126. That adds 15 or 16 points to Special Attack at Level 50 with a neutral nature. The rest of the EVs stay where you trained them, each at half value. A Squirtle still uses Squirtle’s base stats, and a Blastoise uses Blastoise’s.
 
@@ -85,7 +85,7 @@ If the opening matchup stalls, hold **Back** on the controller or **R** on the k
 
 ## On foot
 
-Use the left stick or D-pad to navigate the title menu, the Start menu and the Combat Lab editor.
+Use the left stick or D-pad to navigate the title menu, the Start menu and the Combat Lab editor. The tables below show the defaults. [Change your controls](#changing-controls) from **Start → Option → Controls**.
 
 **Start** shows your trainer’s [in-game clock](encounters.md#day-and-night) in the upper left. The sun marks daytime and the crescent marks night. The clock pauses while you browse the menu.
 
@@ -104,9 +104,9 @@ Use the left stick or D-pad to navigate the title menu, the Start menu and the C
 | Take off with an eligible party member / try to land | Click left stick | Use Fly from the party menu / Confirm to land |
 | Save or reload in the field | In-game save menu / Continue from title | F1 saves, F2 reloads |
 
-LT and RT leave game speed alone on foot by default. You can assign speed controls to the triggers in the bindings menu.
+When you stop walking, Murkrow keeps flapping, Gastly’s vapors drift and Charmander’s tail flame flickers. Dugtrio follows you with all three heads visible above a small mound.
 
-Practice requires a healthy, visible lead follower and room to deploy. While you control your Pokémon, its species and [Speed stat](battle.md#does-speed-matter) set the same walking pace as in battle. Try your four moves against the ground or cover, then press X again. The camera pans back to Red while your Pokémon runs to its follower position. If the path is blocked, it fades back into place.
+Practice requires a healthy, visible lead follower and room to deploy. While you control your Pokémon, its species and [Speed stat](battle.md#does-speed-matter) set the same walking pace as in battle. Try your four moves against the ground or cover, then press your Practice button again or use Pause to return. If you also use the Practice button to move, aim or attack, use Pause to return. The camera pans back to Red while your Pokémon runs to its follower position. If the path is blocked, it fades back into place.
 
 Practice uses a copy of the lead. Red handles doors, dialogue and item use. With the Cascade Badge, a follower using Cut can actually clear a nearby Cut tree. [Practice](../../runtime/mod/field_practice.lua) · [Flight guide](travel.md)
 
@@ -133,15 +133,15 @@ Practice uses a copy of the lead. Red handles doors, dialogue and item use. With
 
 **Pausing to choose.** Browsing the item or teammate selector freezes the fight. Another action or deliberate stick movement resumes it. If you pause with Start (P or Esc), you can still browse both selectors. Press Y (Tab) to resume and switch, X to resume and use the selected item, or Start again to resume without acting. Switching requires a healthy teammate, a finished action and a ready switch timer. The shared switch cooldown is three seconds.
 
-**Spending stamina.** Fighters have 100 stamina. An ordinary dodge costs 10. Spending stamina on a move starts a one-second recovery delay. A dodge leaves that delay alone. The base recovery rates are 14 per combat second on the field and 8 on the bench. A short sidestep can be a better answer to a wide, slow shot than spending your last dodge. [Stamina](../../runtime/mod/stamina.lua) · [Battle input](../../runtime/mod/main.lua) · [Trainer distance](../../runtime/mod/battle_flow.lua)
+**Spending stamina.** Each Pokémon has its own [stamina maximum and recovery rate](battle.md#how-stamina-grows). An ordinary dodge costs 10. Spending stamina on a move starts a one-second recovery delay. A dodge leaves that delay alone. Base recovery is 13–15 per combat second on the field and 8 on the bench. A short sidestep can be a better answer to a wide, slow shot than spending your last dodge. [Stamina](../../runtime/mod/stamina.lua) · [Battle input](../../runtime/mod/main.lua) · [Trainer distance](../../runtime/mod/battle_flow.lua)
 
 ## Known Moves
 
-On foot, open the lead’s moves with LB, Y or M. For another Pokémon, choose **Summary → Known Moves**. The first four rows are your equipped slots. Hold Up or Down to scroll, or click a red arrow to reveal the next row. The preview shows stamina (STA) and cooldown (CD).
+On foot, open the lead’s moves with LB, Y or M. For another Pokémon, choose **Summary → Known Moves**. The first four rows are your equipped slots. Hold Up or Down to scroll, or click a red arrow to reveal the next row. The preview shows the move’s cost (STA) and cooldown (CD). Below the list, **Max STA** and **+…/s** show the Pokémon’s capacity and active recovery rate.
 
 - **Read a move.** Highlight it and press Right, click the preview or choose **View Details**. Scroll with Up and Down. Left and Right cycle through moves, skipping empty slots. Reach is in pixels, with 16 pixels per tile.
 - **Assign a move.** Choose **Assign to Slot** and move the blue cursor to see which move you’ll replace. Confirm to set it, or go back to leave the slots alone. You can also click a destination.
-- **Use a shortcut.** From the list or slot picker, press LB, RB, LT, RT or the matching number key (1–4) to equip the highlighted move immediately. Moving an equipped move frees its previous slot. The replaced move stays in the list.
+- **Use a shortcut.** From the list or slot picker, press LB, RB, LT, RT or the matching number key (1–4) to equip the highlighted move immediately. These shortcuts follow your battle bindings. If a button also navigates the menu, use **Assign to Slot** instead. Moving an equipped move frees its previous slot. The replaced move stays in the list.
 
 When a Pokémon learns a move, you can decline immediate assignment and equip it later. Taught moves and input assignments follow the individual into PC storage. Replacing a native PP move is a separate decision. During a forced replacement you can inspect the list before choosing the next fighter. [Move list and detail screen](../../runtime/mod/summary_moves.lua) · [Learning and loadouts](../../runtime/mod/loadout.lua)
 
@@ -149,17 +149,29 @@ When a Pokémon learns a move, you can decline immediate assignment and equip it
 
 For example, a Charmander taught Cut at Lv. 12 learns Wide Slash at Lv. 17 and Vacuum-Cut at Lv. 22, even if it evolves into Charmeleon at Lv. 16. On older saves, Pokémon that already know Cut start counting from their level when you first load the save after updating. Carrying HM01 alone grants neither move.
 
+## Changing controls
+
+Open **Start → Option → Controls**. Left and Right switch between **Battle**, **Team**, **Aim**, **Field**, **Menus** and **Walk**. Use Up and Down to highlight an action.
+
+1. Press **A** or **Enter**, or click the action.
+2. Press the key or gamepad button you want to use. Only that device’s column changes. For example, to dodge with a back grip, choose **Battle → Dodge** and squeeze the grip.
+3. If another action uses that input, check the proposed swap before confirming. To cancel while listening, hold **B**, press **Esc**, click or wait eight seconds. A quick tap of B assigns it.
+
+Changes are saved immediately and apply to every trainer in this installation. **Reset all** restores both columns after confirmation. The arrow keys, Enter and Backspace still work in menus. The left and right sticks still move and aim in battle.
+
+**Extra buttons and Steam Deck grips.** Try the button directly first. A separate controller button can appear as a number such as **Btn 17**. If the game sees a duplicate button or nothing at all, use [Steam Input](https://partner.steamgames.com/doc/features/steam_controller/legacy_mode) to send **F6** from **L4**, **F7** from **R4**, **F8** from **L5** and **F9** from **R5**. Then assign the grips in Controls. Kanto Rush shows them in the Gamepad column as L4, R4, L5 and R5.
+
 ## Options and display
 
 | Setting | Where to change it | What changes |
 |---|---|---|
 | Battle Camera | Start → Option → Battle Options → Battle Camera | [Dynamic](battle.md#how-the-battle-camera-follows-you) adjusts the zoom and shows knockout close-ups. Static keeps your usual map zoom. New games start on Dynamic. |
 | Party EXP Share | Start → Option → Battle Options → Party EXP Share | Off by default. Participants and Exp. Share holders earn EXP. Turn it on to split the base award among all eligible party members. Lucky Egg boosts its holder’s award either way. |
-| Zoom | Option → Extras → Zoom, or − / = | Changes how many tiles fit in view. A wider view helps track Red or a second opponent. |
+| Zoom | − / = or the mouse wheel | Changes how many tiles fit in view. A wider view helps track Red or a second opponent. |
 | Windowed / borderless | Option → Video → Video Mode, or F11 | Toggles the display mode. Some Mac keyboards require Fn–F11. |
-| Text speed | Option → Speed → Text Speed | The mod initializes the normal default to fast. You can change it afterward. |
+| Performance | Start → Option → Performance | Low caps the frame rate at 60 FPS and limits how far you can zoom out. |
 | Tactical readout | F5 in a normal field battle | Toggles the opponent diagnostic. Useful when checking why an opponent held position or chose a move. |
 
-Under **Option**, **Controls** lets you rebind the engine’s navigation buttons. Combat has the dedicated move and aiming inputs above. **Speed** groups text and game-speed settings. **Audio** includes separate music and sound-effect volume. **Video** holds window mode, layout, frame-rate and sync options. **Graphics** holds frame and shader choices, and **Extras** includes zoom.
+Under **Option**, **Audio** has separate music and sound-effect volume controls. **Video** holds window mode, layout, frame-rate and sync options. **Graphics** lets you choose the window frame.
 
 For a separate test save, pass `--identity kanto-rush-test` to the OS Setup script. Open `Play-Kanto-Rush-test` for that save, or the regular Play launcher for your story save. [Test profiles](../development.md#set-up-a-development-profile) · [Party sharing](../../runtime/mod/party_share.lua)

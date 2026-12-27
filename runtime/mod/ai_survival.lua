@@ -126,7 +126,7 @@ return function(K,M)
    local healing=math.min(.25,missing)*5
    local haste=M.remaining(a,'haste')<1 and .65 or 0
    local guard=M.remaining(a,'moon_guard')<1 and o.attackCategory and .9 or 0
-   local stamina=M.remaining(a,'moon_stamina')<1 and math.min(1,(100-a.stamina+d.cost)/50) or 0
+   local stamina=M.remaining(a,'moon_stamina')<1 and math.min(1,(a.maxStamina-a.stamina+d.cost)/50) or 0
    local benefit=(healing+haste+guard+stamina)/4
    return benefit>.35 and benefit or nil,'Moonlight has little expected benefit'
   elseif d.survival=='belly_drum' then

@@ -132,7 +132,8 @@ return function(sim,ground,moveCost,behaviors,dodgeCost,tactical)
     snap.hurtX,snap.hurtY,snap.hurtRadius=target.hurtX,target.hurtY,target.hurtRadius
     snap.maxHP=target.maxHP;snap.hp=math.ceil(target.hp/target.maxHP*4)/4*target.maxHP
     -- Public resource bars, deliberately rounded up and delayed like HP.
-    snap.stamina=math.ceil((target.stamina or 100)/25)*25
+    snap.maxStamina=target.maxStamina
+    snap.stamina=math.ceil(target.stamina/target.maxStamina*4)/4*target.maxStamina
     snap.sleep,snap.weaken=target.sleep,target.weaken;snap.statuses={}
     if w.mistyStats then
       snap.mistyStages={}
@@ -656,7 +657,7 @@ return function(sim,ground,moveCost,behaviors,dodgeCost,tactical)
   local o=b.observed
   if not o or not o.visible then a.aiAim=nil;return {}end
   local hpPressure=o.hp/o.maxHP<=.25 and 1 or (o.hp/o.maxHP<=.5 and .35 or 0)
-  local staminaPressure=(o.stamina or 100)<=25 and .8 or 0
+  local staminaPressure=o.stamina and o.stamina<=o.maxStamina/4 and .8 or 0
   b.aggression=math.max(hpPressure,staminaPressure,b.baseAggression)
   if a.stamina<45 or a.hp/a.maxHP<.25 then b.aggression=b.aggression*.35 end
   -- Keep a reserve even when pressing an advantage; adaptation can still raise it.
@@ -750,7 +751,7 @@ return function(sim,ground,moveCost,behaviors,dodgeCost,tactical)
    b.decisions=b.decisions+1;b.nextDecision=now+random(b,.09,.14)*b.tempo
    local cheapest=math.huge
    for _,key in pairs(a.moves)do cheapest=math.min(cheapest,cost(w,key,a))end
-   local refill=math.min(100,math.max(b.profile.refill,cheapest+b.reserve+8))
+   local refill=math.min(a.maxStamina,math.max(b.profile.refill,cheapest+b.reserve+8))
    if not next(a.moves) then phase(b,'watch',now,1,'No equipped moves')
    elseif b.phase=='recover' and a.stamina<refill then
     b.reason='Refill stamina before recommitting'

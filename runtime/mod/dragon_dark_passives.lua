@@ -73,7 +73,7 @@ return function(s, kernel, has, moveType, combinationPercent)
     elseif has(owner, "siphon") and not cast.siphoned and w.time >= (siphonReady[mon] or 0) and target.stamina > 0 then
       local stolen = math.min(5, target.stamina)
       target.stamina = target.stamina - stolen
-      owner.stamina = math.min(100, owner.stamina + stolen)
+      owner.stamina = math.min(owner.maxStamina, owner.stamina + stolen)
       w.passiveUsed(owner)
       siphonReady[mon], cast.siphoned = w.time + 5, true
     end

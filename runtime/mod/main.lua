@@ -81,6 +81,9 @@ mod.events:on("save.loading", function(event)
   if md and md.kantoPendingShuffleSeed then
     md.kantoWildShuffle=WildShuffle.roll(storyGame,EncounterPolicy,md.kantoPendingShuffleSeed)
     md.kantoPendingShuffleSeed=nil
+  elseif md and md.kantoWildShuffle and not md.kantoWildShuffle.mountainShuffle then
+    local plan=md.kantoWildShuffle
+    if plan.seed and plan.maps then WildShuffle.roll(storyGame,EncounterPolicy,plan.seed,plan) end
   end
 end)
 EncounterPolicy.frequency=module("wild_frequency.lua")(mod,EncounterPolicy)
@@ -135,10 +138,13 @@ Misty.Held = module("held_items.lua")
 Misty.Held.evolutions(mod)
 local FieldDamage = module("damage.lua",nativeMove,Misty.Stats,kernel.behaviors,Misty.Held)
 local Balance = module("balance.lua")
-Misty.Rewards=module("reward_flow.lua")(library,Loadout,Sim,FieldDamage)
+local Stamina = module("stamina.lua")
+Misty.Rewards=module("reward_flow.lua")(library,Loadout,Sim,FieldDamage,Stamina)
 Misty.Rewards.watchDaycare(mod)
 mod.hooks:wrap("party.rare_candy_moves",Misty.Rewards.rareCandyMoves)
-module("party_share.lua")(mod)
+Misty.SummaryUI=module("summary_ui.lua")
+Misty.Bindings=module("bindings.lua")
+module("party_share.lua")(mod,module("controls_menu.lua",mod,Misty.Bindings,Misty.SummaryUI))
 module("field_dialogue.lua")(mod)
 module("starter_balls.lua")(mod,Loadout)
 mod.hooks:wrap("intro.start_at_oak",function() return true end)
@@ -158,7 +164,6 @@ do
   end)
 end
 local RockTerrain = module("rock_terrain.lua",nativeMove)
-local Stamina = module("stamina.lua")
 local Channel = module("channel.lua")(kernel,Stamina)
 local Revision = module("move_revision.lua")(kernel,Stamina,Channel)
 local EarlyMoves = module("early_moves.lua")(kernel,Channel)
@@ -317,7 +322,7 @@ local AimIndicator = module("aim_indicator.lua")
 local AttackIndicator = module("attack_indicator.lua")(kernel,Vines,RockTerrain,ZoneMoves,FinisherMoves,Misty.Ground)
 local SpriteFitting = module("sprite_fitting.lua")(kernel)
 Misty.attachFeed=module("combat_feed.lua")
-local CombatControls=module("combat_controls.lua")(kernel,Loadout,Items,HudStyle)
+local CombatControls=module("combat_controls.lua")(kernel,Loadout,Items,HudStyle,Misty.Bindings)
 local view = module("view.lua")(mod,library,kernel,ground,Items,Cinematic,Impact,Transfer,AimIndicator,Vines,Electric,Emitters,AttackIndicator,SpriteFitting,SetupMoves,ZoneMoves,TrickMoves,FinisherMoves,CombatControls,ComplexMoves,Misty.Stats,Misty.Status,Misty.Flow,Misty.Shots,Misty.Ground,Water,Misty.Highlight,Misty.Vermilion,Misty.Finale,module("confusion_view.lua"),Misty.TowerGhost,module("safari_view.lua"),Misty.Safari.pilot,Misty.Flames,Misty.SteelMoves,Misty.DragonMoves,Misty.MoveArt)
 module("old_man.lua")(mod,library,kernel,SoundBank,CombatAudio,Misty.Capture,Misty.Highlight)
 module("sleeping_snorlax.lua")(mod,view.fieldBody)
@@ -329,7 +334,7 @@ do
   local habitat=module("safari_habitat.lua")
   local wildlife=module("safari_wildlife.lua")(habitat,library,kernel.combat_shapes,Water)
   local fieldView=module("safari_overworld_view.lua")(library,view.fieldBody,module("safari_view.lua").props,CombatControls,Water)
-  Misty.Wildlife=module("safari_overworld.lua")(mod,habitat,wildlife,fieldView,EncounterPolicy,Misty.Capture)
+  Misty.Wildlife=module("safari_overworld.lua")(mod,habitat,wildlife,fieldView,EncounterPolicy,Misty.Capture,Misty.Bindings)
 end
 Misty.Log=module("play_log.lua")(mod,function() return active end)
 local layerId="kanto_field_battle"
@@ -440,7 +445,7 @@ local function bind(s,actor,mon)
   actor.unownForm=dex==201 and unownKey(mon.personality) or nil
   actor.moves=s.unionSeat and mon.unionMoves or actor.id~=1 and enemyMoves(s,mon) or s.dojoRosterMoves and s.dojoRosterMoves[mon]
     or Loadout.equipped(s.game.session,mon)
-  actor.stamina=100
+  Stamina.bind(s,actor,mon)
   Misty.Log.event("combat.bind",{actor=actor.id,species=dex,level=mon.level})
   resetCooldowns(actor)
   Misty.Vermilion.enter(s.world,actor)
@@ -664,12 +669,12 @@ end
 local function recover(s,dt)
   s.swapRemaining=math.max(0,s.swapRemaining-dt)
   for i=2,#s.world.actors do local foe=s.world.actors[i]
-    if foe.hp>0 then Stamina.recover(foe,dt,14*(s.leaderTuning and s.leaderTuning.stamina or 1)*(foe.statuses.numb and .5 or 1))end
+    if foe.hp>0 then Stamina.recover(foe,dt,false,s.leaderTuning and s.leaderTuning.stamina)end
   end
   for slot,a in pairs(s.fighters) do
     if a.hp>0 then
       local benched=slot~=s.slot
-      Stamina.recover(a,dt,(benched and 8 or 14)*(a.statuses.numb and .5 or 1))
+      Stamina.recover(a,dt,benched)
       if benched then
         for key,t in pairs(a.cooldowns) do a.cooldowns[key]=math.max(0,t-dt) end
         a.dodgeCooldown=math.max(0,a.dodgeCooldown-dt)
@@ -718,7 +723,7 @@ local function dialoguePages(speech)
   local ir=type(speech)=="table" and speech or TextIR.fromAscii(speech or "")
   return TextIR.splitPages(TextIR.toTextBox(ir,{maxWidth=208}))
 end
-Misty.Tutorial=module("rival_tutorial.lua")(library,dialoguePages)
+Misty.Tutorial=module("rival_tutorial.lua")(library,dialoguePages,Misty.Bindings)
 
 local function throwBall(s,ballId,contactChance,confirmed)
   if s.trainerId then notice(s,"You can only catch wild Pokemon.");return end
@@ -1116,7 +1121,7 @@ do
   })
   local check=module("union_validation.lua")(library)
   local match=module("union_match.lua")(module("union_team.lua")(check,Loadout),
-    module("union_controls.lua"),battle,module("union_rollback.lua"),module("union_battle_view.lua")(view,Cinematic,CombatMeters,PortraitHUD,FinisherMoves.memory,CombatControls))
+    module("union_controls.lua",Misty.Bindings),battle,module("union_rollback.lua"),module("union_battle_view.lua")(view,Cinematic,CombatMeters,PortraitHUD,FinisherMoves.memory,CombatControls))
   module("union_private.lua")(mod,module("union_motion.lua"),
     module("union_trade.lua")(module("union_offer.lua")(library,Loadout,check),module("union_trade_view.lua"),match))
 end
@@ -1510,7 +1515,6 @@ mod.hooks:wrap("render.hud",function(nextHook,game,viewport)
   if active and Stack.top() and Stack.top().mod==active then view.hud(active,viewport) end
 end)
 local menuKeyboard=false
-Misty.SummaryUI=module("summary_ui.lua")
 module("field_help.lua",Misty.SummaryUI,module("tips.lua"),Misty.Passives,function()return menuKeyboard end)(mod)
 local moveSummaries=module("move_summaries.lua")
 module("machines.lua")(mod,library,Loadout,nativeMove,function()return menuKeyboard end,Misty.Rewards,
@@ -1530,7 +1534,7 @@ mod.hooks:wrap("ui.move_description",function(nextHook,id,name)
   return category:gsub("^%l",string.upper)..". "..brief
 end)
 local movePageFor=module("summary_moves.lua")(library,Loadout,function() return menuKeyboard end,moveSummaries,
-  Misty.SummaryUI,module("move_details.lua",Misty.SummaryUI,Loadout,nativeMove,kernel.behaviors,Balance))
+  Misty.SummaryUI,Stamina,module("move_details.lua",Misty.SummaryUI,Loadout,nativeMove,kernel.behaviors,Balance),Misty.Bindings)
 mod.hooks:wrap("ui.summary.moves",function(nextHook,session,mon,access)
   return movePageFor(session,mon,access) or nextHook(session,mon,access)
 end)
@@ -1621,7 +1625,7 @@ local function startPractice(game,keyboard,pad)
   s.fieldViewOptions=function(width,height)return view.field(s,width,height)end
   s.followerHidden=s.ground.follower.hidden
   s.ground.follower.hidden=true
-  game.input:reset()
+  Misty.Bindings.resetInput()
   active=s
   Stack.push(layerId,s,{isMenu=true})
   return true
@@ -1635,7 +1639,7 @@ local function editingMoves()
   end
 end
 
-local moveSlot={leftshoulder=1,rightshoulder=2,triggerleft=3,triggerright=4}
+local moveSlot=Misty.Bindings.moveSlot
 local function advanceMessage(s)
   if s.introPrompt then
     if s.towerGhost and Misty.TowerGhost.advance(s) then return end
@@ -1698,7 +1702,7 @@ local function press(s,button)
   if s.cut or s.intro>0 or s.tutorial or s.world.winner or s.outcome or s.ball then return end
   if s.towerGhost=='hidden' and button~='back' and button~='start' and button~='dpup' and button~='dpdown'
       and not (button=='x' and Items.isEscape(s.item)) then
-    if moveSlot[button] or button=='x' then notice(s,"Too scared to fight! Hold Back / R to run.") end
+    if moveSlot[button] or button=='x' then notice(s,"Too scared to fight! Hold "..Misty.Bindings.hint("back",s.keyboard).." to run.") end
     return
   end
   if s.safari and button~="start" and button~="back" then
@@ -1764,23 +1768,53 @@ local function press(s,button)
   end
 end
 local axes={leftx="lx",lefty="ly",rightx="rx",righty="ry"}
-local function releaseSafariItem(s,button)
-  if s.safari and s.safari.pilot then Misty.Safari.pilot.release(s,button,throwBall) end
+-- Keep the physical source separate from the logical action. Releasing a
+-- trigger must not interrupt a channel still held on the keyboard.
+local function battleInput(s,physical,phase,pad)
+  if not phase then return end
+  local down=phase=="pressed"
+  local button=Misty.Bindings.battle(physical,pad)
+  if s.practice then
+    if physical==Misty.Bindings.practiceExit(pad) or button=="start" then button="x"
+    elseif button=="x" then return end
+  end
+  if down then s.keyboard=not pad end
+  local navigation=pad and s.game.input.padBindings or s.game.input.keyBindings
+  if down and navigation[physical]=="a" and not s.transfer and Cinematic.message(s) then
+    press(s,"a")
+    return
+  end
+  if not button or not Misty.Bindings.track(s.keys,physical,pad,button,down) then return end
+  if button:sub(1,4)=="key_" then
+    s.keys[button:sub(5)]=down
+    if down then press(s,nil) end
+    return
+  end
+  s.held[button]=down
+  if down then press(s,button)
+  elseif s.safari and s.safari.pilot then
+    Misty.Safari.pilot.release(s,button,throwBall)
+  end
+end
+local function fieldShortcut(game,button,pad,joystick)
+  local action=Misty.Bindings.field(button,pad)
+  if action=="fly" then return useFlyShortcut(game) end
+  if action=="practice" then return startPractice(game,not pad,joystick) end
+  if (action=="party" or action=="moves") and fieldShortcutReady(game) and not Battle.isActive() then
+    return openPartyShortcut(game,action=="moves")
+  end
 end
 mod.hooks:wrap("input.gamepad",function(nextHook,game,event)
   if game.kantoCombatLab and game.kantoCombatLab.editing then return game.kantoCombatLab.event(event,false) end
   if not active and Misty.Wildlife.pad(game,event) then return true end
   local page=editingMoves()
+  local physical,phase=event.button,event.phase
   if page then
-    if event.phase=="pressed" then menuKeyboard=false end
-    local slot=moveSlot[event.button]
-    if event.phase=='pressed' and slot then page.assign(slot);return true end
-    if event.phase=='axis' and game.input.triggerAxis then
-      local button,phase=game.input:triggerAxis(event.axis,event.value)
-      if button then
-        if phase=='pressed'then menuKeyboard=false;page.assign(moveSlot[button])end
-        return true
-      end
+    local slot=moveSlot[Misty.Bindings.shortcut(physical or event.axis,true)]
+    if slot then
+      if phase=="axis" then physical,phase=game.input:triggerAxis(event.axis,event.value) end
+      if phase=="pressed" then menuKeyboard=false;page.assign(slot) end
+      return true
     end
   end
   if active and (active.evolving or active.rewardUI or active.choosingReplacement or active.itemPartyOpen or active.catchingUI) then return nextHook()end
@@ -1795,37 +1829,21 @@ mod.hooks:wrap("input.gamepad",function(nextHook,game,event)
     elseif event.phase=="pressed" and event.button=="back" then d.menu();return true end
   end
   if not active then
-    if event.phase=="pressed" then
+    local shortcut=phase=="axis" and Misty.Bindings.field(event.axis,true)
+    if shortcut and (fieldShortcutReady(game)
+        or shortcut=="fly" and Stack.top() and Stack.top().id=="kanto_field_flight") then
+      physical,phase=game.input:triggerAxis(event.axis,event.value)
+      if not phase then return true end
+    end
+    if phase=="pressed" then
       menuKeyboard=false
-      if event.button=="leftstick" and useFlyShortcut(game) then return true end
-      if event.button=="x" and startPractice(game,false,event.joystick) then return true end
-      if event.button=="y" and openPartyShortcut(game,true) then return true end
-      if (event.button=="leftshoulder" or event.button=="rightshoulder") and game.phase=="field" and not Stack.top() and not Help.isOpen()
-          and not Battle.isActive() and not game.input.captureArmed then
-        openPartyShortcut(game,event.button=="leftshoulder")
-        return true
-      end
+      if fieldShortcut(game,physical,true,event.joystick) then return true end
     end
     return nextHook()
   end
-  if event.button=='dpup' or event.button=='dpdown' then
-    if event.phase=='pressed' and active.held[event.button] then return true end
-    active.held[event.button]=event.phase=='pressed'
-  end
-  if moveSlot[event.button] or event.button=='back' then active.held[event.button]=event.phase=="pressed" end
-  if event.phase=="released" then releaseSafariItem(active,event.button) end
-  if event.phase=="pressed" then active.keyboard=false end
-  if event.phase=="axis" and game.input.triggerAxis then
-    local button,phase=game.input:triggerAxis(event.axis,event.value)
-    if button then
-      -- triggerAxis returns the button with no phase when an analog report
-      -- stays inside its current pressed/released state. Keep the hold until
-      -- a real release edge; squeeze ramps and jitter are not button-up.
-      if phase then active.held[button]=phase=="pressed" end
-      if phase=="pressed" then active.keyboard=false; press(active,button) end
-      if phase=="released" then releaseSafariItem(active,button) end
-      return true
-    end
+  if phase=="axis" and game.input.triggerAxis then
+    physical,phase=game.input:triggerAxis(event.axis,event.value)
+    if physical then battleInput(active,physical,phase,true);return true end
   end
   if event.phase=="axis" and axes[event.axis] then
     local s=active
@@ -1848,20 +1866,17 @@ mod.hooks:wrap("input.gamepad",function(nextHook,game,event)
         end
       end
     end
-  elseif event.phase=="pressed" then press(active,event.button) end
+  elseif physical then battleInput(active,physical,phase,true) end
   return true
 end)
-local buttons={["1"]="leftshoulder",["2"]="rightshoulder",["3"]="triggerleft",["4"]="triggerright",
-  ["["]="dpleft",["]"]="dpright",z="dpup",c="dpdown",tab="y",space="a",q="rightstick",x="x",r="back",
-  escape="start",p="start",e="b"}
 mod.hooks:wrap("input.pointer",function(nextHook,game,event)
   local top=Stack.top()
-  if top and (top.mod==Summary or top.id=="kanto_help") and event.phase=="pressed"
+  if top and (top.mod==Summary or top.id=="kanto_help" or top.id=="kanto_controls") and event.phase=="pressed"
       and event.insideGame and (event.button==1 or event.source=="touch") then
     local viewport=require("src.render.GameViewport")
     local scale,x,y,_,_,scaleY=require("src.core.game3.display").fit(viewport.dimensions())
     local px,py=(event.gameX-x)/scale,(event.gameY-y)/scaleY
-    if top.id=="kanto_help" then top.mod.click(px,py);return true end
+    if top.id=="kanto_help" or top.id=="kanto_controls" then top.mod.click(px,py);return true end
     local page=editingMoves()
     if page and page.click(px,py) then return true end
     if Summary._page==Summary.PAGE_SKILLS and not Summary._slide.active and py>=128 and py<160 then
@@ -1884,8 +1899,8 @@ mod.hooks:wrap("input.key",function(nextHook,game,event)
   local page=editingMoves()
   if page and event.phase=='pressed' then
     menuKeyboard=true
-    local slot=tonumber(event.key)
-    if slot and slot>=1 and slot<=4 then page.assign(slot);return true end
+    local slot=moveSlot[Misty.Bindings.shortcut(event.key,false)]
+    if slot then page.assign(slot);return true end
     if page.mode=='list' and (event.key=='[' or event.key==']')then
       Summary.changeMon(event.key=='['and -1 or 1);return true
     end
@@ -1921,20 +1936,10 @@ mod.hooks:wrap("input.key",function(nextHook,game,event)
   if not active then
     if event.phase=="pressed" then
       menuKeyboard=true
-      if key=="x" and startPractice(game,true) then active.keys.x=true;return true end
-      if key=="m" and openPartyShortcut(game,true) then return true end
+      if fieldShortcut(game,key,false) then return true end
     end
     return nextHook()
   end
-  local down=event.phase=="pressed"
-  local s=active
-  if moveSlot[buttons[key]] or buttons[key]=='back' then s.held[buttons[key]]=down end
-  if not down then releaseSafariItem(s,buttons[key]) end
-  if down then s.keyboard=true end
-  if down and not s.keys[key] then
-    if key=="return" and Cinematic.message(s) then advanceMessage(s)
-    else press(s,buttons[key]) end
-  end
-  s.keys[event.key]=down
+  battleInput(active,key,event.phase,false)
   return true
 end)

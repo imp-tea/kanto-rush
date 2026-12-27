@@ -210,9 +210,9 @@ return function(K, stats)
           table.remove(w.gifts,i)
         else
           for _,a in ipairs(w.actors) do
-            if present(w,a) and a.stamina and a.stamina<100 and B.phaseAmount(a)<1
+            if present(w,a) and a.stamina and a.stamina<a.maxStamina and B.phaseAmount(a)<1
                 and (a.x-gift.x)^2+(a.y-gift.y)^2<=(5+a.r)^2 then
-              a.stamina=math.min(100,a.stamina+gift.stamina)
+              a.stamina=math.min(a.maxStamina,a.stamina+gift.stamina)
               table.remove(w.gifts,i)
               if w.onGiftCollected then w.onGiftCollected(a,gift) end
               break

@@ -342,7 +342,7 @@ function P.attach(s, kernel, fireFlying, grassPoison, groundRock, icePsychic, bu
     end
     if has(owner, "second_wind") and not cast.secondWind and kernel.sim.hostile(owner,target)
       and B.config(recipe).kind == "melee" and (not shot or B.config(recipe).revision == "toss" or cast.vitalThrowDistance) then
-      owner.stamina = math.min(100, owner.stamina + (cast.staminaPaid or 0) / 3)
+      owner.stamina = math.min(owner.maxStamina, owner.stamina + (cast.staminaPaid or 0) / 3)
       cast.secondWind = true
       w.passiveUsed(owner)
     elseif cast.combinationNode and owner.battler and cast.combinationMon == owner.battler.mon

@@ -64,6 +64,167 @@ return function(game)
     canvas:release()
     print("PASS outdoor lighting, corner vignette, unchanged interiors and clock speed")
   end
+  do
+    local Follower=require("src.world.game3.Follower")
+    local Sprite=require("src.import.pmd.Sprite")
+    local Pokemon=require("src.core.game3.pokemon")
+    local function lead(dex)
+      mon.species=Pokemon.speciesFromNational(dex)
+      frames(3)
+      return assert(Follower.actor()).renderer
+    end
+    for _,dex in ipairs({198,92,41,169,110,200,12,251,4,129,226}) do
+      local sprite=lead(dex)
+      local ticks=sprite.pmdTicks
+      frames(20)
+      assert(sprite.pmdTicks>ticks and not Follower.current().moving,"Frozen follower "..dex)
+    end
+    local function checkPose(sprite,name,animation)
+      local meta=love.filesystem.load("asset_packs/pmd_red/sprites/"..name..".lua")()
+      for _,facing in ipairs({"down","left","up","right"}) do
+        local pose=sprite:getPoseGeometry(facing)
+        local frame=Sprite.frame(meta,animation,facing,sprite.pmdTicks)
+        assert(pose.x==(frame[1]-1)%sprite.def.frameColumns*sprite.def.frameWidth)
+        assert(pose.y==math.floor((frame[1]-1)/sprite.def.frameColumns)*sprite.def.frameHeight)
+      end
+    end
+    local rock=lead(74)
+    checkPose(rock,"geodude",7)
+    rock:follow(true,true)
+    checkPose(rock,"geodude",0)
+    local trio=lead(51)
+    checkPose(trio,"dugtrio",7)
+    trio:follow(true,true)
+    checkPose(trio,"dugtrio",7)
+    local walker=lead(1)
+    frames(16)
+    assert(walker.pmdTicks==0)
+    print("PASS flying and hovering followers, directional Dugtrio and grounded walk cycles")
+  end
+  do
+    local Start=require("src.ui.game3.start_menu")
+    local Options=require("src.ui.game3.option_menu")
+    Start.show({game=game,session=session})
+    local tips=false
+    for _,entry in ipairs(Start.ENTRIES) do
+      assert(entry.id~="mods")
+      if entry.id=="tips" then tips=true end
+    end
+    assert(tips)
+    Start.close(true)
+    local function open()
+      Options.show({game=game,session=session})
+      local seen={}
+      for _,r in ipairs(Options._flat) do seen[r.id]=true end
+      assert(seen.performance and seen.frameType and seen.kantoExpShare and seen.kantoBattleCamera)
+      for _,id in ipairs({"mods","buttonMode","shaderfx","shaderfx2","zoom","tilt","textSpeed","speedBattle","speedMenu","speedOverworld"}) do
+        assert(not seen[id],id)
+      end
+      assert(Options._pages[1].rows[1].id=="controls")
+      press("a")
+      assert(Stack.top().id=="kanto_controls")
+      return Stack.top().mod
+    end
+    local menu=open()
+    local buttons={"leftshoulder","rightshoulder","triggerleft","triggerright"}
+    local grips={"l4","r4","l5","r5"}
+    for i=1,4 do
+      press("a")
+      local key="f"..(5+i)
+      game:keypressed(key);game:keyreleased(key)
+      assert(game.options.kantoControls[buttons[i]].pad==grips[i])
+      press("dpdown")
+    end
+    -- A grip can start practice in the field and still attack in practice.
+    menu.click(125,22)
+    assert(menu.tab==4)
+    menu.click(160,49)
+    game:keypressed("f6");game:keyreleased("f6")
+    press("b");press("b");frames(10)
+    game:keypressed("f6");game:keyreleased("f6");frames(4)
+    local drill=assert(battle())
+    for i,button in ipairs(buttons) do
+      local key="f"..(5+i)
+      game:keypressed(key)
+      assert(drill.held[button])
+      game:keyreleased(key)
+      assert(not drill.held[button])
+    end
+    assert(not drill.returnPan)
+    press("start")
+    waitFor("grip practice return",function()return not battle() end)
+    menu=open()
+    local pad={
+      isGamepad=function() return true end,
+      getGamepadMapping=function(_,name) if name=="a" then return "button",1 end end,
+    }
+    for i,button in ipairs(buttons) do
+      press("a")
+      assert(menu.listening())
+      game:joystickpressed(pad,1)
+      assert(menu.listening(),"Raw duplicate of A captured")
+      game:joystickpressed(pad,16+i)
+      game:joystickreleased(pad,16+i)
+      assert(game.options.kantoControls[button].pad=="joy"..(16+i))
+      press("dpdown")
+    end
+    press("a");game:keypressed("f");game:keyreleased("f")
+    assert(require("src.core.SaveData").loadOptions().kantoControls.a.key=="f")
+    press("a");press("b")
+    assert(menu.pending)
+    press("b")
+    assert(not menu.pending and not game.options.kantoControls.a.pad)
+    press("a");press("b");press("a")
+    assert(game.options.kantoControls.a.pad=="b" and game.options.kantoControls.b.pad=="a")
+    press("dpright");assert(menu.tab==2)
+    press("a");game:keypressed("escape");game:keyreleased("escape")
+    assert(not menu.listening() and Stack.top().mod==menu)
+    press("a")
+    game:gamepadpressed(nil,"b")
+    assert(menu.cancelAt)
+    menu.cancelAt=0
+    frames(2)
+    game:gamepadreleased(nil,"b")
+    assert(not menu.listening() and not menu.pending)
+    press("dpright")
+    press("a");game:keypressed("u");game:keyreleased("u")
+    press("dpright")
+    press("a");game:keypressed("g");game:keyreleased("g")
+    press("dpright")
+    press("a");game:gamepadaxis(nil,"triggerleft",.9);game:gamepadaxis(nil,"triggerleft",0)
+    assert(game.input.padBindings.triggerleft=="a")
+    press("b");press("b");frames(10)
+    game:keypressed("g");game:keyreleased("g");frames(5)
+    local practice=assert(battle())
+    game:keypressed("u")
+    assert(practice.keys.w)
+    game:keyreleased("u")
+    assert(not practice.keys.w)
+    for i,button in ipairs(buttons) do
+      game:joystickpressed(pad,16+i)
+      assert(practice.held[button])
+      game:keypressed(tostring(i))
+      game:joystickreleased(pad,16+i)
+      assert(practice.held[button])
+      game:keyreleased(tostring(i))
+      assert(not practice.held[button])
+    end
+    game:keypressed("g");game:keyreleased("g")
+    waitFor("practice return",function()return not battle() end)
+    menu=open()
+    press("a")
+    game:gamepadaxis(nil,"triggerleft",.7)
+    game:gamepadaxis(nil,"triggerleft",.6)
+    game:gamepadaxis(nil,"triggerleft",0)
+    assert(game.options.kantoControls.leftshoulder.pad=="triggerleft" and not menu.listening())
+    frames(3)
+    assert(not menu.listening(),"Trigger jitter reopened the capture prompt")
+    press("dpup");press("a");assert(menu.pending)
+    press("a")
+    assert(not game.options.kantoControls and not game.options.bindings)
+    press("b");press("b");frames(10)
+    print("PASS Start and Option menus, rebinding, extra buttons, holds, swaps, persistence and reset")
+  end
   press("leftshoulder")
   frames(30)
   local Summary=require("src.ui.game3.summary_menu")
@@ -204,6 +365,13 @@ return function(game)
   waitFor("Sweet Scent encounter",battle)
   local wild=battle()
   assert(wild.walkSpeed==practicePace)
+  local stamina=assert(love.filesystem.load("mods/kanto_field/stamina.lua"))()
+  assert(a.maxStamina==stamina.stats(mon) and wild.world.actors[1].maxStamina==a.maxStamina)
+  for i=2,#wild.world.actors do
+    local foe=wild.world.actors[i]
+    local target=foe.battler.mon
+    assert(foe.maxStamina==stamina.stats(target,target.level))
+  end
   print("PASS follower and battle walking pace match",practicePace/16,"tiles/s")
   -- A group can bring up its tutorial after the opening pan.
   waitFor("wild intro",function()return wild.world.time>0 end,function()press("a")end)

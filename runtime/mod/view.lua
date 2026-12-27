@@ -1317,7 +1317,8 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     if s.practice then
       s.hud:begin(width,height,viewport,pw,ph,scale)
       combatControls.drawMoves(s,a,width)
-      local label=s.notice and s.age<(s.noticeUntil or 0) and s.notice or "X  Return to trainer"
+      local label=s.notice and s.age<(s.noticeUntil or 0) and s.notice
+        or combatControls.bindings.label(combatControls.bindings.practiceExit(not s.keyboard)).."  Return to trainer"
       local w=Font.measure(label,{small=true})+10
       s.hud:mark(3,height-20,w,17)
       g.setColor(.06,.11,.13,.82);g.rectangle("fill",3,height-20,w,17,2)
@@ -1350,14 +1351,15 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       if s.safari and s.safari.pilot then
         safariView.hud(s,width,height,combatControls,safariPilot)
       elseif s.safari then
-        local hints=s.keyboard and "X Ball   1 Bait   2 Rock   Hold R to leave" or "X Ball   LB Bait   RB Rock   Hold Back to leave"
+        local function hint(id) return combatControls.bindings.hint(id,s.keyboard,true) end
+        local hints=hint("x").." Ball   "..hint("leftshoulder").." Bait   "..hint("rightshoulder").." Rock   Hold "..hint("back").." to leave"
         local label=s.enemyName.."   Safari Balls x"..s.safari.balls
         if s.safari.reaction then label=label.."   "..s.safari.reaction end
         if s.notice and s.age<(s.noticeUntil or 0) then label=s.notice end
         g.setColor(.06,.11,.13,.86);g.rectangle("fill",2,height-34,math.max(Font.measure(label,{small=true}),Font.measure(hints,{small=true}))+8,32,2)
         text(label,6,height-34);text(hints,6,height-19)
       elseif s.towerGhost=='hidden' then
-        local hint=s.notice and s.age<(s.noticeUntil or 0) and s.notice or 'Hold Back / R to run away'
+        local hint=s.notice and s.age<(s.noticeUntil or 0) and s.notice or 'Hold '..combatControls.bindings.hint("back",s.keyboard)..' to run away'
         text(hint,math.floor((width-Font.measure(hint,{small=true}))/2),height-17)
       elseif s.watchedAlly then
         local name=s.world.library.bodies[tostring(s.watchedAlly.species)].name
@@ -1381,7 +1383,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       end
       if battleFlow then battleFlow.drawHUD(s,drawClip)end
       if s.dojo then
-        local hint=s.lab and "Select / R: edit" or "F3 setup / F4 reset"
+        local hint=s.lab and combatControls.bindings.hint("back",s.keyboard).."  Edit" or "F3 setup / F4 reset"
         local tw=Font.measure(hint,{small=true})
         s.hud:mark(width-tw-4,37,tw,13)
         text(hint,width-tw-4,37)
@@ -1415,8 +1417,9 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       if s.clock.rates.pause or s.clock.rates.selector then
         local label="Paused   Selecting"
         if s.clock.rates.pause then
-          label=s.keyboard and "Paused   P to resume" or "Paused   Start to resume"
-          if not s.safari then label=label..(s.keyboard and "   X item   Tab swap" or "   X item   Y swap") end
+          local function hint(id) return combatControls.bindings.hint(id,s.keyboard) end
+          label="Paused   "..hint("start").." to resume"
+          if not s.safari then label=label.."   "..hint("x").." item   "..hint("y").." swap" end
         end
         local w=Font.measure(label,{small=true})+12
         local x=s.clock.rates.pause and math.floor((width-w)/2)or width-w-4

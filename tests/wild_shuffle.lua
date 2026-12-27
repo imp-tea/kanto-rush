@@ -33,6 +33,8 @@ return function(game)
     local cut, surf, strength = false, false, false
     for _, native in ipairs(pools) do
       local p = {map=native.map, method=native.method, slots=native.slots, weights=native.weights}
+      local mountain=p.method=="land" and (p.map:find("MT_MOON") or p.map:find("ROCK_TUNNEL"))
+      local place=mountain and native.section or p.map
       shuffle.apply(p, plan)
       assert(#p.slots == #native.slots and p.weights == native.weights)
       local from, to, shares, sum = {}, {}, {}, 0
@@ -52,8 +54,8 @@ return function(game)
           if p.map ~= "FR_ROUTE_21_SOUTH" or p.method ~= "land" then
             mark(reachable, id, native.section)
           end
-          mark(maps, id, p.map)
-          mark(methods, id, p.map.."/"..p.method)
+          mark(maps, id, place)
+          mark(methods, id, place.."/"..p.method)
           if opening[p.map] and p.method == "land" then early[id] = true end
           if p.map == "FR_ROUTE_25" and p.method == "land" then cut = cut or Pokemon.canLearnTmIndex(id,50) end
           if p.map == "FR_ROUTE_6" and p.method == "land" then
@@ -65,10 +67,17 @@ return function(game)
       for id, share in pairs(shares) do
         local key = id.."/"..p.method
         odds[key] = odds[key] or {}
-        table.insert(odds[key],share/sum)
+        local group=odds[key][place] or {total=0,count=0}
+        group.total,group.count=group.total+share/sum,group.count+1
+        odds[key][place]=group
       end
     end
-    for _, shares in pairs(odds) do table.sort(shares) end
+    for key, groups in pairs(odds) do
+      local shares={}
+      for _,group in pairs(groups) do shares[#shares+1]=group.total/group.count end
+      table.sort(shares)
+      odds[key]=shares
+    end
     assert(cut and surf and strength)
     local coverage = {}
     for id in pairs(areas) do
@@ -78,49 +87,50 @@ return function(game)
   end
   -- Read an encounter through the game's real slot hook and cross-check the
   -- actual Pokédex provider across two profiles, then switch back to vanilla.
-  local function verifyLiveForest(plan)
+  local function verifyLivePools(plan)
     local Runtime = require("src.core.game3.runtime")
     local Encounters = require("src.core.game3.encounters")
     local Data = require("src.core.game3.pokedex_data")
     local session = {modData={kantoWildShuffle=plan}}
     Runtime.session, game.session = session, session
-    local map = "FR_VIRIDIAN_FOREST"
-    local actual = assert(Encounters.rollSweetScent(map, "land").wildPool)
-    if plan then
-      local shares = {}
-      for i,row in ipairs(actual.slots) do
-        local id = row.species
-        local entry = shares[id] or {weight=0, lo=100, hi=0}
-        entry.weight = entry.weight + actual.weights[i]
-        entry.lo,entry.hi = math.min(entry.lo,row.minLevel),math.max(entry.hi,row.maxLevel)
-        shares[id] = entry
+    for _,map in ipairs({"FR_VIRIDIAN_FOREST","FR_MT_MOON_1F","FR_MT_MOON_B1F","FR_MT_MOON_B2F"}) do
+      local actual = assert(Encounters.rollSweetScent(map, "land").wildPool)
+      if plan and map=="FR_VIRIDIAN_FOREST" then
+        local shares = {}
+        for i,row in ipairs(actual.slots) do
+          local id = row.species
+          local entry = shares[id] or {weight=0, lo=100, hi=0}
+          entry.weight = entry.weight + actual.weights[i]
+          entry.lo,entry.hi = math.min(entry.lo,row.minLevel),math.max(entry.hi,row.maxLevel)
+          shares[id] = entry
+        end
+        for id=1,251 do
+          local entry=shares[id]
+          if entry then print("Forest",plan.seed,Pokemon.name(id),entry.weight,entry.lo,entry.hi) end
+        end
       end
-      for id=1,251 do
-        local entry=shares[id]
-        if entry then print("Forest",plan.seed,Pokemon.name(id),entry.weight,entry.lo,entry.hi) end
+      local native = Encounters.tableFor(map).land.slots
+      local expected = {}
+      for i, row in ipairs(native) do
+        local swaps = plan and plan.maps[map] or {}
+        local id = swaps[tostring(row.species)] or row.species
+        assert(actual.slots[i].species == id and actual.slots[i].minLevel == row.minLevel)
+        expected[id] = true
       end
+      local extra={map=map,method="land",slots=native,weights={20,20,10,10,10,10,5,5,4,4,1,1}}
+      policy.addHabitats(extra,plan)
+      shuffle.apply(extra,plan)
+      assert(#actual.slots==#extra.slots)
+      for i,row in ipairs(extra.slots) do
+        assert(actual.slots[i].species==row.species)
+        expected[row.species]=true
+      end
+      for id, entry in pairs(Data.habitatProvider()) do
+        assert((entry.maps[map] == true) == (expected[id] == true))
+        expected[id] = nil
+      end
+      assert(not next(expected))
     end
-    local native = Encounters.tableFor(map).land.slots
-    local expected = {}
-    for i, row in ipairs(native) do
-      local swaps = plan and plan.maps[map] or {}
-      local id = swaps[tostring(row.species)] or row.species
-      assert(actual.slots[i].species == id and actual.slots[i].minLevel == row.minLevel)
-      expected[id] = true
-    end
-    local extra={map=map,method="land",slots=native,weights={20,20,10,10,10,10,5,5,4,4,1,1}}
-    policy.addHabitats(extra,plan)
-    shuffle.apply(extra,plan)
-    assert(#actual.slots==#extra.slots)
-    for i,row in ipairs(extra.slots) do
-      assert(actual.slots[i].species==row.species)
-      expected[row.species]=true
-    end
-    for id, entry in pairs(Data.habitatProvider()) do
-      assert((entry.maps[map] == true) == (expected[id] == true))
-      expected[id] = nil
-    end
-    assert(not next(expected))
     local victreebel = Data.habitatProvider()[Pokemon.speciesFromNational(71)]
     if plan and plan.omitWildVictreebel then
       assert(not victreebel, "Unexpected wild Victreebel habitat")
@@ -222,6 +232,13 @@ return function(game)
     end
     local restored = Schema.fromSaveTable(Schema.toSaveTable(session))
     assert(size(caught)==3 and #restored.party==3 and Dex.nationalEnabled(restored))
+    local stamina=module("stamina")
+    for _,mon in ipairs(restored.party) do
+      assert(mon.metLevel==mon.level)
+      local atCatch=stamina.stats(mon,mon.level)
+      mon.level=mon.level+1
+      assert(stamina.stats(mon)==atCatch+1)
+    end
     for _,species in pairs(caught) do assert(Dex.isCaught(restored.dex,species)) end
   end
   local function verifyRoster()
@@ -420,9 +437,31 @@ return function(game)
   for id=1,251 do assert(caught[id],"Missing acquisition path for "..Pokemon.name(id)) end
   print("PASS 161 ordinary wild species and paths to all 251 entries")
   local baseline, original, species, nativeOdds = inspectResidents(nil)
+  local layouts={}
+  local function checkMoon(plan)
+    local upper=plan.maps.FR_MT_MOON_1F or {}
+    local tunnel=plan.maps.FR_MT_MOON_B1F or {}
+    local lower=plan.maps.FR_MT_MOON_B2F or {}
+    assert(upper["41"] or upper["74"] or upper["46"],"Only rare Mt. Moon slots shuffled")
+    for _,id in ipairs({"41","74","46","35"}) do assert(upper[id]==lower[id]) end
+    assert(upper["46"]==tunnel["46"])
+    layouts[encode(upper)]=true
+  end
+  local previous={roster=251,seed=17,omitWildVictreebel=true,maps={
+    FR_MT_MOON_1F={["173"]=202},FR_ROCK_TUNNEL_1F={["202"]=173}}}
+  local save={modData={kantoWildShuffle=previous}}
+  local events=require("src.mods.Runtime")
+  events.emit("save.loading",{raw=save})
+  checkMoon(previous)
+  local upgraded=encode(previous)
+  assert(previous.maps.FR_MT_MOON_1F["173"]==202 and previous.maps.FR_ROCK_TUNNEL_1F["202"]==173)
+  assert(previous.mountainShuffle and inspectResidents(previous)==baseline)
+  events.emit("save.loading",{raw=save})
+  assert(encode(previous)==upgraded)
   local total, lowest, highest = 0, math.huge, 0
   for seed = 1,256 do
     local plan = shuffle.roll(game, policy, seed)
+    checkMoon(plan)
     local coverage, early, _, odds = inspectResidents(plan)
     for key, shares in pairs(nativeOdds) do
       assert(odds[key] and #odds[key] == #shares, "Changed encounter method for "..key)
@@ -436,14 +475,16 @@ return function(game)
     assert(next(plan.maps), "Empty shuffle")
     if seed <= 3 then
       assert(encode(plan) == encode(shuffle.roll(game,policy,seed)))
-      verifyLiveForest(plan)
+      verifyLivePools(plan)
     end
     total, lowest, highest = total + early, math.min(lowest,early), math.max(highest,early)
   end
+  assert(size(layouts)>10)
+  print("PASS Mt. Moon common residents, floor consistency and prior saves",size(layouts),"layouts")
   verifyPeriods()
   verifyCatchRates()
   verifyEarlyCatches()
-  verifyLiveForest(nil)
+  verifyLivePools(nil)
   assert(total/256 > original)
   assert(inspectResidents(nil) == baseline, "Modified the original pools")
   print("PASS 256 seeds", #pools.." pools", species.." original wild species", "opening baseline", original,

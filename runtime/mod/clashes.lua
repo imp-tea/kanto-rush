@@ -72,7 +72,7 @@ return function(kernel,nativeMove,surfaces)
     a.attack,a.age=nil,0
     a.dodgeRecovery=math.max(a.dodgeRecovery,.15)
     if tie then
-      if a.stamina then a.stamina=math.min(100,a.stamina+(c.staminaPaid or 0)*.5) end
+      if a.stamina then a.stamina=math.min(a.maxStamina,a.stamina+(c.staminaPaid or 0)*.5) end
       -- Show the cancelled windup's contact frame without releasing the move.
       c.age=math.max(c.age,c.release)
       -- Hold contact during hitlag, then slide apart within the recovery window.

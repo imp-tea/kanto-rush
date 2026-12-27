@@ -4,6 +4,8 @@ local StatGrowth=require("src.ui.game3.stat_growth")
 local C={}
 local duration={faint=.24,pullBack=.44,toOpponent=.78,reveal=.40,toPlayer=.80,wildFaint=.60,toField=.80}
 local function phaseDuration(c)
+  if c.phase=="toOpponent" then return c.outbound or duration.toOpponent end
+  if c.phase=="toPlayer" then return c.inbound or duration.toPlayer end
   return c.phase=="toField" and (c.returnDuration or duration.toField) or duration[c.phase]
 end
 local function ease(t)
@@ -101,8 +103,19 @@ function C.finishShot(s)
     end
   end
 end
+-- Give long sweeps more time, with a bounded pause even across a large map.
+local function panTime(base,x,y,to)
+  local dx,dy=x-to.x,y-to.y
+  return base+math.min(.65,math.max(0,math.sqrt(dx*dx+dy*dy)-96)/440)
+end
+local function frameTrainer(s,from)
+  local c,rival=s.cut,s.ground.rival
+  if s.staticCamera or not (c.nextName and rival) then return end
+  c.outbound=panTime(duration.toOpponent,from.x,from.y,rival)
+end
 function C.reinforce(s,name,deploy,resume)
   s.cut={phase='toOpponent',time=0,nextName=name,deploy=deploy,resume=resume,reinforcement=true}
+  frameTrainer(s,s.world.actors[1])
   s.attack,s.dodge,s.pendingChannel=nil,nil,nil
 end
 function C.battleContinues(s)
@@ -121,6 +134,7 @@ local function returnToPlayer(s)
     -- The cut still blocks combat until the pan has landed.
     if c.resume then c.resume();c.resume=nil end
     C.follow(s,0,true)
+    if c.outbound then c.inbound=panTime(duration.toPlayer,s.focusX,s.focusY,s.ground.rival) end
   end
   phase(c,"toPlayer")
 end
@@ -194,6 +208,7 @@ function C.update(s,dt,finish,transfer)
     s.clock:set("knockout",nil)
     c.contact=nil
     c.continuing=not c.static and not c.brief and C.battleContinues(s)
+    frameTrainer(s,c.actor or s.world.actors[2])
     phase(c,c.brief and "pullBack" or "toOpponent")
   elseif c.phase=="pullBack" then
     if s.dojo then s.endAge=duration.faint end
@@ -299,7 +314,7 @@ local zoomStrength=.5
 -- the return pan changes position and zoom together.
 local function panProgress(s)
   local c=s.wildIntro or s.cut
-  if c and (c.phase=="return" or c.phase=="toPlayer") then return ease(c.time/duration.toPlayer) end
+  if c and (c.phase=="return" or c.phase=="toPlayer") then return ease(c.time/(c.inbound or duration.toPlayer)) end
   if s.transfer and s.trainerId and s.intro>0 and not s.cut then
     return ease(s.transfer.time/s.transfer.duration)
   end
@@ -330,12 +345,15 @@ function C.zoom(s,width,height,pixels)
     zoom=1+(target-1)*ease(f.weight)*blend
   end
   local peak=magnification(3,100,72)
+  -- A continuing wild group stays on the fallen Pokemon. A trainer switch
+  -- instead pulls back during the pan, leaving room for the throw. Use the
+  -- same stable endpoint before and after the actor is replaced.
+  local hold=c and c.continuing and not c.nextName and peak or 1
   if c and c.phase=="toPlayer" then
-    local from=c.continuing and peak or 1
-    zoom=from+(zoom-from)*panProgress(s)
+    zoom=hold+(zoom-hold)*panProgress(s)
   elseif c and c.continuing then
-    -- Hold through the faint message, rewards and any incoming send-out.
-    zoom=peak
+    local _,pull=shot(c)
+    zoom=peak+(hold-peak)*pull
   elseif c then
     local push,pull=shot(c)
     zoom=zoom+(peak-zoom)*push
@@ -466,7 +484,7 @@ function C.enemyAlpha(c)
   return 0
 end
 function C.barAmount(c)
-  if c.phase=="toPlayer" then return math.min(1,(duration.toPlayer-c.time)/.25) end
+  if c.phase=="toPlayer" then return math.min(1,(phaseDuration(c)-c.time)/.25) end
   return 1-C.returnProgress(c)
 end
 function C.returnProgress(c)

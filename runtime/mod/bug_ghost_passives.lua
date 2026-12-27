@@ -96,7 +96,7 @@ return function(s,kernel,has,damaging)
         mark.sources[mon]=nil
         if not next(mark.sources) then b.statuses.haunting_mark=nil end
       end
-      if c.hauntingTarget==b.battler.mon then a.stamina=math.min(100,a.stamina+100*amount/b.maxHP) end
+      if c.hauntingTarget==b.battler.mon then a.stamina=math.min(a.maxStamina,a.stamina+a.maxStamina*amount/b.maxHP) end
     end
   end
   w.onFighterFainted=function(foe)

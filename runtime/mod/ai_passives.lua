@@ -89,8 +89,8 @@ return function(K,M)
    local power=w.gatheringPower and w.gatheringPower(a);local key=d.key:match('[^:]+$')
    if not power or not power.moves[key] then bonus=.22 end
   elseif p=='combination' and w.combinationCount then bonus=w.combinationCount(a)*.1
-  elseif p=='siphon' and ready then bonus=math.min(100-a.stamina+d.cost,5,o.stamina or 0)/30
-  elseif p=='haunting_step' and (o.hauntFor or 0)>elapsed then bonus=math.min(100-a.stamina+d.cost,12)/40
+  elseif p=='siphon' and ready then bonus=math.min(a.maxStamina-a.stamina+d.cost,5,o.stamina or 0)/30
+  elseif p=='haunting_step' and (o.hauntFor or 0)>elapsed then bonus=math.min(a.maxStamina-a.stamina+d.cost,12)/40
   elseif (p=='sticky_contact' and d.tune.kind=='melee' or p=='frostbite') and ready then
    local duration=p=='frostbite' and 4 or 3
    if M.effects.statusUseful(o,{status=p,status_duration=duration},elapsed)then bonus=.24 end

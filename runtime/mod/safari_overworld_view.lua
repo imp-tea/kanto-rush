@@ -117,7 +117,7 @@ return function(library,body,props,controls,water)
     g.setColor(1,1,1);Bag.drawItemIcon(5,left,height-25)
     Font.draw(count,left+23,height-21,{small=true,colors=Font.COLOR.WHITE})
     local note=s.notice and s.age<s.noticeUntil and s.notice or s.aim and
-      (s.aim.invalid and 'Choose open ground or water' or (s.keyboard and 'IJKL' or 'Right stick')..' to aim - release to throw')
+      (s.aim.invalid and 'Choose open ground or water' or (controls.bindings.aimHint(s.keyboard))..' to aim - release to throw')
     if note then
       local noteWidth=Font.measure(note,{small=true})+9
       local y=height-(noteWidth+6>left and 40 or 19)

@@ -66,7 +66,7 @@ function B.interrupt(a)
   a.cooldowns[interrupted.key]=math.min(1,a.cooldowns[interrupted.key])
  end
  local paid=(winding and cast.staminaPaid or 0)+(charge and charge.staminaPaid or 0)
- if a.stamina and paid>0 then a.stamina=math.min(100,a.stamina+paid*.5) end
+ if a.stamina and paid>0 then a.stamina=math.min(a.maxStamina,a.stamina+paid*.5) end
  a.attack=nil
  a.chargingHydro=nil
 end

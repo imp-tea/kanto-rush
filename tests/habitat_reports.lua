@@ -154,8 +154,9 @@ return function(game)
     return maps, markers, table.concat(words, " ")
   end
 
-  local normal, first, second = newSave(), newSave(1), newSave(2)
-  for _, example in ipairs({{normal,165}, {first,163}, {second,177}}) do
+  -- Buy a night-only report and an all-day one from two different layouts.
+  local normal, first, second = newSave(), newSave(2), newSave(1)
+  for _, example in ipairs({{normal,165}, {first,163}, {second,231}}) do
     local session, id = unpack(example)
     checkIndex(session)
     purchase(session, id)

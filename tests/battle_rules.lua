@@ -14,8 +14,17 @@ return function(game)
     return State.makeBattler({species=Pokemon.speciesFromNational(id),level=level,
       personality=personality or 25,ivs={spe=iv or 15},evs={spe=ev or 0}},"player").mon
   end
+  local stamina=module("stamina")
   for id=1,251 do
     local mon=individual(id,1)
+    local base,rate=stamina.stats(mon)
+    assert(base>=90 and base<=115 and rate>=13 and rate<=15)
+    local trained=individual(id,100,31,252,10)
+    trained.metLevel=0
+    local cap,regen=stamina.stats(trained)
+    assert(cap==base+99 and rate==regen)
+    trained.metLevel=100
+    assert(stamina.stats(trained)==base+74)
     local low,high=mon.speed,individual(id,100).speed
     local minimum=pace(mon)
     mon.speed=low-1
@@ -29,6 +38,46 @@ return function(game)
     end
     mon.speed=high+1
     assert(pace(mon)==previous and math.abs(previous-2*minimum)<1e-8)
+  end
+  do
+    local mon=individual(25,51)
+    local actor={id=2,statuses={}}
+    stamina.bind({},actor,mon)
+    -- Pikachu starts at 91. Round the 50 wild levels once (37.5 -> 38).
+    assert(actor.stamina==129 and actor.maxStamina==129 and actor.staminaRegen==14.4)
+    mon.metLevel=51
+    assert(stamina.stats(mon)==actor.maxStamina)
+    mon.level=100
+    stamina.bind({unionSeat=1},actor,mon)
+    assert(actor.maxStamina==178)
+    stamina.bind({trainerId=1},actor,mon)
+    assert(actor.maxStamina==190)
+    mon.level=50
+    assert(stamina.stats(mon)==128) -- equalized below the catch level
+    stamina.bind({dojo=true},actor,mon)
+    assert(actor.maxStamina==140 and stamina.spend(actor,50))
+    stamina.recover(actor,1)
+    assert(actor.stamina==90)
+    stamina.recover(actor,1)
+    assert(math.abs(actor.stamina-104.4)<1e-6)
+    stamina.recover(actor,1,true)
+    assert(math.abs(actor.stamina-112.4)<1e-6)
+    actor.statuses.numb={}
+    stamina.recover(actor,1)
+    assert(math.abs(actor.stamina-119.6)<1e-6)
+    stamina.recover(actor,10)
+    assert(actor.stamina==140)
+    mon.level,mon.metLevel=1,0
+    actor.id=1
+    stamina.bind({},actor,mon)
+    assert(actor.stamina==91)
+    assert(stamina.spend(actor,10,true))
+    stamina.recover(actor,2)
+    assert(actor.stamina==91)
+    mon.species=Pokemon.speciesFromNational(26)
+    stamina.refresh(actor,mon)
+    assert(actor.stamina==98 and actor.staminaRegen==14.6)
+    print("PASS species stamina, hatchlings, wild rounding, training, evolution and recovery")
   end
   -- Neutral examples from the 5x preview. The live stat, including training
   -- and nature, determines progress within the same species.
@@ -62,6 +111,15 @@ return function(game)
   assert(s and s.trainerId==146 and s.opponents[2].species==20 and s.opponents[2].level==16)
   local w,stage=s.world,s.ground
   local a,b=w.actors[1],w.actors[2]
+  assert(a.maxStamina==stamina.stats(s.mon) and a.maxStamina>100)
+  assert(b.maxStamina==stamina.stats(s.foe,1))
+  do
+    local items=module("items")(module("kernel").behaviors,module("conditions"))
+    local ether=require("src.core.game3.constants.firered.items").byName.ITEM_ETHER
+    a.stamina=a.maxStamina-7
+    assert(items.applyActor(s,ether,a).stamina==7 and a.stamina==a.maxStamina)
+    assert(not items.applyActor(s,ether,a))
+  end
   do
     local camera=module("cinematic")
     local player={x=100,y=120,hp=1,lockTarget=2}
@@ -139,11 +197,12 @@ return function(game)
     assert(not scene.cut and zoom()==1 and scene.clock.rate==1)
     -- In a group the real lock is restored by the reward sequence. The
     -- close-up must ease directly to it, including across the first live tick.
-    local function checkReturn()
-      assert(scene.cut.phase=="toPlayer" and zoom()==peak)
-      camera.update(scene,.4)
-      assert(math.abs(zoom()-(peak+close)/2)<1e-6)
-      camera.update(scene,.39999)
+    local function checkReturn(from)
+      local duration=scene.cut.inbound or .8
+      assert(scene.cut.phase=="toPlayer" and zoom()==from)
+      camera.update(scene,duration/2)
+      assert(math.abs(zoom()-(from+close)/2)<1e-6)
+      camera.update(scene,duration/2-.00001)
       local left,top=camera.camera(scene,360/zoom(),226/zoom(),ground)
       camera.update(scene,.001)
       assert(not scene.cut and zoom()==close)
@@ -167,21 +226,40 @@ return function(game)
     assert(scene.cut.phase=="rewards" and zoom()==peak)
     camera.advance(scene)
     camera.update(scene,.61)
-    checkReturn()
+    checkReturn(peak)
     assert(resumed==1 and scene.focusX==85 and player.lockTarget==3)
     actors[3]=nil
     scene.trainerId=1
-    camera.start(scene,"Replacement",{})
-    camera.update(scene,.25)
-    camera.update(scene,.8)
-    camera.advance(scene)
-    assert(scene.cut.phase=="announce" and zoom()==peak)
-    camera.advance(scene,function()
-      foe.withdrawn,foe.hp,player.lockTarget=nil,1,2
-    end)
-    assert(scene.cut.phase=="reveal" and zoom()==peak)
-    camera.update(scene,.41)
-    checkReturn()
+    for _,distance in ipairs({40,440}) do
+      local trainer={x=player.x+distance,y=120}
+      scene.ground.rival=trainer
+      foe.hp=0
+      camera.start(scene,"Replacement",{{text="EXP"}})
+      camera.update(scene,.25)
+      assert(zoom()==peak)
+      local duration=scene.cut.outbound
+      assert((duration>.78)==(distance>100))
+      camera.update(scene,duration/2)
+      assert(zoom()==(peak+1)/2)
+      local transfer=module("transfer")
+      camera.update(scene,duration/2,nil,transfer)
+      assert(zoom()==1 and scene.transfer.mode=="recall")
+      transfer.update(scene,1)
+      camera.advance(scene)
+      assert(scene.cut.phase=="rewards" and zoom()==1)
+      camera.advance(scene)
+      assert(scene.cut.phase=="announce" and zoom()==1)
+      camera.advance(scene,function()
+        foe.hp,player.lockTarget=1,2
+        transfer.start(scene,foe,trainer,"send")
+      end)
+      assert(scene.cut.phase=="reveal" and zoom()==1)
+      transfer.update(scene,1)
+      camera.update(scene,.41)
+      assert((scene.cut.inbound>.8)==(distance>100))
+      checkReturn(1)
+    end
+    scene.ground.rival=nil
     scene.staticCamera=true
     scene.framing,scene.finishPlayed=nil,nil
     foe.hp=1
@@ -279,6 +357,7 @@ return function(game)
     local loadout=module("loadout")(w.library,module("native_move"))
     assert(party.giveMon(save,4,5) and party.giveMon(save,4,5))
     local lead,bench=save.party[1],save.party[2]
+    local before=stamina.stats(bench)
     local award=module("experience")
     assert(loadout.learnMachine(save,bench,"004:MOVE_CUT"))
     bench.item=require("src.core.game3.constants.firered.items").byName.ITEM_EXP_SHARE
@@ -295,11 +374,31 @@ return function(game)
     assert(seen["004:MOVE_WIDE_SLASH"]==10 and seen["004:MOVE_VACUUM_CUT"]==15)
     assert(not loadout.remember(save,lead).known.MOVE_WIDE_SLASH)
     local restored=Schema.fromSaveTable(Schema.toSaveTable(save))
-    local h=loadout.remember(restored,restored.party[2])
+    local trained=restored.party[2]
+    assert(trained.metLevel==5 and stamina.stats(trained)==before+trained.level-5)
+    local h=loadout.remember(restored,trained)
     assert(h.cutLevel==5 and h.known.MOVE_WIDE_SLASH and h.known.MOVE_VACUUM_CUT)
     battle.participants={[1]=true}
     for _,page in ipairs(award(battle,w.library,loadout)) do assert(not seen[page.learnedMove]) end
     print("PASS multi-level bench EXP announces each Cut technique once and saves progress")
+  end
+  do
+    local save=Schema.newGame({name="LEAF",gender=1})
+    local party=require("src.core.game3.party")
+    assert(party.giveMon(save,25,75) and party.giveMon(save,25,75))
+    save.party[1].metLevel=0
+    local loadout=module("loadout")(w.library,module("native_move"))
+    local check=module("union_validation")(w.library)
+    local team=module("union_team")(check,loadout)
+    local packed=team.pack(save)
+    local normal=team.read(packed,{})
+    local equal=team.read(packed,{equalize=true})
+    assert(stamina.stats(normal[1])==165 and stamina.stats(normal[2])==147)
+    assert(stamina.stats(equal[1])==140 and stamina.stats(equal[2])==128)
+    local offer=module("union_offer")(w.library,loadout,check)
+    local received=assert(offer.read(assert(offer.pack(save,2)),{party={},modData={}}))
+    assert(received.mon.metLevel==75 and stamina.stats(received.mon)==147)
+    print("PASS Union Room preserves stamina origins across trades and level equalization")
   end
   -- Check the actual Battle Options toggle and awards with a fresh profile.
   do
@@ -356,10 +455,13 @@ return function(game)
   assert(not s.transfer)
   -- A mid-battle level-up refreshes movement before the next opponent arrives.
   local before=s.walkSpeed
+  local oldMax=a.maxStamina
+  a.stamina=oldMax-30
   s.mon.level=28
   Pokemon.applyStats(s.mon)
   s.leveledSlots={[s.slot]=true}
   s.rewardFlow.afterRewards(function()end)
+  assert(a.maxStamina==oldMax+2 and a.stamina==a.maxStamina-30)
   assert(s.walkSpeed>before and s.walkSpeed==pace(s.mon) and a.walkSpeed==s.walkSpeed)
   -- Measure one second of unobstructed walking, then apply the Thunder Badge.
   local track=S.new(w.library)
@@ -455,7 +557,7 @@ return function(game)
     for _,actor in ipairs({a,b}) do
       actor.invulnerable,actor.hurt,actor.dodgeRecovery=0,0,0
       actor.attack,actor.knockback,actor.lockTarget=nil,nil,nil
-      actor.cooldowns,actor.stamina,actor.staminaDelay={},100,0
+      actor.cooldowns,actor.stamina,actor.staminaDelay={},actor.maxStamina,0
       actor.manualAim=true
     end
     w.walls,w.projectiles,s.hitLag,s.hitFeedback={},{},0,nil
@@ -493,7 +595,7 @@ return function(game)
     S.step(w,dt,{})
     assert(s.hitLag==.22 and not a.attack and not b.attack and a.hp==hp1 and b.hp==hp2)
     assert(incoming.released and not pending.released and not pending.hadHit)
-    assert(a.stamina==100-pending.staminaPaid*.5 and b.stamina==100-incoming.staminaPaid*.5)
+    assert(a.stamina==a.maxStamina-pending.staminaPaid*.5 and b.stamina==b.maxStamina-incoming.staminaPaid*.5)
     assert(impact.clashPose(s,a).attack.age==pending.release)
     -- Outside body range, the active strike can persist into the next tick.
     reset(42)
@@ -534,7 +636,7 @@ return function(game)
   S.step(w,dt,{})
   assert(not a.attack and not b.attack and a.hp==hp1 and b.hp==hp2)
   assert(s.hitLag==.22 and s.hitFeedback.clash and s.vfx.trauma>=.9)
-  assert(left.staminaPaid>10 and a.stamina==100-left.staminaPaid*.5 and b.stamina==100-right.staminaPaid*.5)
+  assert(left.staminaPaid>10 and a.stamina==a.maxStamina-left.staminaPaid*.5 and b.stamina==b.maxStamina-right.staminaPaid*.5)
   assert(a.staminaDelay>0 and math.abs(a.cooldowns[left.key]-cooldown+dt)<1e-6)
   assert(not S.dodge(w,a,1,0))
   local x1,x2,time=a.x,b.x,w.time
@@ -567,7 +669,7 @@ return function(game)
   local heavy=cast(b,"021:MOVE_DRILL_PECK",-1)
   local light=cast(a,"008:MOVE_TACKLE",1)
   S.step(w,dt,{})
-  assert(a.hp<hp1 and b.hp==hp2 and not a.attack and heavy.hadHit and a.stamina==100-light.staminaPaid)
+  assert(a.hp<hp1 and b.hp==hp2 and not a.attack and heavy.hadHit and a.stamina==a.maxStamina-light.staminaPaid)
   assert(s.hitLag<.22 and impact.clashPose(s,a)==a and impact.clashPose(s,b)==b)
   print("PASS simultaneous melee, half refund, recovery, cooldown and strong breakthrough")
   reset(42)
@@ -1058,8 +1160,8 @@ return function(game)
 
     -- Set the meters after paying the move cost to isolate headroom
     -- from stamina cost. A full bar must never drain the other side.
-    for _,row in ipairs({{false,40,80,8},{true,40,80,16},{true,96,80,4},
-        {true,40,3,3},{true,100,80,0},{false,40,0,0}}) do
+    for _,row in ipairs({{false,40,80,8},{true,40,80,16},{true,a.maxStamina-4,80,4},
+        {true,40,3,3},{true,a.maxStamina,80,0},{false,40,0,0}}) do
       local taunted,user,foe,amount=unpack(row)
       prepare(thief,21)
       if taunted then
@@ -1092,7 +1194,7 @@ return function(game)
       for _=1,n do S.step(w,dt,{});rocks.step(w,S) end
     end
     local function release(key,charge)
-      a.attack,a.stamina,a.cooldowns=nil,100,{}
+      a.attack,a.stamina,a.cooldowns=nil,a.maxStamina,{}
       S.setSpecies(w,a,tonumber(key:sub(1,3)))
       local c=cast(a,key,1)
       if charge then c.sMagnitudeRequested,c.sChargeFraction=true,charge end
@@ -1933,16 +2035,16 @@ return function(game)
         return p
       end
       local p=drop()
-      b.x,b.y,b.stamina=p.x,p.y,100
+      b.x,b.y,b.stamina=p.x,p.y,b.maxStamina
       w.stepRevisions(dt)
       assert(#w.gifts==1)
       b.stamina=50
       w.stepRevisions(dt);w.stepRevisions(dt)
       assert(#w.gifts==0 and b.stamina==68)
       p=drop()
-      a.x,a.y,a.stamina=p.x,p.y,95
+      a.x,a.y,a.stamina=p.x,p.y,a.maxStamina-5
       w.stepRevisions(dt)
-      assert(#w.gifts==0 and a.stamina==100)
+      assert(#w.gifts==0 and a.stamina==a.maxStamina)
       p=drop()
       p.expiresAt=w.time
       b.x,b.y,b.stamina=p.x,p.y,10

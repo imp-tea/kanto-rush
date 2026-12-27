@@ -147,7 +147,7 @@ function H.attach(s,kernel,nativeMove,conditions)
     elseif item==I.WHITE_HERB then
       if clearDrops(a) then consume(a,item);h.whiteUntil=w.time+10;effect(a,"white_ward",10) end
     elseif item==I.LEPPA_BERRY then
-      if a.stamina<20 then consume(a,item);a.stamina=math.min(100,a.stamina+50) end
+      if a.stamina<20 then consume(a,item);a.stamina=math.min(a.maxStamina,a.stamina+50) end
     elseif (curesHP[item] or flavor[item]) and a.hp*2<=a.maxHP then
       consume(a,item)
       B.heal(a,curesHP[item] or math.max(1,math.floor(a.maxHP/8)))

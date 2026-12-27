@@ -189,7 +189,7 @@ function ItemsBar.applyActor(s,id,a)
       if cured(actor,{'sleep'})then result.message='The Poke Flute woke the sleeping Pokemon!' end
     end
   elseif d.kind=='stamina' then
-    local gain=math.min(100-a.stamina,d.stamina)
+    local gain=math.min(a.maxStamina-a.stamina,d.stamina)
     if gain>0 then a.stamina=a.stamina+gain;result.stamina=gain;result.message=label..' recovered stamina.' end
   elseif d.kind=='stat' then
     local stats=s.world.mistyStats;local source='item:'..d.stat

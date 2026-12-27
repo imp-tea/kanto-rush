@@ -10,7 +10,7 @@ local Scene=require('src.ui.game3.evolution_scene')
 local TextIR=require('src.core.game3.scripting.text_ir')
 local function box(text)return TextIR.toTextBox(TextIR.fromAscii(text),{maxWidth=208})end
 local function canonical(key)return key:match('(MOVE_.+)$')end
-return function(lib,loadout,Sim,damage)
+return function(lib,loadout,Sim,damage,stamina)
  local R={}
  function R.prompt(session,party,slot,key,done,opts)
   opts=opts or {};local mon=party[slot];local s=opts.battle
@@ -180,11 +180,14 @@ return function(lib,loadout,Sim,damage)
    local function nextEvolution()
     index=index+1;local entry=pending[index]
     if not entry then
-     -- A level or evolution can change Speed while the same fight continues.
+     -- Apply the final level and species once, including benched fighters.
      if leveled and not afterBattle then
       for slot in pairs(leveled) do
        local fighter=s.fighters[slot]
-       if fighter then damage.refreshWalkSpeed(s,fighter) end
+       if fighter then
+        damage.refreshWalkSpeed(s,fighter)
+        stamina.refresh(fighter,s.team[slot])
+       end
       end
      end
      s.evolving=nil;s.game.input:reset();done();return

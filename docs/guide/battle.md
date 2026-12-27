@@ -15,13 +15,13 @@
 
 With Dynamic, the camera adjusts the zoom as it first pans toward the wild Pokémon, then holds that zoom on the way back. With [target lock](controls.md#in-a-field-battle) on, the camera moves closer as you close the gap and pulls back as you separate. In a group, other active fighters can widen the view. Turn off target lock with **Q** or a click of the right stick to center the view on your Pokémon at your usual map zoom. Your HP bars and controls stay the same size.
 
-In story battles, a knockout blow starts a brief slow-motion close-up as soon as it connects. This takes the place of the usual [hit stop](#hit-stop-and-stagger). If the fight continues, the camera holds the close-up through the faint message and rewards, then pans and zooms directly to your next target. The Combat Lab plays the close-up at the end of the fight. Private Union Room battles keep running at their usual speed.
+In story battles, a knockout blow starts a brief slow-motion close-up as soon as it connects. This takes the place of the usual [hit stop](#hit-stop-and-stagger). When a trainer has another Pokémon, the camera pulls back to map zoom as it pans to the trainer. It stays wide for the messages and throw, then eases back to the fighters. Longer pans take a little more time. In a continuing wild group, the camera holds the close-up through the faint message and rewards, then pans to your next target. The Combat Lab plays the close-up at the end of the fight. Private Union Room battles keep running at their usual speed.
 
 ## Does Speed matter?
 
 **Speed sets your Pokémon’s walking pace in battle and when you [control your follower with X](controls.md#on-foot).** Each species has a natural pace determined by its base Speed. The Speed on your Pokémon’s summary determines where it falls between 75% and 150% of that pace. Early Speed gains make the biggest difference. At level 25, Rapidash covers about three tiles for every two Slowpoke walks.
 
-Opponents use the same rule. If a Pokémon levels up or evolves between opponents, its pace updates before fighting resumes. Speed leaves attack startup, shot speed, cooldowns, dodges, stamina recovery and escape time unchanged.
+Opponents use the same rule. If a Pokémon levels up or evolves between opponents, its pace updates before fighting resumes. Training Speed leaves attack startup, shot speed, cooldowns, dodges and escape time unchanged. [Stamina recovery](#how-stamina-grows) depends on the species’ base Speed.
 
 Here’s how many tiles each Pokémon walks in one second at full stick tilt on clear ground. These examples use a neutral nature, 15 Speed IVs, no EVs and no bonuses. You can try these levels in the [Combat Lab](combat-lab.md), even below the usual evolution level.
 
@@ -37,6 +37,25 @@ Here’s how many tiles each Pokémon walks in one second at full stick tilt on 
 The [walking formula](../../runtime/mod/damage.lua) compares your Pokémon’s Speed with the level 1 and level 100 Speed stats for its species using the example settings above. A Speed-boosting nature or training can help it reach the ceiling early. Terrain, [Fleet](passives.md#passive-fleet) and other movement effects apply afterward.
 
 The [Thunder Badge](travel.md#badges-and-field-moves) adds 10% to your Pokémon’s walking pace in story battles and follower practice. In battle, [X Speed](items.md#using-the-battle-bag) gives a 50% walking boost for 10 seconds. For faster attack startup, try [Quick Claw](items.md) for the holder’s first four move uses. [Field controls](../../runtime/mod/main.lua) · [Movement and timing](../../runtime/kernel/sim.lua)
+
+## How stamina grows
+
+Open **Summary → Known Moves** to see **Max STA** and how much stamina your Pokémon normally recovers each second. The blue bar starts full. Each level you train adds **1 max stamina**. Catching a Pokémon early gives it more time to earn that bonus.
+
+- **Wild Pokémon** gain 0.75 stamina for every level above level 1. Round the total once to the nearest whole point, with halves rounding up. A catch keeps those points and earns 1 per level from then on. Starters and gifts use their level when received.
+- **Hatched Pokémon** get the full 1 point per level above level 1, including their first few levels. Opposing trainers and [Combat Lab](combat-lab.md) fighters also get full growth.
+- **Trading** preserves the original met level. **Evolution** updates the species stats and keeps the training bonus. If the Pokémon levels up between opponents, it keeps the stamina it already spent.
+
+For example, Pikachu starts with 91 stamina and recovers 14.4 per second on the field. Here’s how its training history affects the same Pokémon at level 100.
+
+| Pikachu’s origin | Wild growth | Full growth | Max STA at Lv. 100 |
+| --- | ---: | ---: | ---: |
+| Hatched | 0 | 99 | 190 |
+| Caught at Lv. 5 | 3 | 95 | 189 |
+| Caught at Lv. 51 | 38 | 49 | 178 |
+| Caught at Lv. 100 | 74 | 0 | 165 |
+
+**Species stats.** Base HP sets starting stamina, from 90 to 115. Base Speed sets active recovery, from 13 to 15 per combat second. At 70 base HP and 70 base Speed, the starting values are 100 stamina and 14 per second. Every 4 base HP changes capacity by 1 and every 5 base Speed changes recovery by 0.1, rounded to the nearest step. IVs, EVs and nature have no effect on either value. Some bosses recover 5% faster. [Stamina rules](../../runtime/mod/stamina.lua) · [Spending and recovery](controls.md#in-a-field-battle)
 
 ## Move clashes
 

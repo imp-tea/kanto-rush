@@ -13,7 +13,7 @@ return {
   {name="Battle",
     {"Aim ahead", "Aim with the right stick or IJKL to lead a moving foe. Click the right stick or press Q to toggle lock. Press B or E to pick another target in a group."},
     {"Dodge and steer", "Press A or Space to dodge. Let go of movement to backstep. If a hit pushes you, hold sideways to steer the shove and slip out of the next hit."},
-    {"Watch your stamina", "You have 100 stamina. A dodge costs 10. Spending stamina on a move delays recovery for 1 s. You normally regain 14 per second in battle or 8 on the bench."},
+    {"Watch your stamina", "Each level you train adds 1 stamina. Check Known Moves for max STA and recovery. A dodge costs 10. Moves delay recovery for 1 s. Bench recovery is 8 per second."},
     {"Pause to choose", "Browse items with D-pad Up and Down or Z and C. Use one with X. Browse teammates with Left and Right or the bracket keys, then switch with Y or Tab. This pauses story battles."},
     {"Stay near your trainer", "Follow the yellow arrow back to your trainer. Beyond 25 tiles you cannot use Bag items or switch by choice. After a switch, wait 3 s before switching again."},
     {"Clash with an attack", "Meet strikes head-on or cross shots. If the weaker has at least half the other's power, both cancel. Melee ties refund half the stamina. Elemental reactions take priority."},

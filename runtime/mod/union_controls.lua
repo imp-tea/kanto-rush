@@ -1,14 +1,13 @@
 -- Four signed axes, four held buttons and one-shot actions. Both players
 -- consume the quantized values, including on the machine that sampled them.
-local buttons={leftshoulder=1,rightshoulder=2,triggerleft=3,triggerright=4}
-local keys={["1"]="leftshoulder",["2"]="rightshoulder",["3"]="triggerleft",["4"]="triggerright",
-  x="x",z="dpup",c="dpdown",space="a",tab="y",["["]="dpleft",["]"]="dpright",q="rightstick",r="back"}
+local bindings=...
+local buttons=bindings.moveSlot
 local function axis(v)
   return math.floor(math.min(1,math.max(-1,v))*127+127.5)
 end
 local C={}
 function C.new(game)
-  local held,edges,axes={},{},{}
+  local held,edges,axes,sources={},{},{},{}
   local function input(event,pad)
     local k,phase=event.key or event.button,event.phase
     if phase=="axis" then
@@ -17,9 +16,10 @@ function C.new(game)
       k,phase=game.input:triggerAxis(event.axis,event.value)
       if not k or not phase then return end
     end
-    if not pad then k=keys[k] or "key_"..k end
-    if not k then return end
+    local physical=k
+    k=bindings.battle(physical,pad)
     local pressed=phase=="pressed"
+    if not k or not bindings.track(sources,physical,pad,k,pressed) then return end
     if pressed and not held[k] then edges[k]=true end
     held[k]=pressed
   end

@@ -764,7 +764,7 @@ return function(game)
   -- Either client can finish the six round trips much earlier. Spend the
   -- Ether right after our own roll, before normal stamina recovery.
   tap("a")
-  untilReady("local dodge",function()return mine.stamina<100 end)
+  untilReady("local dodge",function()return mine.stamina<mine.maxStamina end)
   if seat==1 then tap("x") else game:keypressed("x");wait(3);game:keyreleased("x") end
   untilReady("both used Ether",function()
     assert(t.stage=="battle",t.message)

@@ -21,7 +21,13 @@ The tables give base shares. When a species is unavailable, its [miss streak](#w
 
 ## Wild encounter shuffle
 
-The default world mixes Kanto and Johto from Route 1 onward. Choose **Shuffle wild encounters? → Yes** to shuffle whole resident populations among compatible habitats. Eligible partners come from a similar habitat and point in the story, with base encounter rates within a factor of two. The game draws a partner at random, favoring variety on nearby routes. Similar levels, rarity and base stats give pairs more weight, with plenty of room for different-strength species to trade places. A population with no suitable partner stays put. Slots retain their levels, each species keeps its number of resident areas and its encounter method (grass, Surf, a specific rod or Rock Smash), and the shuffle preserves the early Cut, Surf and Strength users. Scripted encounters and the Tanoby chambers keep their original populations. The Safari Zone East Victreebel is omitted on randomized saves. The shuffle is rolled once per trainer and stays the same when you save and reload. The tables below show the default habitats. For your own layout, open a species’ Pokédex Area page or visit the Cerulean scientist.
+The default world mixes Kanto and Johto from Route 1 onward. Choose **Shuffle wild encounters? → Yes** to shuffle whole resident populations among compatible habitats. Eligible partners come from a similar habitat and point in the story, with base encounter rates within a factor of two. The game draws a partner at random, favoring variety on nearby routes. Similar levels, rarity and base stats give pairs more weight, with plenty of room for different-strength species to trade places. A population with no suitable partner stays put.
+
+**Mt. Moon and Rock Tunnel.** A species that lives on several floors moves as a group. The shuffle compares its average encounter rate and level across those floors with other cave populations and grass encounters on Routes 3, 4, 9, 10 and 11. For example, the same Pokémon will take Paras’s place on all three floors of Mt. Moon if Paras moves.
+
+Each slot keeps its level range. Each species keeps its number of named areas and its encounter method (walking, Surf, a specific rod or Rock Smash). The shuffle preserves the early Cut, Surf and Strength users. Scripted encounters and the Tanoby chambers keep their original populations. The Safari Zone East Victreebel is omitted on randomized saves. The shuffle is rolled once per trainer. When you load an older shuffled save, the game keeps previous swaps and uses the original seed to match any remaining eligible cave populations with available partners. Save to keep the updated layout.
+
+The tables below show the default habitats. For your own layout, open a species’ Pokédex Area page or visit the Cerulean scientist.
 
 ### Catching low-level Pokémon
 

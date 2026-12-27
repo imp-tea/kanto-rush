@@ -78,8 +78,8 @@ return function(K,M)
    if value>.6 then return value,healed>0 and c.health<skill.healAt and 'Recover useful HP' or 'Cure a lasting condition' end
   elseif d.kind=='stamina' then
    if not c.ready or a.stamina>=math.min(30,c.cheapest+c.reserve) then return end
-   local gain=math.min(100-a.stamina,d.stamina)
-   local value=gain/100*2+(a.stamina<c.cheapest and .6 or 0)-skill.conserve*math.max(0,(d.stamina-gain)/d.stamina)
+   local gain=math.min(a.maxStamina-a.stamina,d.stamina)
+   local value=gain/a.maxStamina*2+(a.stamina<c.cheapest and .6 or 0)-skill.conserve*math.max(0,(d.stamina-gain)/d.stamina)
    if value>.6 then return value,'Restore an affordable attack budget' end
   elseif d.kind=='stat' then
    if c.health<.3 or not c.ready or a.stamina<c.cheapest or w.mistyStats.stage(a,d.stat)>=1 then return end

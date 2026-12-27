@@ -2,18 +2,18 @@ local Chrome=require("src.ui.game3.summary_chrome")
 local BagChrome=require("src.ui.game3.bag_chrome")
 local Window=require("src.ui.game3.window")
 local Audio=require("src.core.game3.audio")
-local labels={"LB","RB","LT","RT"}
 local category={physical="Physical",special="Special",status="Status"}
 local options={"Assign to Slot","View Details"}
 local detailHeight=7
 local arrowX,upY,downY=223,19,103
 
-return function(lib,loadout,usingKeys,summaries,UI,info)
+return function(lib,loadout,usingKeys,summaries,UI,Stamina,info,bindings)
   local text,fill=UI.text,UI.fill
-  local function slotName(i) return usingKeys() and tostring(i) or labels[i] end
+  local function slotName(i) return bindings.hint(bindings.slots[i],usingKeys(),true) end
   return function(session,mon,access)
     if not mon.personality then return end
     local moves,known=loadout.equipped(session,mon)
+    local capacity,regen=Stamina.stats(mon)
     local editable=access~="view"
     local page={moves=moves,options=known,cursor=1,first=1,mode="list",choice=1}
     local function rebuild()
@@ -252,7 +252,7 @@ return function(lib,loadout,usingKeys,summaries,UI,info)
       drawPreview(recipe,assign)
       if assign then
         UI.center("Choose a slot",121,131,116,UI.blue)
-        UI.center(usingKeys() and "1-4 or Z" or "LB / RB / LT / RT",121,143,116)
+        UI.center(table.concat({slotName(1),slotName(2),slotName(3),slotName(4)}," / "),121,143,116)
       elseif top then
         UI.frame(16,top/8,13,5)
         for i,label in ipairs(options) do
@@ -263,8 +263,9 @@ return function(lib,loadout,usingKeys,summaries,UI,info)
       else
         if recipe then
           text("{DPAD_RIGHT} Details",125,130,UI.blue)
-          if editable then text(usingKeys() and "1-4 to set" or "LB/RB/LT/RT to set",125,143) end
         end
+        text("Max STA "..capacity,125,143,UI.blue)
+        UI.right(("+%.1f/s"):format(regen),235,143,UI.blue)
         UI.right(page.cursor.."/"..#page.rows,235,130)
       end
     end

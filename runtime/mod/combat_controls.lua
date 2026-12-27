@@ -1,12 +1,11 @@
 -- Native menu art and four fixed input quadrants; presentation only.
-return function(K,Loadout,Items,Style)
+return function(K,Loadout,Items,Style,bindings)
  local Font=require('src.ui.game3.frlg_font')
  local Pokemon=require('src.core.game3.pokemon')
  local BagChrome=require('src.ui.game3.bag_chrome')
  local g=love.graphics
- local C={width=159,height=30,footer=34}
- local labels={'LB','RB','LT','RT'}
- local buttons={'leftshoulder','rightshoulder','triggerleft','triggerright'}
+ local C={width=159,height=30,footer=34,bindings=bindings}
+ local buttons=bindings.slots
  local function text(value,x,y,w,ink)
   if w and Font.measure(value,{small=true})>w then
    while #value>0 and Font.measure(value..'...',{small=true})>w do value=value:sub(1,-2)end
@@ -119,7 +118,8 @@ return function(K,Loadout,Items,Style)
    for _,p in ipairs(spans)do if not p.edge and not mask[p[1]..','..(p[2]-2)]then
     g.rectangle('fill',qx+(right and 15-p[1]or p[1]),qy+(lower and 13-p[2]or p[2]),1,1)
    end end
-   local input=s.keyboard and tostring(i)or labels[i]
+   local input=bindings.hint(buttons[i],s.keyboard,true)
+   if Font.measure(input,{small=true})>16 then input=tostring(i) end
    local ix=qx+math.floor((16-Font.measure(input,{small=true}))/2)+(right and -1 or 1)
    local ink=pressed and Style.gold or Style.ink
    text(input,ix,qy-1+(pressed and 1 or 0),nil,{fg={ink[1],ink[2],ink[3],pressed and 1 or alpha},shadow={0,0,0,0},bg={0,0,0,0}})
@@ -180,7 +180,7 @@ return function(K,Loadout,Items,Style)
   local y=height-C.footer
   local mon=s.team[s.selectedSlot]or s.mon
   local name=mon and s.world.library.bodies[tostring(Pokemon.national(mon.species))].name or '--'
-  local item=s.kitLabel or s.unionSeat and (s.keyboard and 'Hold R to concede' or 'Hold Back to concede') or Items.label(s)
+  local item=s.kitLabel or s.unionSeat and ('Hold '..bindings.hint("back",s.keyboard)..' to concede') or Items.label(s)
   -- Keep connection details between the selectors, clear of the HP plate.
   local center=s.unionSeat and math.min(98,math.floor(width*.30))
   local maxWidth=math.floor((width-(center and center+16 or 14))/2)
@@ -209,7 +209,13 @@ return function(K,Loadout,Items,Style)
    s.selectorHud.partyIcon=true
   end
   local px,ix=boxes[1].x+34,boxes[2].x+30
-  text(s.keyboard and '[ / ]  Tab' or '{DPAD_LEFTRIGHT}  Y',px,y+1,pw-40)
+  local function selector(prev,next,use,icon)
+   local function hint(key)return bindings.hint(key,s.keyboard,true)end
+   local a,b=hint(prev),hint(next)
+   local pair=(a=="DL" and b=="DR" or a=="DU" and b=="DD") and icon or a.." / "..b
+   return pair.."  "..hint(use)
+  end
+  text(selector("dpleft","dpright","y","{DPAD_LEFTRIGHT}"),px,y+1,pw-40)
   text(name,px,y+13,pw-40)
   if center then
    local label=s.unionOpponent..' / '..s.route
@@ -225,7 +231,7 @@ return function(K,Loadout,Items,Style)
    text(item,ix,y+13,iw-12)
   else
    if s.item then s.selectorHud.itemIcon=BagChrome.drawItemIcon(s.item,boxes[2].x+5,y+4)end
-   text(s.keyboard and 'Z / C  X' or '{DPAD_UPDOWN}  X',ix,y+1,iw-36)
+   text(selector("dpup","dpdown","x","{DPAD_UPDOWN}"),ix,y+1,iw-36)
    text(item,ix,y+13,iw-36)
   end
   for _,bar in ipairs({{x=px,w=pw-40,left=s.swapRemaining or 0,total=3},

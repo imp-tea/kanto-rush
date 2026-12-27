@@ -137,7 +137,7 @@ function V.hud(s,width,height,controls,pilot)
   drawOdds(s,pilot)
   local mood=moods[p.phase]
   local note=s.notice and s.age<(s.noticeUntil or 0) and s.notice
-  local label=note or (p.aim and (s.keyboard and "IJKL to aim" or "Right stick to aim").." - release to throw") or (s.enemyName.." - "..mood)
+  local label=note or (p.aim and (controls.bindings.aimHint(s.keyboard).." to aim").." - release to throw") or (s.enemyName.." - "..mood)
   local size=Font.measure(label,{small=true})+9
   s.hud:mark(3,height-19,size,16)
   g.setColor(.07,.12,.12,.82);g.rectangle("fill",3,height-19,size,16,3)

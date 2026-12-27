@@ -117,7 +117,7 @@ return function(api)
     local function control(i,c,edge)
       local side,a=s.sides[i],w.actors[i]
       side.wait=math.max(0,side.wait-step)
-      for _,b in pairs(side.bench) do api.stamina.recover(b,step,8) end
+      for _,b in pairs(side.bench) do api.stamina.recover(b,step,true) end
       side.concede=c.forfeit and side.concede+1 or 0
       if edge and c.cycle~=0 then side.selected=reserve(side,c.cycle) end
       if edge and c.swap and side.wait<=0 and selectReserve(side) and not
@@ -134,7 +134,7 @@ return function(api)
       else
         a.aiAim=a.manualAim and {x=input.aimx,y=input.aimy} or nil
       end
-      api.stamina.recover(a,step,14)
+      api.stamina.recover(a,step)
       return input
     end
 

@@ -46,6 +46,24 @@ local function habitat(map, method)
   return "grass"
 end
 
+-- The land tables at the mouths of the first three caves give their
+-- multi-floor residents partners besides the same bats and rocks.
+local approaches={FR_ROUTE_3=true,FR_ROUTE_4=true,FR_ROUTE_9=true,FR_ROUTE_10=true,FR_ROUTE_11=true}
+local function mountainPopulation(node)
+  local map=next(node.maps)
+  if #node.parts~=node.mapCount then return end
+  if node.mapCount==1 and approaches[map] and node.parts[1].kind=="mainland/grass" then
+    node.approach=true
+  elseif node.mapCount>1 and (map:find("MT_MOON") or map:find("ROCK_TUNNEL")) then
+    local chance,level=0,0
+    for _,part in ipairs(node.parts) do
+      if part.kind~="mainland/cave" then return end
+      chance,level=chance+part.chance,level+part.level
+    end
+    node.mountain={kind="mainland/cave",chance=chance/#node.parts,level=level/#node.parts}
+  end
+end
+
 function Shuffle.statTotal(species)
   local t = assert(Pokemon.stats(species))
   return t.hp + t.atk + t.def + t.spa + t.spd + t.spe
@@ -111,6 +129,7 @@ local function populations(game, policy, plan)
       if a.chance ~= b.chance then return a.chance < b.chance end
       return a.level < b.level
     end)
+    mountainPopulation(node)
   end
   table.sort(nodes, function(a,b)
     if a.area ~= b.area then return a.area < b.area end
@@ -126,32 +145,43 @@ function Shuffle.matchWeight(statDelta, otherDifference)
 end
 
 local function fit(a, b)
-  if a.mapCount ~= b.mapCount or #a.parts ~= #b.parts then return end
+  local mountain=a.mountain or b.mountain
+  if not mountain and (a.mapCount ~= b.mapCount or #a.parts ~= #b.parts) then return end
   if a.cut and not Pokemon.canLearnTmIndex(b.id, 50) then return end
   if a.surfStrength and not (Pokemon.canLearnTmIndex(b.id, 52) and Pokemon.canLearnTmIndex(b.id, 53)) then return end
   local difference = 0
-  for i, p in ipairs(a.parts) do
-    local q = b.parts[i]
+  local count=mountain and 1 or #a.parts
+  for i=1,count do
+    local p,q=a.mountain or a.parts[i],b.mountain or b.parts[i]
+    if mountain then
+      if not (a.mountain or a.approach or #a.parts==1 and p.kind=="mainland/cave")
+        or not (b.mountain or b.approach or #b.parts==1 and q.kind=="mainland/cave") then return end
+    elseif p.kind~=q.kind then return end
     local ratio = math.max(p.chance,q.chance) / math.min(p.chance,q.chance)
     local levels = math.abs(p.level-q.level)
-    if p.kind ~= q.kind or ratio > 2 or levels > 16 then return end
+    if ratio > 2 or levels > 16 then return end
     difference = difference + ratio-1 + levels/24
   end
-  return Shuffle.matchWeight(math.abs(a.stats-b.stats), difference/#a.parts)
+  return Shuffle.matchWeight(math.abs(a.stats-b.stats), difference/count)
 end
 
-function Shuffle.roll(game, policy, seed)
-  local plan = {seed=seed, maps={}, roster=251, omitWildVictreebel=true}
+function Shuffle.roll(game, policy, seed, existing)
+  local plan = existing or {seed=seed, maps={}, roster=251, omitWildVictreebel=true}
   local nodes, occupied = populations(game, policy, plan)
   local rng = love.math.newRandomGenerator(seed)
   local counts = {}
   for i, a in ipairs(nodes) do
     occupied[a.area] = occupied[a.area] or {}
-    occupied[a.area][a.id] = true
+    -- On an older save, keep every previously assigned population in place.
+    local swaps=plan.maps[next(a.maps)]
+    local incoming=swaps and swaps[tostring(a.id)]
+    if incoming then a.fixed=true end
+    local resident=incoming or a.id
+    occupied[a.area][resident] = true
     if a.stretch then
       local c = counts[a.stretch] or {}
       counts[a.stretch] = c
-      c[a.id] = (c[a.id] or 0) + 1
+      c[resident] = (c[resident] or 0) + 1
     end
     local j = rng:random(i)
     nodes[i], nodes[j] = nodes[j], a
@@ -174,11 +204,16 @@ function Shuffle.roll(game, policy, seed)
       swaps[tostring(a.id)] = incoming
     end
   end
-  for i, a in ipairs(nodes) do
-    if not a.fixed then
+  -- Give the constrained populations first pick before single-floor
+  -- residents pair off. A save upgrade only fills these missing exchanges.
+  local ordered={}
+  for _,a in ipairs(nodes) do if a.mountain then ordered[#ordered+1]=a end end
+  for _,a in ipairs(nodes) do if not a.mountain then ordered[#ordered+1]=a end end
+  for i, a in ipairs(ordered) do
+    if not a.fixed and (not existing or a.mountain) then
       local partner, sum = nil, 0
-      for j=i+1,#nodes do
-        local b = nodes[j]
+      for j=i+1,#ordered do
+        local b = ordered[j]
         if not b.fixed and a.area ~= b.area and a.id ~= b.id
           and not occupied[a.area][b.id] and not occupied[b.area][a.id] then
           local weight = fit(a,b)
@@ -199,6 +234,7 @@ function Shuffle.roll(game, policy, seed)
       if partner then replace(a,partner.id); replace(partner,a.id) end
     end
   end
+  plan.mountainShuffle=true
   return plan
 end
 

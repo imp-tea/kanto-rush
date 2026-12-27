@@ -13,7 +13,6 @@ local Message=require('src.ui.game3.message')
 local Text=require('src.core.game3.scripting.text_ir')
 local outdoor={FR_SAFARI_ZONE_CENTER=true,FR_SAFARI_ZONE_EAST=true,FR_SAFARI_ZONE_NORTH=true,FR_SAFARI_ZONE_WEST=true}
 local controls={leftshoulder='bait',rightshoulder='rock',triggerleft='sneak',triggerright='ball'}
-local keys={['1']='bait',['2']='rock',['3']='sneak',['4']='ball'}
 local direction={down={0,1},up={0,-1},left={-1,0},right={1,0}}
 local lock='kanto_safari_throw'
 local visitSeconds=8*60
@@ -21,7 +20,7 @@ local function clockText(session)
   local seconds=math.ceil(session.safari.secondsLeft or visitSeconds)
   return string.format('%d:%02d',math.floor(seconds/60),seconds%60)
 end
-return function(mod,H,W,view,policy,C)
+return function(mod,H,W,view,policy,C,bindings)
   local api={}
   local s
   local function enabled(game)
@@ -128,54 +127,39 @@ return function(mod,H,W,view,policy,C)
       Audio.playSe(SE.SE_BALL_THROW)
     end
   end
-  function api.pad(game,e)
+  -- Safari throws use the four battle slots. Keep walking and native
+  -- menus on field bindings, including while a catch is being resolved.
+  local function input(game,e,pad)
     if not s or not enabled(game) or s.map~=game.session.map then return false end
-    if not free() then
-      if (s.hitstop or s.capture) and not Stack.top() and not Runtime.uiBusy() then
-        local button,phase=e.button,e.phase
-        if phase=='axis' then button,phase=game.input:triggerAxis(e.axis,e.value) end
-        if phase=='released' and s.aim and controls[button]==s.aim.kind then
-          s.deferred=s.aim.kind
-        end
-        return controls[e.button]~=nil or e.button=='x' or e.button=='start' or e.phase=='axis' and e.axis~='leftx' and e.axis~='lefty'
-      end
-      return false
-    end
-    local button,phase=e.button,e.phase
+    local ready=free()
+    if not ready and (not (s.hitstop or s.capture) or Stack.top() or Runtime.uiBusy()) then return false end
+    local physical,phase=e.button or e.key,e.phase
     if phase=='axis' then
       if e.axis=='rightx' or e.axis=='righty' then
-        s[e.axis=='rightx' and 'rx' or 'ry']=e.value
+        if ready then s[e.axis=='rightx' and 'rx' or 'ry']=e.value end
         return true
       end
-      button,phase=game.input:triggerAxis(e.axis,e.value)
+      physical=e.axis
     end
-    if controls[button] then
-      s.keyboard=false
-      if phase then item(controls[button],phase=='pressed') end
-      return true
+    local action=bindings.battle(physical,pad)
+    local kind=controls[action]
+    local aim=action and action:match("^key_([ijkl])$")
+    if not kind and not aim then
+      return bindings.field(physical,pad)=='practice' or pad and (physical=='rightstick' or not ready and physical=='start')
     end
-    -- X normally hands field control to the player's lead Pokémon.
-    return button=='x' or button=='rightstick'
-  end
-  function api.key(game,e)
-    if not s or not enabled(game) or s.map~=game.session.map then return false end
-    if not free() then
-      if s.hitstop and e.phase=='released' then
-        s.keys[e.key]=nil
-        if s.aim and keys[e.key]==s.aim.kind then s.deferred=s.aim.kind end
+    if phase=='axis' then physical,phase=game.input:triggerAxis(e.axis,e.value) end
+    if phase then
+      local down=phase=='pressed'
+      if (ready or not down) and bindings.track(s.keys,physical,pad,action,down) then
+        if aim then s.keys[aim]=down
+        elseif ready then s.keyboard=not pad;item(kind,down)
+        elseif s.aim and kind==s.aim.kind then s.deferred=kind end
       end
-      return (s.hitstop or s.capture) and not Stack.top() and not Runtime.uiBusy() and (keys[e.key]~=nil or e.key=='x')
     end
-    local k=e.key
-    if keys[k] or k=='j' or k=='l' or k=='i' or k=='k' then
-      s.keyboard=true
-      local down=e.phase=='pressed'
-      if keys[k] and not (down and s.keys[k]) then item(keys[k],down) end
-      s.keys[k]=down
-      return true
-    end
-    return k=='x'
+    return true
   end
+  function api.pad(game,e) return input(game,e,true) end
+  function api.key(game,e) return input(game,e,false) end
   local function impact(a)
     s.contact={x=a.x,y=a.y,at=s.age}
     s.hitstop=.115

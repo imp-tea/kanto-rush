@@ -190,7 +190,7 @@ return function(K, Ground, moveCost, Effects, Actions, Fields, Control, Zones, C
    benefit=benefit+1.7*math.min(1,(1-a.hp/a.maxHP)*3);why='Recover on wet ground'
   end
   if passive=='wall_shelter' and w.wallShelterAt and w.wallShelterAt(a,x,y)then
-   benefit=benefit+.65+(1-a.stamina/100)*.9;why='Use Wall Shelter'
+   benefit=benefit+.65+(1-a.stamina/a.maxStamina)*.9;why='Use Wall Shelter'
   end
   local clearance=math.min(x-a.r,y-a.r,w.w-x-a.r,w.h-y-a.r)
   -- Preserve room to leave cover; the passive bonus does not erase corner risk.

@@ -60,7 +60,7 @@ return function(K)
  end
  function O.steal(a,b,tune)
   local limit=b.statuses.taunt and tune.taunt_steal or tune.steal_stamina
-  local amount=math.min(limit,math.max(0,b.stamina or 0),math.max(0,100-(a.stamina or 0)))
+  local amount=math.min(limit,math.max(0,b.stamina or 0),math.max(0,a.maxStamina-(a.stamina or 0)))
   b.stamina=(b.stamina or 0)-amount;a.stamina=(a.stamina or 0)+amount
   return amount
  end

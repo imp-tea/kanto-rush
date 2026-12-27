@@ -107,6 +107,9 @@ end
 return function(mod)
   mod.hooks:wrap("ui.start_menu.items",function(nextHook,game,items)
     items=nextHook(game,items)
+    for i=#items,1,-1 do
+      if items[i].id=="mods" then table.remove(items,i) end
+    end
     if StartMenu._kind=="normal" and not StartMenu._tutorial then
       -- Preserve the native exit row and the order of the story actions.
       table.insert(items,#items,{id="tips",label="TIPS",onSelect=showTips})

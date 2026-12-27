@@ -73,7 +73,7 @@ return function(K,M)
    if M.remaining(a,'scented',travel+d.startup)>.5 then return nil,'Scent still reveals the user' end
    if not o.attackCategory or o.attackDamaging==false then return nil,'No observed pressure to conceal from' end
    return .55+((o.attackDelivery=='projectile' or o.attackDelivery=='strike' or o.attackDelivery=='electric') and .65 or .2)
-    +(1-a.hp/a.maxHP)*.5+(1-a.stamina/100)*.3
+    +(1-a.hp/a.maxHP)*.5+(1-a.stamina/a.maxStamina)*.3
   end
   if kind=='push' then
    if M.remaining(o,'protect',elapsed)>0 or armor(o,elapsed) then return nil,'Observed protection against displacement' end

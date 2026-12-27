@@ -1,4 +1,22 @@
 -- Kanto owns its lead companion; the optional PMD follower addon is unnecessary.
+-- These walk cycles show sustained flight, floating or drifting gas. Keep
+-- their phase when Red stops. Several resting clips (notably Murkrow's)
+-- fold the wings for nearly the entire loop.
+local airborne={}
+for _,dex in ipairs({
+ 12,15,22,41,42,49,142,144,145,146,164,165,166,169,193,198,227,250,251, -- wings
+ 81,82,92,93,109,110,187,188,189,200,201, -- hover
+}) do airborne[dex]=true end
+
+-- Use a separate resting loop where a walk would show a roll, a forward
+-- lean or footfalls. Their flames, fins or vertical drift can still move.
+local idle={}
+for _,dex in ipairs({
+ 4,5,6,77,78,126,218,219, -- fire
+ 74,137,150,151,233,249, -- hover or perch
+ 72,73,116,117,118,119,129,170,171,211,223,226,230, -- fins and tentacles
+}) do idle[dex]=true end
+
 -- Uses the engine's trail actor and the user's imported PMD sprite pack.
 return function(mod,placement,library)
  local Follower=require('src.world.game3.Follower')
@@ -29,11 +47,25 @@ return function(mod,placement,library)
  local function spriteFor(entry,shiny)
   local dex=entry.sprite.dexNumber
   local metadata=assert(mod.packs:metadata('pmd_red','sprites',entry.id))
-  if dex==50 or dex==51 then
-   local east=metadata.animations[1][3]
-   metadata=setmetatable({animations={{east,east,east,east,east,east,east,east}}},{__index=metadata})
+  local walk,rest=metadata.animations[1],metadata.animations[8]
+  if dex==51 then
+   -- The burrowing walk is a wide pile of dirt. The directional idle
+   -- shows all three heads and just the small mound under their feet.
+   walk=rest
+  elseif dex==50 then
+   local east=walk[3]
+   walk={east,east,east,east,east,east,east,east}
   end
-  local sprite=Sprite.new(entry,metadata)
+  -- Keep the selected animation private to the follower. Draw and pose
+  -- geometry both read the first group from this same table.
+  local groups={walk}
+  local sprite=Sprite.new(entry,{animations=groups,sequences=metadata.sequences})
+  local step=sprite.step
+  function sprite:follow(moving,running)
+   local group=not moving and idle[dex] and rest or walk
+   if groups[1]~=group then groups[1],self.pmdTicks=group,0 end
+   step(self,moving or airborne[dex] or idle[dex] or dex==51,moving and running and 1.5 or 1)
+  end
   if shiny then sprite.image=mod.assets:image((dex==201 and entry.id~="unown_a") and ("assets/shiny/"..entry.id..".png") or string.format("assets/shiny/%03d.png",dex)) end
   return sprite
  end
@@ -74,7 +106,7 @@ return function(mod,placement,library)
    -- moving becomes false on the final frame of every tile, even though
    -- that frame still changes position. Keep the walk cycle across it.
    local moved=npc==lastNpc and (npc.px~=lastX or npc.py~=lastY)
-   renderer:step(npc.moving or moved,Player.running and 1.5 or 1)
+   renderer:follow(npc.moving or moved,Player.running)
    lastNpc,lastX,lastY=npc,npc.px,npc.py
   else lastNpc,lastX,lastY=nil,nil,nil end
   return result

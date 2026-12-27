@@ -191,7 +191,7 @@ return function(K,M)
   if d.tune.revision=='o_thief' then
    -- Opposing stamina is an observed coarse bar, never a live resource probe.
    local cap=M.remaining(o,'taunt',d.startup)>0 and d.tune.taunt_steal or d.tune.steal_stamina
-   return math.min(cap,math.max(0,100-a.stamina+d.cost),math.max(0,o.stamina or 0))/12
+   return math.min(cap,math.max(0,a.maxStamina-a.stamina+d.cost),math.max(0,o.stamina or 0))/12
   end
   return 0
  end

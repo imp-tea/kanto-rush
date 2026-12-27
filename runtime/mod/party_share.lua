@@ -1,5 +1,5 @@
 local Options=require('src.core.game3.options')
-return function(mod)
+return function(mod,controls)
  -- New Game can inherit the previous slot's live options before binding.
  mod.events:on('save.created',function(event)
   local game=event.game
@@ -9,17 +9,19 @@ return function(mod)
    if game.writeOptions then game:writeOptions() end
   end
  end)
+ -- The engine builds category links only for groups with surviving rows.
+ local hidden={battleScene=true,battleStyle=true,voidFill=true,buttonMode=true,mods=true,
+  textSpeed=true,speedOverworld=true,speedBattle=true,speedMenu=true,
+  shaderfx=true,shaderfx2=true,tilt=true,zoom=true,eventTickets=true}
  mod.hooks:wrap('ui.options.rows',function(nextHook,game,rows)
   rows=nextHook(game,rows)
   for i=#rows,1,-1 do
    local row=rows[i]
-   if row.id=='battleScene' or row.id=='battleStyle' or row.id=='voidFill' then
+   if hidden[row.id] then
     table.remove(rows,i)
-   elseif row.id=='buttonMode' then
-    local native=row.value
-    row.value=function(g)
-     return Options.block(g.options).buttonMode==0 and 'STANDARD' or native(g)
-    end
+   elseif row.id=='controls' then
+    row.value=function()return 'EDIT'end
+    row.activate=controls.show
    end
   end
   rows[#rows+1]={id='kantoExpShare',label='PARTY EXP SHARE',

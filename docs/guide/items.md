@@ -19,7 +19,7 @@ Use D-pad up/down or Z/C to browse items, then X to use the selection. Stay with
 | Potion, Super Potion, Hyper Potion, Max Potion | Restore up to 20, 50, 200 or all missing HP. Full Restore also clears applicable conditions. |
 | Revive, Max Revive | Bring back the selected fainted teammate at half or full HP. You can then switch it in. |
 | Antidote, Burn Heal, Ice Heal, Awakening, Parlyz Heal | Cure poison, burn, freeze, sleep or numbness respectively. The Poké Flute wakes sleeping fighters on the field, including opponents. |
-| Ether or Leppa Berry / Elixir / Max Ether or Max Elixir | Restore 25 / 50 / 100 stamina in a fight, capped at 100. In the regular Bag, Ether or Leppa restores up to 10 PP to one move, Elixir up to 10 per move. Max versions refill the relevant PP. |
+| Ether or Leppa Berry / Elixir / Max Ether or Max Elixir | Restore 25 / 50 / 100 stamina in a fight, up to the Pokémon’s [maximum stamina](battle.md#how-stamina-grows). In the regular Bag, Ether or Leppa restores up to 10 PP to one move, Elixir up to 10 per move. Max versions refill the relevant PP. |
 | PP Up, PP Max | Increase maximum PP on a native move slot. Field stamina cost and cooldown are independent of PP. |
 | X Attack, X Defend, X Special | Raise the matching stat for 10 seconds. Repeated doses can build the stage bonus to its cap. |
 | X Speed, X Accuracy, Dire Hit | For 10 seconds, gain 50% walking speed, ignore accuracy/evasion penalties on a connecting attack, or raise critical-hit chance respectively. You still need to land an attack with X Accuracy. |
