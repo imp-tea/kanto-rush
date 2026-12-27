@@ -130,12 +130,14 @@
     },
     "MOVE_SPIT_UP": {
       "cost": 22,
-      "description": "Use Stockpile first. Fire a single shot that grows stronger with each stored charge. It spends all charges even on a miss.",
+      "description": "Fire all Stockpile charges in one shot, even on a miss. Two charges chip solid cover. Three break it. The shot stops at the first obstacle.",
       "behavior": {
         "kind": "projectile",
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.1,
+        "hit_stun": 0.315,
         "revision": "stock_spit",
         "stockpile": null,
         "cooldown": 2.2,

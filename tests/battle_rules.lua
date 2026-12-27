@@ -2107,6 +2107,82 @@ return function(game)
       print("PASS holds, Crabhammer ice, Secret Power surfaces and covered blast targets")
     end
     do
+      local frustration,endeavor,covet="057:MOVE_FRUSTRATION","019:MOVE_ENDEAVOR","143:MOVE_COVET"
+      local store,spit,heal="024:MOVE_STOCKPILE","071:MOVE_SPIT_UP","023:MOVE_SWALLOW"
+      local oldHP,stock,item,oldCells=a.hp,a.stockpile,b.battler.item,g.cells
+      local band=require("src.core.game3.constants.firered.items").byName.ITEM_CHOICE_BAND
+      local function start(key,gap)
+        g.cells={}
+        prepare(key,gap)
+        a.hp=math.max(1,math.floor(a.maxHP*.25))
+      end
+      local function fire(key)
+        local c=cast(a,key,1)
+        for _=1,90 do S.step(w,dt,{});if b.hp<1000 then break end end
+        return c
+      end
+      for _,row in ipairs({{"133:MOVE_RETURN",.105,.305},{frustration,.13,.345},
+          {"217:MOVE_FACADE",.115,.33},{endeavor,.14,.38},{covet,.095,.285}}) do
+        local key=row[1]
+        start(key,22)
+        if key==covet then b.battler.item=band end
+        fire(key)
+        assert(b.hp<1000 and s.hitLag>=row[2] and b.hurt==row[3],key)
+        if key==covet then assert(b.statuses.item_suppressed and b.battler.item==band) end
+        start(key,86)
+        fire(key)
+        assert(b.hp==1000 and b.hurt==0 and not b.statuses.item_suppressed,key)
+      end
+      b.battler.item=item
+      start(endeavor,22)
+      b.hp=a.hp
+      cast(a,endeavor,1);S.step(w,dt,{})
+      assert(b.hp==a.hp and b.hurt==0)
+
+      local function stagger(blocked)
+        start(frustration,30)
+        if blocked then w.walls={{x=b.x+b.r+6,y=b.y-18,w=3,h=36}} end
+        fire(frustration)
+        for _=1,20 do S.step(w,dt,{}) end
+        return b.hurt
+      end
+      local open=stagger(false)
+      assert(math.abs(stagger(true)-open-.2)<1e-6)
+
+      a.stockpile=0
+      for n=1,3 do
+        start(store,80)
+        cast(a,store,1);S.step(w,dt,{})
+        assert(a.stockpile==n)
+      end
+      start(store,80)
+      assert(not S.attack(w,a,store))
+      for n,fraction in ipairs({.12,.24,.40}) do
+        start(heal,80)
+        local hp=a.hp
+        a.stockpile=n
+        cast(a,heal,1);S.step(w,dt,{})
+        assert(a.stockpile==0 and a.hp==hp+math.floor(a.maxHP*fraction))
+        start(spit,80)
+        assert(not S.attack(w,a,spit))
+        a.stockpile=n
+        local c=fire(spit)
+        assert(c.stockCount==n and a.stockpile==0 and b.hp<1000 and b.hurt==.315)
+        assert(s.hitLag>=.1+.025*(n-1)-1e-6)
+
+        start(spit,80)
+        local rock={x=a.x+45,y=a.y,r=9,material="stone",hp=2,maxHp=2,breakable=true,
+          life=7,remaining=7,expiresAt=w.time+7}
+        table.insert(w.solidBodies,rock)
+        a.stockpile=n
+        fire(spit)
+        assert(a.stockpile==0 and rock.hp==3-n and b.hp==1000 and #w.projectiles==0)
+      end
+      rocks.clear(w)
+      a.hp,a.stockpile,g.cells=oldHP,stock,oldCells
+      print("PASS friendship strikes, wall stagger, Facade, Endeavor, Covet and Stockpile spending on healing and cover")
+    end
+    do
       local sand="027:MOVE_SAND_ATTACK"
       local oldHP,oldCells=a.hp,g.cells
       local function aim(x,y)

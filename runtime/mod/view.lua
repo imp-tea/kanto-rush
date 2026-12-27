@@ -386,7 +386,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
             g.pop()
           end,actor.y+1)
         end
-        add(actor.x,actor.y,function(x,y)complexMoves.drawActor(w,actor,x,y);statusTiming.drawActor(w,actor,x,y);shotMoves.drawActor(w,actor,x,y,emitters.offset,fx)end,actor.y+1)
+        add(actor.x,actor.y,function(x,y)complexMoves.drawActor(w,actor,x,y,fx);statusTiming.drawActor(w,actor,x,y);shotMoves.drawActor(w,actor,x,y,emitters.offset,fx)end,actor.y+1)
       end end
       for _,f in ipairs(w.finishers or {})do
         if not (fx and (flames.isRing(f) or f.kind=='frenzy')) then

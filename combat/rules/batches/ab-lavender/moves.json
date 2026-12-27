@@ -23,11 +23,14 @@
     },
     "MOVE_FRUSTRATION": {
       "cost": 20,
-      "description": "Lunge up to 12 px and shove the foe back. Power rises as friendship falls, reaching 102 at zero friendship. Hitting early adds the unused lunge distance to the push.",
+      "description": "Lunge up to 12 px. Lower friendship gives more power, up to 102. Unused travel adds to the shove. A collision with a wall or solid cover adds 0.2 s of stagger.",
       "behavior": {
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.13,
+        "hit_stun": 0.345,
+        "wall_stun": 0.2,
         "range": 29,
         "radius": 6,
         "lunge_distance": 12,

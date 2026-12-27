@@ -351,6 +351,7 @@ local function advanceKnockback(world,a,dt,input)
  slide.remaining=remaining
  if obstacle=="wall" then
   a.hurt=a.hurt+slide.wallStun
+  if slide.wallStun>0 and world.onWallStagger then world.onWallStagger(a,slide) end
   -- Stop at the original contact even if the impact removes the obstacle.
   if rock and slide.shatter and world.breakObstacle then
    rock.hp=0
@@ -696,7 +697,7 @@ function M.hit(world,owner,target,recipe,x,y,attack,shot,hitDX,hitDY,contact)
   if tune.knockback_seconds then
    if tune.spin_target then B.interrupt(target);target.dodge=nil end
    target.knockback={dx=dx,dy=dy,distance=push,duration=tune.knockback_seconds,
-     shatter=tune.shatter_on_collision,
+     key=attack.key,shatter=tune.shatter_on_collision,
      spinFacing=tune.spin_target and target.facing,remaining=tune.knockback_seconds,wallStun=tune.wall_stun or 0,endStun=tune.end_stun,source=owner}
    if not tune.pull then target.knockback.launchDX,target.knockback.launchDY=dx,dy end
   else

@@ -1,6 +1,6 @@
 -- Small physical attacks. All coordinates are native field pixels. Use the
 -- attack clock for tells and movement, the feedback clock for detached marks.
-local kernel,moves,emitters,sound,combo,power,strikes,wild,charged,grip,blast,art=...
+local kernel,moves,emitters,sound,combo,power,strikes,wild,charged,grip,blast,reserve,art=...
 local S,g=kernel.sim,love.graphics
 local pi,cos,sin,min,max,abs=math.pi,math.cos,math.sin,math.min,math.max,math.abs
 local tau=pi*2
@@ -35,12 +35,13 @@ function T.replaces(key)
 end
 function T.replacesContact(key)
   local n=name(key)
-  return combo.moves[n] or power.moves[n] or strikes.moves[n] or wild.moves[n] or charged.moves[n] or grip.moves[n] or blast.moves[n]
+  return combo.moves[n] or power.moves[n] or strikes.moves[n] or wild.moves[n] or charged.moves[n] or grip.moves[n] or blast.moves[n] or reserve.moves[n]
 end
 T.hyperBeam=power.beam
 T.gifts=wild.gifts
 function T.pose(a)
   local n=name(a.attack.key)
+  if reserve.moves[n] then return reserve.pose(n,a.attack) end
   if grip.moves[n] then return grip.pose(n,a.attack) end
   if blast.moves[n] then return blast.pose(a.attack) end
   if charged.moves[n] then return charged.pose(n,a) end
@@ -327,6 +328,7 @@ local function star(x,y,r,h,a)
 end
 function T.shot(s,p,x,y,progress)
   local n=name(p.key)
+  if n=="SPIT_UP" then return reserve.shot(p,x,y) end
   if wild.moves[n] then return wild.shot(s.world,n,p,x,y,progress) end
   if strikes.moves[n] then return strikes.shot(s.world,n,p,x,y,progress) end
   if power.shot(n,p,x,y) then return true end
@@ -493,6 +495,7 @@ local function live(s,a,add)
   local c=a.attack
   if not c or a.hp<=0 or c.age<0 then return end
   local n=name(c.key)
+  if reserve.moves[n] then return reserve.live(w,n,a,c,add,reach) end
   if grip.moves[n] then return grip.live(s,n,a,c,add,layer,reach(w,a,c)) end
   if blast.moves[n] then return blast.tell(w,n,a,c,add,layer) end
   if charged.moves[n] then return charged.live(n,a,c,add,layer,reach(w,a,c)) end
@@ -530,12 +533,15 @@ function T.collect(s,add,visible,drawClip,clips)
   for _,a in ipairs(w.actors) do
     if visible(a) then
       live(s,a,add)
+      if a.hp>0 and (a.stockpile or 0)>0 then reserve.orbit(w,a,name,add) end
       if a.hp>0 then grip.hold(s,a,add,layer,visible) end
     end
   end
   for _,e in ipairs(s.vfx.normal) do
     local t=unit(e.age/e.life)
-    if e.kind=="grip" then
+    if e.kind=="reserve" then
+      reserve.paint(e,t,add,visible)
+    elseif e.kind=="grip" then
       layer(add,e.x,e.y,false,function() grip.impact(e,t) end)
     elseif e.kind=="blast" then
       layer(add,e.x,e.y,false,function() blast.paint(e,t) end)
@@ -614,6 +620,7 @@ function T.attach(s)
   power.attach(s,name,spawn)
   strikes.attach(s,name,spawn)
   wild.attach(s,name,spawn)
+  reserve.attach(s,name,spawn)
   s.vfx.swift=setmetatable({},{__mode="k"})
   local step=w.afterStep
   w.afterStep=function(dt)
@@ -670,6 +677,7 @@ function T.attach(s)
 end
 function T.hit(s,b,c,r,damage,hitIndex)
   local n=name(c.key)
+  if reserve.moves[n] then return reserve.hit(s,n,b,c,spawn) end
   if blast.moves[n] then return true end
   if grip.moves[n] then return grip.hit(s,n,b,c,spawn) end
   if charged.moves[n] then return charged.hit(s,n,b,c,spawn) end

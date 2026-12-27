@@ -91,7 +91,9 @@ function M.rows(recipe,mon)
   if t.channel and t.damage_fraction and not stored then stat("Per pulse",number(t.damage_fraction*100).."% of move damage") end
   if t.hit_count and t.hit_count>1 then stat("Hits",t.hit_count) end
   if t.startup_armor then stat("Windup","Armored") end
-  if t.min_hit_stop then stat("Min. hit stop",number(t.min_hit_stop*1000).." ms") end
+  if t.revision=="stock_spit" then
+    stat("Min. hit stop","100 / 125 / 150 ms")
+  elseif t.min_hit_stop then stat("Min. hit stop",number(t.min_hit_stop*1000).." ms") end
   if t.hit_stun then stat("Hit stun",number(t.hit_stun*1000).." ms") end
   if t.finisher_hit_stop then stat("Final hit stop",number(t.finisher_hit_stop*1000).." ms") end
   if t.finisher_hit_stun then stat("Final hit stun",number(t.finisher_hit_stun*1000).." ms") end
@@ -118,8 +120,8 @@ function M.rows(recipe,mon)
   elseif action=="CRABHAMMER" then
     stat("Breaks","Ice and ice blocks")
   end
-  if t.status=="vital_throw" then
-    stat("Throw time",number(t.throw_seconds*1000).." ms")
+  if t.status=="vital_throw" then stat("Throw time",number(t.throw_seconds*1000).." ms") end
+  if t.status=="vital_throw" or action=="FRUSTRATION" then
     stat("Wall stagger","+"..number(t.wall_stun*1000).." ms")
   end
   if action=="REVERSAL" then stat("Push",B.pushDistance(2).." to "..B.pushDistance(20).." px")

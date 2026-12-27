@@ -6,6 +6,14 @@ from serialize import lua
 PILOT = {"SCRATCH", "EMBER", "FLAMETHROWER", "HYDRO_PUMP", "THUNDER_WAVE"}
 CURATED = {
     "TACKLE": (136, 132),
+    "RETURN": (153, 127),
+    "FRUSTRATION": (164, 132),
+    "FACADE": (152, 186),
+    "ENDEAVOR": (160, 133),
+    "COVET": (205, 129),
+    "STOCKPILE": (203, 203),
+    "SPIT_UP": (145, 186),
+    "SWALLOW": (114, 114),
     "CRABHAMMER": (153, 116),
     "CLAMP": (121, 149),
     "CONSTRICT": (121, 163),

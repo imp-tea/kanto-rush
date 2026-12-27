@@ -64,6 +64,11 @@ local function response(rock,recipe,move,tune,attack,distance,reach)
   local name=(recipe.borrowedFrom or recipe.id):match(":MOVE_(.+)$")
   if name=="EXPLOSION" or name=="SELFDESTRUCT" then return 2 end
   if name=="CRUNCH" or name=="HYPER_BEAM" or name=="HORN_DRILL" then return 2 end
+  if tune.revision=="stock_spit" then
+    if attack.stockCount==3 then return 2 end
+    if attack.stockCount==2 then return 1 end
+    return
+  end
   if attack.megaCharge==1 and (name=="MEGA_PUNCH" or name=="MEGA_KICK") then return 2 end
   if rock.material then
     local fire=move.type==Types.ID.FIRE and (tune.damage or 0)>0 and not tune.no_damage

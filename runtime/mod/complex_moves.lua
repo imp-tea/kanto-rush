@@ -324,13 +324,15 @@ return function(K,Finishers,Loadout,nativeMove)
      end
     else B.status(a,{status='curse_boost',status_duration=8,status_multiplier=.75},w,a);S.effect(w,22,a.x,a.y,c.facing)end
     return true
-   elseif rev=='stock_store'then
-    a.stockpile=math.min(3,(a.stockpile or 0)+1);S.effect(w,t.impact,a.x+a.hurtX,a.y+a.hurtY,c.facing);return true
-   elseif rev=='stock_heal'then
+   elseif rev=='stock_store' or rev=='stock_heal' then
     local n=a.stockpile or 0
-    if n>0 and a.hp<a.maxHP then
-     a.stockpile=0;B.heal(a,a.maxHP*({.12,.24,.4})[n]);S.effect(w,t.impact,a.x+a.hurtX,a.y+a.hurtY,c.facing)
-    end
+    if rev=='stock_store' then a.stockpile=math.min(3,n+1)
+    elseif n>0 and a.hp<a.maxHP then
+     a.stockpile=0;B.heal(a,a.maxHP*({.12,.24,.4})[n])
+    else return true end
+    local fx=S.effect(w,t.impact,a.x+a.hurtX,a.y+a.hurtY,c.facing)
+    if fx then fx.impactKey=c.key end
+    if w.onStockChanged then w.onStockChanged(a,c,n,a.stockpile) end
     return true
    elseif rev=='stock_spit'then
     c.stockCount=a.stockpile or 0
@@ -359,13 +361,13 @@ return function(K,Finishers,Loadout,nativeMove)
  end
  local colors={FIRE={1,.48,.18},WATER={.3,.75,1},GRASS={.5,1,.35},ELECTRIC={1,1,.3},PSYCHIC={1,.4,.85},
   GHOST={.7,.5,1},ICE={.65,1,1},ROCK={.8,.65,.4},POISON={.8,.4,1}}
- function N.drawActor(w,a,x,y)
+ function N.drawActor(w,a,x,y,fx)
   local g=love.graphics;local c=a.attack
   if c and c.echoKey and not c.released then
    local color=colors[w.library.moves[c.echoKey].move_type]or{1,.95,.7}
    g.setColor(color[1],color[2],color[3],.8);g.circle('line',x,y+a.hurtY,8+2*math.sin(c.age*18))
   end
-  for i=1,a.stockpile or 0 do
+  for i=1,not fx and a.stockpile or 0 do
    local angle=w.time*2+(i-1)*math.pi*2/3
    local px,py=math.floor(x+math.cos(angle)*11),math.floor(y+a.hurtY+math.sin(angle)*5)
    g.setColor(.9,.7,.25,.95);g.rectangle('fill',px-2,py-1,5,3);g.rectangle('fill',px-1,py-2,3,5)

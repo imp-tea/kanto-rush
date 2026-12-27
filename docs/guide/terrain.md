@@ -82,6 +82,10 @@ Fully charge [Mega Punch](moves.md#move-mega-punch) or [Mega Kick](moves.md#move
 
 Stand with your back to cover to use [Vital Throw](moves.md#move-vital-throw). The attacker lands against the obstacle and takes an extra 200 ms of stagger. The obstacle stays intact.
 
+[Frustration](moves.md#move-frustration) adds 200 ms of stagger if the shove drives a foe into a wall or solid cover. The collision leaves the cover intact.
+
+[Spit Up](moves.md#move-spit-up) stops at the first obstacle. One [Stockpile](moves.md#move-stockpile) charge leaves it intact, two chip it and three break it. The obstacle shields anyone behind it even when it breaks.
+
 Aim [Strength](moves.md#move-strength) at a foe standing in front of cover. The collision breaks the first obstacle the foe slides into and stops them at the gap. A direct blow to the obstacle only chips it.
 
 Temporary obstacles skip occupied spots and leave clearance near walls, trainers and existing cover. In tight spaces, only part of a hedge or one of the two boulders may appear. On open ground, try firing Sheer Cold across a lane before your opponent enters it, then step around the block while their shot is still in flight.

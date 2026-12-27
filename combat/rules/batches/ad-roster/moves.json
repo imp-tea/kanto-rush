@@ -322,6 +322,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.095,
+        "hit_stun": 0.285,
         "range": 26,
         "damage": 16,
         "cooldown": 2.4,
@@ -498,6 +500,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.115,
+        "hit_stun": 0.33,
         "range": 28,
         "damage": 18,
         "cooldown": 2,
@@ -906,6 +910,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.105,
+        "hit_stun": 0.305,
         "range": 27,
         "damage": 17,
         "cooldown": 2,
