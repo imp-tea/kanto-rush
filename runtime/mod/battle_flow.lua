@@ -86,7 +86,7 @@ return function(K)
   S.beginOutcome(w)
   local ok,err=pcall(function()
    local e=S.effect(w,t.release,a.x,a.y,c.facing,nil,t.release_speed)
-   if e then e.offsetScale=0;e.tSelfKOBlast=true;e.tBlastVisualAge=e.age end
+   if e then e.offsetScale=0;e.tSelfKOBlast=true;e.tBlastVisualAge=e.age;e.releaseKey=c.key end
    w.shake={power=2.2,remaining=.23}
    for _,b in ipairs(w.actors)do if b.id~=a.id and active(w,b)then
     local d,dx,dy=distance(a,b)

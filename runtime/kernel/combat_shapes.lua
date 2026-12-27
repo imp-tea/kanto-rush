@@ -154,9 +154,12 @@ function Shapes.stepBeam(world, beam, dt, sim)
   if not sim.wallTime(world,beam.x,beam.y,x,y,0,-owner.emitterY)
     and touchesSector(x,y,beam.dx,beam.dy,length,math.rad(tune.cone_degrees or 0),target.hurtRadius+tune.radius)then
    local evadeReady=target.statuses.detect
-   beam.hits[target.id]=sim.hit(world,owner,target,world.library.moves[beam.key],tx,ty,beam.attack,nil,beam.dx,beam.dy)
+   local connected=sim.hit(world,owner,target,recipe,tx,ty,beam.attack,nil,beam.dx,beam.dy)
      or(evadeReady and not target.statuses.detect)
-   beam.connected=beam.connected or beam.hits[target.id]
+   beam.connected=beam.connected or connected
+   -- One attempt per body for a burst. A dodge or accuracy miss must
+   -- survive the remaining frames of the spray.
+   beam.hits[target.id]=connected or not tune.stream_seconds
   end
  end end
 end

@@ -1,6 +1,6 @@
 -- Small physical attacks. All coordinates are native field pixels. Use the
 -- attack clock for tells and movement, the feedback clock for detached marks.
-local kernel,moves,emitters,sound,combo,power,strikes,wild,charged=...
+local kernel,moves,emitters,sound,combo,power,strikes,wild,charged,grip,blast,art=...
 local S,g=kernel.sim,love.graphics
 local pi,cos,sin,min,max,abs=math.pi,math.cos,math.sin,math.min,math.max,math.abs
 local tau=pi*2
@@ -35,12 +35,14 @@ function T.replaces(key)
 end
 function T.replacesContact(key)
   local n=name(key)
-  return combo.moves[n] or power.moves[n] or strikes.moves[n] or wild.moves[n] or charged.moves[n]
+  return combo.moves[n] or power.moves[n] or strikes.moves[n] or wild.moves[n] or charged.moves[n] or grip.moves[n] or blast.moves[n]
 end
 T.hyperBeam=power.beam
 T.gifts=wild.gifts
 function T.pose(a)
   local n=name(a.attack.key)
+  if grip.moves[n] then return grip.pose(n,a.attack) end
+  if blast.moves[n] then return blast.pose(a.attack) end
   if charged.moves[n] then return charged.pose(n,a) end
   if wild.moves[n] then return wild.pose(n,a) end
   if strikes.moves[n] then return strikes.pose(n,a.attack,moves[a.attack.key]) end
@@ -49,15 +51,7 @@ end
 local function unit(t) return min(1,max(0,t)) end
 local function ease(t) return 1-(1-unit(t))^3 end
 local function angle(c) return math.atan2(c.dy,c.dx) end
-local function layer(add,x,y,back,paint)
-  local e=add(x,y,function(px,py)
-    g.translate(px,py)
-    g.setLineStyle("rough")
-    paint()
-  end)
-  e.kind="combat_vfx"
-  e.fixedPriority,e.priority,e.subpriority=true,2,back and 512 or 1
-end
+local layer=art.layer
 local function spawn(s,kind,n,x,y,life)
   local e={kind=kind,name=n,x=x,y=y,life=life,age=0}
   local list=s.vfx.normal
@@ -494,10 +488,13 @@ local function tell(n,c,r,t)
     end
   end
 end
-local function live(w,a,add)
+local function live(s,a,add)
+  local w=s.world
   local c=a.attack
   if not c or a.hp<=0 or c.age<0 then return end
   local n=name(c.key)
+  if grip.moves[n] then return grip.live(s,n,a,c,add,layer,reach(w,a,c)) end
+  if blast.moves[n] then return blast.tell(w,n,a,c,add,layer) end
   if charged.moves[n] then return charged.live(n,a,c,add,layer,reach(w,a,c)) end
   if wild.moves[n] then return wild.live(w,a,c,n,add,layer,reach) end
   if strikes.moves[n] then return strikes.live(w,a,c,n,add,layer,reach) end
@@ -531,11 +528,18 @@ end
 function T.collect(s,add,visible,drawClip,clips)
   local w=s.world
   for _,a in ipairs(w.actors) do
-    if visible(a) then live(w,a,add) end
+    if visible(a) then
+      live(s,a,add)
+      if a.hp>0 then grip.hold(s,a,add,layer,visible) end
+    end
   end
   for _,e in ipairs(s.vfx.normal) do
     local t=unit(e.age/e.life)
-    if e.kind=="charged" then
+    if e.kind=="grip" then
+      layer(add,e.x,e.y,false,function() grip.impact(e,t) end)
+    elseif e.kind=="blast" then
+      layer(add,e.x,e.y,false,function() blast.paint(e,t) end)
+    elseif e.kind=="charged" then
       layer(add,e.x,e.y,false,function() charged.impact(e,t) end)
     elseif e.kind=="wild" then
       wild.paint(e,t,add,layer)
@@ -620,6 +624,7 @@ function T.attach(s)
   w.onAttackReleased=function(a,c,r)
     if release then release(a,c,r) end
     local n=name(c.key)
+    if blast.moves[n] then return blast.release(s,n,a,r,spawn) end
     if not lives[n] then return end
     local e=spawn(s,"release",n,a.x,a.y,lives[n])
     e.angle=angle(c)
@@ -665,6 +670,8 @@ function T.attach(s)
 end
 function T.hit(s,b,c,r,damage,hitIndex)
   local n=name(c.key)
+  if blast.moves[n] then return true end
+  if grip.moves[n] then return grip.hit(s,n,b,c,spawn) end
   if charged.moves[n] then return charged.hit(s,n,b,c,spawn) end
   if wild.moves[n] then return wild.hit(s,n,b,c,hitIndex,spawn) end
   if strikes.moves[n] then return strikes.hit(s,n,b,c,hitIndex,spawn) end

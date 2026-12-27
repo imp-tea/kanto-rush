@@ -140,7 +140,8 @@ return function(K,Channel)
   end
   w.onPeriodicDamage=function(a,b,amount,key)
    if key=='seed' then
-    w.earlyFX[#w.earlyFX+1]={kind='seed',x=b.x+b.hurtX,y=b.y+b.hurtY,target=a,age=0,duration=.35}
+    w.earlyFX[#w.earlyFX+1]={kind='seed',x=b.x+b.hurtX,y=b.y+b.hurtY,target=a,
+      victim=b,battler=b.battler,age=0,duration=.35}
    end
   end
   local step=w.stepRevisions

@@ -417,6 +417,37 @@ return function(game)
   local terrain,bodies=w.walls,w.solidBodies
   local dt=1/120
   s.cut,s.intro,s.introPrompt=nil,0,nil
+  do
+    local function tap(button)
+      game:gamepadpressed(nil,button)
+      game:gamepadreleased(nil,button)
+    end
+    local bag=require("src.core.game3.bag")
+    local potion=require("src.core.game3.constants.firered.items").byName.ITEM_POTION
+    local item,ready,hp=s.item,s.itemReady,a.hp
+    local count=bag.get(session.bag,potion)
+    assert(bag.add(session.bag,potion,1))
+    s.item,a.hp=potion,hp-5
+    tap("start");tap("a")
+    assert(s.clock.rates.pause==0 and not s.dodge)
+    tap("x")
+    assert(not s.clock.rates.pause and a.hp==hp and bag.get(session.bag,potion)==count)
+    s.item,s.itemReady=item,ready
+
+    local team,selected=s.team,s.selectedSlot
+    s.team={s.mon,individual(25,22)}
+    tap("start");tap("dpright")
+    assert(s.clock.rates.pause==0 and s.selectedSlot==2)
+    s.swapRemaining=1
+    tap("y")
+    assert(not s.clock.rates.pause and not s.transfer,"Resume without bypassing switch cooldown")
+    s.swapRemaining=0
+    tap("start");tap("y")
+    assert(not s.clock.rates.pause and not s.clock.rates.selector)
+    assert(s.transfer and s.transfer.mode=="recall" and s.transfer.actor==a)
+    s.transfer,s.team,s.selectedSlot=nil,team,selected
+    print("PASS Start pause confirms one Bag item or teammate, preserving switch cooldown")
+  end
   w.walls,w.solidBodies={},{}
   local function reset(gap)
     a.x,a.y=200-stage.ox,536-stage.oy
@@ -2005,6 +2036,138 @@ return function(game)
       S.setSpecies(w,b,7)
       a.hp=oldHP
       print("PASS Mega charge thresholds, ground sweeps, dodge Slash, Reversal power and Vital Throw wall stagger")
+    end
+    do
+      local hammer,secret="099:MOVE_CRABHAMMER","133:MOVE_SECRET_POWER"
+      local oldHP,practice,spikes,oldCells=a.hp,w.practice,w.rosterSpikes,g.cells
+      local function start(key,gap)
+        g.cells={}
+        prepare(key,gap)
+        a.hp=a.maxHP
+      end
+      local function block(dx,material)
+        local p={x=a.x+dx,y=a.y,r=6,material=material,breakable=true,hp=2,maxHp=2}
+        w.solidBodies[#w.solidBodies+1]=p
+        return p
+      end
+      for _,row in ipairs({{"091:MOVE_CLAMP",.125,.315,"root"},{"024:MOVE_WRAP",.105,.275,"root"},
+          {"114:MOVE_CONSTRICT",.075,.24,"slow"},{"095:MOVE_BIND",.09,.26,"bound"}}) do
+        start(row[1],21)
+        cast(a,row[1],1);S.step(w,dt,{})
+        assert(b.hp<1000 and b.hurt==row[3] and s.hitLag>=row[2] and b.statuses[row[4]],row[1])
+        if b.statuses.root and b.statuses.root.wrapSource then
+          assert(b.statuses.root.wrapSource==a)
+          a.x=a.x-70;S.step(w,dt,{})
+          assert(not b.statuses.root)
+        end
+      end
+      start(hammer,22)
+      cast(a,hammer,1);S.step(w,dt,{})
+      assert(b.hp<1000 and b.hurt==.38 and s.hitLag>=.16 and g:wetAt(b.x,b.y))
+      for _,material in ipairs({"ice","stone"}) do
+        start(hammer,76)
+        for _,dx in ipairs({-16,8,32}) do assert(g:freeze(a.x+dx,a.y,2,a,2)) end
+        local p=block(21,material)
+        cast(a,hammer,1);S.step(w,dt,{})
+        assert(b.hp==1000 and p.hp==(material=="ice" and 0 or 1))
+        assert(g:iceAt(a.x-16,a.y) and not g:iceAt(a.x+8,a.y) and g:iceAt(a.x+32,a.y))
+      end
+      -- Puddles count at release. Grass on wet soil and ice over water take priority.
+      for _,kind in ipairs({"water","grass","stone"}) do
+        start(secret,21)
+        local c=cast(a,secret,1)
+        local cell=g:cell(g:index(a.x,a.y),true)
+        cell.wet=true
+        if kind=="grass" then cell.grassTeam=a.team or a.id end
+        if kind=="stone" then cell.ice=true end
+        S.step(w,dt,{})
+        assert(b.hp<1000 and s.hitLag>=.105 and c.sTerrain.kind==kind)
+        if kind=="water" then assert(b.knockback and b.knockback.distance==20)
+        elseif kind=="grass" then assert(b.statuses.slow and b.statuses.slow.multiplier==.70)
+        else assert(math.abs(b.hurt-.515)<1e-6) end
+      end
+      -- Keep the round alive to inspect a self-KO at the release tick.
+      w.practice=true
+      for _,row in ipairs({{"100:MOVE_SELFDESTRUCT",.155,.36},{"101:MOVE_EXPLOSION",.19,.43}}) do
+        start(row[1],32)
+        w.rosterSpikes={}
+        cast(a,row[1],1);S.step(w,dt,{})
+        assert(a.hp==0 and b.hp<1000 and s.hitLag>=row[2] and b.hurt==row[3],row[1])
+        start(row[1],43)
+        local near,far=block(21,"hedge"),block(36,"stone")
+        local shielded={x=a.x+34,y=a.y,owner=b}
+        local friendly={x=a.x,y=a.y+25,owner=a}
+        local distant={x=a.x-81,y=a.y,owner=b}
+        w.rosterSpikes={{x=a.x-30,y=a.y,owner=b},shielded,friendly,distant}
+        cast(a,row[1],1);S.step(w,dt,{})
+        assert(a.hp==0 and b.hp==1000 and near.hp==0 and far.hp==2)
+        assert(#w.rosterSpikes==3 and w.rosterSpikes[1]==shielded and w.rosterSpikes[2]==friendly and w.rosterSpikes[3]==distant)
+      end
+      a.hp,w.practice,w.rosterSpikes,g.cells=oldHP,practice,spikes,oldCells
+      print("PASS holds, Crabhammer ice, Secret Power surfaces and covered blast targets")
+    end
+    do
+      local sand="027:MOVE_SAND_ATTACK"
+      local oldHP,oldCells=a.hp,g.cells
+      local function aim(x,y)
+        g.cells={}
+        prepare(sand,x)
+        a.hp=a.maxHP
+        b.y=a.y+y
+      end
+      local function blast()
+        cast(a,sand,1)
+        for _=1,36 do S.step(w,dt,{}) end
+        assert(#w.projectiles==0 and b.hp==1000 and s.hitLag==0)
+      end
+      local t=S.config(w.library.moves[sand])
+      assert(t.kind=="beam" and t.range==48 and t.cone_degrees==35)
+      aim(32,16)
+      g:cell(g:index(a.x+24,a.y),true).wet=true
+      blast()
+      local status=assert(b.statuses.inaccurate)
+      assert(status.multiplier==.55 and status.remaining>3.6 and status.remaining<=4)
+      assert(g:sandAccuracy(b)==.8 and g:sandAccuracy(a)==1)
+      local mud=assert(g:at(a.x+24,a.y))
+      assert(mud.sand and mud.wet and not g:at(a.x+24,a.y+32))
+      aim(88,0);blast()
+      assert(not b.statuses.inaccurate and g:at(a.x+40,a.y).sand and not g:at(b.x,b.y))
+      aim(12,36);blast()
+      assert(not b.statuses.inaccurate and not g:at(b.x,b.y))
+      aim(40,0)
+      w.walls={{x=a.x+20,y=a.y-8,w=4,h=16}}
+      blast()
+      assert(not b.statuses.inaccurate and not g:at(b.x,b.y) and g:at(a.x+8,a.y).sand)
+      aim(32,0)
+      b.statuses.evasion={remaining=.1,multiplier=1}
+      blast()
+      assert(not b.statuses.inaccurate,"A missed burst cannot reroll as evasion expires")
+      a.hp,g.cells=oldHP,oldCells
+      print("PASS Sand-Attack fan, cover, dry sand, mud and one attempt per target")
+    end
+    do
+      local key="001:MOVE_LEECH_SEED"
+      local oldHP,oldCells=a.hp,g.cells
+      g.cells={}
+      prepare(key,48)
+      a.hp=1
+      cast(a,key,1)
+      local function pulse()
+        for _,e in ipairs(w.earlyFX) do if e.kind=="seed" then return e end end
+      end
+      for _=1,90 do S.step(w,dt,{});if b.statuses.seed then break end end
+      assert(b.statuses.seed and not pulse())
+      for i=1,2 do
+        local hp,foe=a.hp,b.hp
+        for _=1,120 do S.step(w,dt,{});if pulse() then break end end
+        local e=assert(pulse())
+        assert(e.victim==b and e.battler==b.battler and e.target==a)
+        assert(a.hp>hp and a.hp-hp==foe-b.hp)
+        for _=1,50 do S.step(w,dt,{}) end
+        assert(not pulse() and b.statuses.seed)
+      end
+      a.hp,g.cells=oldHP,oldCells
+      print("PASS Leech Seed sprouts pulse with each drain and clear between heals")
     end
     do
       local psychic,wave,dream="065:MOVE_PSYCHIC","200:MOVE_PSYWAVE","094:MOVE_DREAM_EATER"

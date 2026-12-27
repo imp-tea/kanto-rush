@@ -14,5 +14,17 @@ return function(Collision,MB)
   local behavior=Collision.worldBehavior(cx,cy)
   return {kind=T.classify(behavior),behavior=behavior,cellX=cx,cellY=cy,worldX=x,worldY=y}
  end
+ -- Keep the native tile sampler independent of the temporary battle layer.
+ -- Both the windup and the release use this ordering when patches overlap.
+ function T.secret(s,a)
+  local tile=T.sample(s,a)
+  local cell=s.surfaces and s.surfaces:at(a.x,a.y)
+  if cell then
+   if cell.ice or cell.sludge or cell.sand then tile.kind='stone'
+   elseif cell.grassTeam then tile.kind='grass'
+   elseif cell.wet then tile.kind='water' end
+  end
+  return tile
+ end
  return T
 end

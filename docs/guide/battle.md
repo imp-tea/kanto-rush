@@ -189,13 +189,23 @@ Try [Taunt](moves.md#move-taunt) before Thief. While the foe is taunted, Thief c
 
 Gust costs 22 stamina and cools down in 3.6 seconds. Aim along the edge of a Spore cloud to [push it out of your path](terrain.md#moving-clouds-and-fire), even if you miss the foe.
 
+| Water move | Minimum hit stop | Base hit stun |
+|---|---:|---:|
+| [Clamp](moves.md#move-clamp) | 125 ms | 315 ms |
+| [Crabhammer](moves.md#move-crabhammer) | 160 ms | 380 ms |
+
+**Clamp** pins the target in place for 1.2 seconds. Watch the shell edges at its feet. Once the hit stun ends, the trapped foe can still attack. **Crabhammer** has an armored windup. It breaks [ice](terrain.md#reading-the-ground) ahead of you even on a miss. Landing the blow launches the foe and leaves a puddle.
+
 | Normal move | Minimum hit stop | Base hit stun |
 |---|---:|---:|
+| [Bind](moves.md#move-bind) | 90 ms | 260 ms |
 | [Body Slam](moves.md#move-body-slam) | 135 ms | 360 ms |
+| [Constrict](moves.md#move-constrict) | 75 ms | 240 ms |
 | [Cut](moves.md#move-cut) | 105 ms | 290 ms |
 | [Dizzy Punch](moves.md#move-dizzy-punch) | 150 ms | 365 ms |
 | [Double-Edge](moves.md#move-double-edge) | 150 ms | 400 ms |
 | [Egg Bomb](moves.md#move-egg-bomb) | 120 ms | 320 ms |
+| [Explosion](moves.md#move-explosion) | 190 ms | 430 ms |
 | [Extremespeed](moves.md#move-extremespeed) | 105 ms | 300 ms |
 | [Fake Out](moves.md#move-fake-out) | 85 ms | 240 ms |
 | [False Swipe](moves.md#move-false-swipe) | 85 ms | 250 ms |
@@ -215,6 +225,8 @@ Gust costs 22 stamina and cools down in 3.6 seconds. Aim along the edge of a Spo
 | [Quick Attack](moves.md#move-quick-attack) | 70 ms | 235 ms |
 | [Rapid Spin](moves.md#move-rapid-spin) | 85 ms | 255 ms |
 | [Scratch](moves.md#move-scratch) | 70 ms | 230 ms |
+| [Secret Power](moves.md#move-secret-power) | 105 ms | 265 ms |
+| [Selfdestruct](moves.md#move-selfdestruct) | 155 ms | 360 ms |
 | [Skull Bash](moves.md#move-skull-bash) | 160 ms | 390 ms |
 | [Slam](moves.md#move-slam) | 140 ms | 350 ms |
 | [Slash](moves.md#move-slash) | 90 ms | 265 ms |
@@ -229,6 +241,7 @@ Gust costs 22 stamina and cools down in 3.6 seconds. Aim along the edge of a Spo
 | [Uproar](moves.md#move-uproar) | 125 ms | 310 ms |
 | [Vicegrip](moves.md#move-vicegrip) | 130 ms | 295 ms |
 | [Wide Slash](moves.md#move-wide-slash) | 130 ms | 320 ms |
+| [Wrap](moves.md#move-wrap) | 105 ms | 275 ms |
 
 | Three-hit move | First two hits, minimum stop / stun | Third hit, minimum stop / stun |
 |---|---:|---:|
@@ -243,6 +256,12 @@ Gust costs 22 stamina and cools down in 3.6 seconds. Aim along the edge of a Spo
 The third strike gets the longer pause even if the first two miss. **Fury Swipes** strikes every 280 ms, leaving a 75 ms window to dodge after a clean hit. **Comet Punch** pushes the foe away on the second punch. Its last hit is a traveling shockwave, so a foe can escape by moving out of its path.
 
 [Barrage](moves.md#move-barrage) fires four seeds. The first three give 45 ms of minimum hit stop and 200 ms of hit stun each. Watch for the larger fourth seed. It knocks the foe back and gives 115 ms of minimum hit stop and 310 ms of hit stun even if the earlier seeds missed. Misses still grow allied cover.
+
+**Bind** links you to a foe for 2.5 seconds. Both of you walk at half speed and lose the ability to dodge. The tether pulses every half second as the foe takes damage. **Wrap** roots the target for up to two seconds. The purple coils release when you dodge or move too far away. **Constrict** halves the foe’s walking speed for 3.5 seconds and leaves both fighters free to dodge.
+
+**Secret Power** samples [the ground under you](terrain.md#reading-the-ground) when you strike. Grass slows the target by 30% for four seconds. Water pushes the foe 20 pixels before passive effects. Other ground adds 250 ms of stagger against an unarmored foe.
+
+**Selfdestruct** hits within 48 pixels after 0.45 seconds. **Explosion** hits within 65 pixels after 0.75 seconds. The ring fills as release approaches. Get your whole body clear or put [solid cover](terrain.md#breakable-cover) between you and the attacker. Both moves break exposed cover and clear enemy Spikes. The user faints on release even if the blast misses.
 
 Hold **Mega Punch** or **Mega Kick** for 1.25 seconds to reach full charge. Watch for the flash at the fist or foot. Damage rises from 25% to 125% of the move’s power as the minimum hit stop increases. A full charge breaks [a boulder, ice block or hedge section](terrain.md#breakable-cover) in one blow. Mega Punch also inflicts a stun lasting 0.2 to 1.5 seconds, overlapping the hit stun. Mega Kick springs back after its lunge.
 

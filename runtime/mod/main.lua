@@ -281,14 +281,16 @@ Misty.DragonMoves = module("dragon_moves.lua",kernel,library.moves,Emitters)
 Misty.Needles = module("needle_art.lua")
 Misty.StrikeArt = module("strike_art.lua")
 Misty.MoveArt = {
-  order={"BUG","GHOST","POISON","ICE","GROUND","ROCK","GRASS","DARK","FLYING","NORMAL","FIGHTING","PSYCHIC"},
+  order={"BUG","GHOST","POISON","ICE","GROUND","ROCK","GRASS","DARK","FLYING","NORMAL","FIGHTING","PSYCHIC","WATER"},
+  WATER=module("water_strikes.lua",kernel,library.moves,Misty.StrikeArt),
   PSYCHIC=module("psychic_moves.lua",kernel,library.moves,Emitters),
   FIGHTING=module("fighting_moves.lua",kernel,library.moves,module("heavy_fighting.lua",kernel),
     module("grapple_moves.lua",kernel,Misty.StrikeArt)),
   NORMAL=module("normal_moves.lua",kernel,library.moves,Emitters,module("sound_moves.lua",kernel,Emitters),
     module("combo_moves.lua",kernel,Emitters),module("power_moves.lua",kernel,Emitters),
     module("strike_moves.lua",kernel,Emitters,Misty.Needles),module("wild_moves.lua",kernel,Emitters,Misty.StrikeArt),
-    module("charged_strikes.lua",Misty.StrikeArt)),
+    module("charged_strikes.lua",Misty.StrikeArt),
+    module("grip_moves.lua",kernel,Misty.StrikeArt,GroundTerrain),module("blast_moves.lua",kernel,Misty.StrikeArt),Misty.StrikeArt),
   GRASS=module("grass_moves.lua",kernel,library.moves,Emitters,Vines),
   DARK=module("dark_moves.lua",kernel,library.moves,Emitters),
   FLYING=module("flying_moves.lua",kernel,library.moves,Emitters),
@@ -1728,7 +1730,11 @@ local function press(s,button)
     end
     return
   end
-  if clock.rates.pause then return end
+  if clock.rates.pause then
+    -- Confirm the selection through the same checks as a D-pad pause.
+    if button~="x" and button~="y" then return end
+    clock:set("pause",nil)
+  end
   clock:set("selector",nil)
   local a=s.world.actors[1]
   if (button=="x" or button=="y") and Misty.Flow.outOfTrainerRange(s,a) then

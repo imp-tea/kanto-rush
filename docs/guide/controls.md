@@ -131,7 +131,7 @@ Practice uses a copy of the lead. Red handles doors, dialogue and item use. With
 
 **Reading the HUD.** The four quadrants show which moves are equipped and which are ready. A dim move can be cooling down, disabled or too expensive. The underline shows cooldown or charge. The badge by each nameplate identifies its [passive](passives.md). A yellow trainer arrow helps you find Red. Beyond 25 tiles from him, you must come closer before using a Bag item or voluntarily switching.
 
-**Pausing to choose.** Browsing the item or teammate selector freezes the fight. Another action or deliberate stick movement resumes it. An explicit Start pause stays in effect until you unpause. Switching requires a healthy teammate, a finished action and a ready switch timer. The shared switch cooldown is three seconds.
+**Pausing to choose.** Browsing the item or teammate selector freezes the fight. Another action or deliberate stick movement resumes it. If you pause with Start (P or Esc), you can still browse both selectors. Press Y (Tab) to resume and switch, X to resume and use the selected item, or Start again to resume without acting. Switching requires a healthy teammate, a finished action and a ready switch timer. The shared switch cooldown is three seconds.
 
 **Spending stamina.** Fighters have 100 stamina. An ordinary dodge costs 10. Spending stamina on a move starts a one-second recovery delay. A dodge leaves that delay alone. The base recovery rates are 14 per combat second on the field and 8 on the bench. A short sidestep can be a better answer to a wide, slow shot than spending your last dodge. [Stamina](../../runtime/mod/stamina.lua) · [Battle input](../../runtime/mod/main.lua) · [Trainer distance](../../runtime/mod/battle_flow.lua)
 

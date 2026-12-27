@@ -12,13 +12,15 @@ local strikePitches={SUBMISSION={.81},VITAL_THROW={.84},REVERSAL={.89},REVENGE={
 local comboPitches={BARRAGE={1.1,1.18,1.27,.8},THRASH={1.09,.93,.68},SPIKE_CANNON={1.22,1.36,.85},
  COMET_PUNCH={1.05,1.23,.72},FURY_SWIPES={1.22,1.08,.84},
  FURY_ATTACK={.97,1.16,.81},DOUBLESLAP={1.24,1.44,.91}}
-local callPitches={MEGA_PUNCH=.89,MEGA_KICK=.8,SLASH=1.19,SLAM=.8,VITAL_THROW=.73,SUBMISSION=.8,
+local callPitches={SELFDESTRUCT=1.14,EXPLOSION=.72,CRABHAMMER=.84,CLAMP=1.1,WRAP=.98,BIND=.8,CONSTRICT=1.23,
+ MEGA_PUNCH=.89,MEGA_KICK=.8,SLASH=1.19,SLAM=.8,VITAL_THROW=.73,SUBMISSION=.8,
  GUILLOTINE=.72,STRENGTH=.87,TAKE_DOWN=.96,FLAIL=1.22,SUPER_FANG=.82,PRESENT=1.35,
  HORN_DRILL=.76,SKULL_BASH=.77,FAKE_OUT=1.28,SONICBOOM=.79,SPIKE_CANNON=1.34,
  SEISMIC_TOSS=.84,ROLLING_KICK=1.22,JUMP_KICK=1.13,HI_JUMP_KICK=.87,DYNAMICPUNCH=.9,SUPERPOWER=.8,
  HYPER_BEAM=.84,GROWL=.91,SNORE=.69,HYPER_VOICE=.8,UPROAR=.95,
  WIDE_SLASH=.8,VICEGRIP=.74,DIZZY_PUNCH=1.32,FALSE_SWIPE=1.27}
-local replyPitches={SLASH=1.2,SLAM=.85,
+local replyPitches={WRAP=.86,CONSTRICT=1.21,BIND=.74,SECRET_POWER=.94,
+ SLASH=1.2,SLAM=.85,
  GUILLOTINE=.72,STRENGTH=.73,TAKE_DOWN=.86,FLAIL=1.17,SUPER_FANG=1.2,PRESENT=1.42,
  SKULL_BASH=.72,HEADBUTT=.84,HORN_DRILL=.71,EGG_BOMB=.82,SONICBOOM=1.19,FAKE_OUT=1.2,
  HYPER_BEAM=1.26,SING=1.26,SUPERSONIC=.74,SCREECH=.78,SNORE=.86,HYPER_VOICE=.74}
@@ -97,11 +99,16 @@ function Auto:impact(a,b,r,c,shot)
  if now<(st.hits[b.id]or -math.huge)+interval then return end
  st.hits[b.id]=now
  local pitch
- if r and r.move_type=="DRAGON" then
+ if r and r.move_type=="WATER" then
+  local name=(r.borrowedFrom or r.id):match(":MOVE_(.+)$")
+  if name=="CRABHAMMER" then pitch=.74 elseif name=="CLAMP" then pitch=1.08 end
+ elseif r and r.move_type=="DRAGON" then
   local name=(r.borrowedFrom or r.id):match(":MOVE_(.+)$")
   pitch=name=="OUTRAGE" and outragePitches[(c.pulse or 0)+1] or dragonPitches[name]
  elseif r and r.move_type=="NORMAL" then
   local name=(r.borrowedFrom or r.id):match(":MOVE_(.+)$")
+  -- One detonation regardless of how many targets the blast reaches.
+  if name=="EXPLOSION" or name=="SELFDESTRUCT" then return end
   local pitches=comboPitches[name]
   local beat=(name=="SPIKE_CANNON" or name=="BARRAGE") and shot or (c.pulse or 0)+1
   pitch=pitches and pitches[beat] or replyPitches[name]

@@ -147,11 +147,15 @@ def extend(result, notes, source, families):
         ("SUPERSONIC", "confuse"),
         ("WILL_O_WISP", "burn"),
         ("SMOKESCREEN", "inaccurate"),
-        ("SAND_ATTACK", "inaccurate"),
     ]:
         add(
             name, "projectile", damage=0, status=status, status_duration=4, status_multiplier=0.55, cooldown=3
         )
+    add(
+        "SAND_ATTACK", "beam", range=48, fixed_range=True, cone_degrees=35, radius=0, damage=0,
+        status="inaccurate", status_duration=4, status_multiplier=0.55, cooldown=3,
+        beam=None, procedural_beam=True,
+    )
     add("SPORE", "area", damage=0, range=80, radius=80, status="sleep", status_duration=2, cooldown=4)
     add("LOVELY_KISS", "area", damage=0, status="sleep", status_duration=2, cooldown=3.5)
     # Generic stat buffs are explicitly unified until the combat rules are refined.

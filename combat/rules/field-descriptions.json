@@ -27,7 +27,7 @@
   "ROCK_SMASH": "Smash ice and enemy Spikes in a forward sweep, even on a miss. Break cover in one hit or lower a struck foe's Defense by one stage for 6 s.",
   "ROCK_THROW": "Throw a single stone straight ahead to drive the foe back. The stone arcs in the air, but solid cover still stops it.",
   "ROCK_TOMB": "Mark a spot. A boulder strikes 0.45 s later. If there is room, it blocks movement and shots until broken. Two ordinary physical hits break it.",
-  "SAND_ATTACK": "Cut the foe's accuracy to 55% for 4 s. The shot also leaves sand where it lands. Dry sand cuts grounded foes' accuracy by a further 20%.",
+  "SAND_ATTACK": "Spray sand in a 48 px cone. Foes hit have 55% accuracy for 4 s. The spray leaves sand that cuts grounded foes' accuracy by a further 20% while dry.",
   "SCRATCH": "Swipe at a nearby foe. The light push leaves little space between you, making it easier to land a second melee hit.",
   "SMOKESCREEN": "Shoot smoke to cut the foe's accuracy to 55% for 4 s. Even well-aimed attacks can miss, but moves like Swift ignore the penalty.",
   "STEEL_WING": "Resist flinching as you wind up a wing strike. Slice through exposed webs in front of you even if you miss the foe.",

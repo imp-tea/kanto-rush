@@ -100,6 +100,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.075,
+        "hit_stun": 0.24,
         "knockback": 0,
         "cooldown": 1.1,
         "recovery": 0.22,

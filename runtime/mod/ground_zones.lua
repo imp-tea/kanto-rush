@@ -158,9 +158,12 @@ return function(K,Channel,Terrain)
   w.onAttackReleased=function(a,c,r)
    if released then released(a,c,r)end
    local rev=revision(r)
-   if rev=='s_secret'then c.sTerrain=Terrain.sample(s,a)end
-   if (rev=='s_psychic' or rev=='spin') and w.rosterSpikes then
-    local pulse={x=a.x,y=a.y,radius=B.config(r).range}
+   if rev=='s_secret'then c.sTerrain=Terrain.secret(s,a)end
+   -- Resolve Spikes against the original cover before a blast destroys it.
+   local blast=rev=='flow_explosion' or rev=='flow_selfdestruct'
+   if (blast or rev=='s_psychic' or rev=='spin') and w.rosterSpikes then
+    local tune=B.config(r)
+    local pulse={x=a.x,y=a.y,radius=blast and tune.radius or tune.range}
     for i=#w.rosterSpikes,1,-1 do
      local p=w.rosterSpikes[i]
      if S.hostile(p.owner,a) and visible(w,pulse,p) then
@@ -225,7 +228,10 @@ return function(K,Channel,Terrain)
      if w.afterStatus then w.afterStatus(a,b,r,c,applied)end
     elseif kind=='stone'and not S.startupArmored(w,b)then b.hurt=b.hurt+.25 end
     local id=kind=='grass'and t.terrain_leaf_fx or kind=='water'and t.terrain_water_fx or t.terrain_stone_fx
-    if id then S.effect(w,id,b.x+b.hurtX,b.y+b.hurtY,c.facing,b)end
+    if id then
+     local e=S.effect(w,id,b.x+b.hurtX,b.y+b.hurtY,c.facing,b)
+     if e then e.impactKey=c.key end
+    end
    end
   end
   local step=w.stepRevisions

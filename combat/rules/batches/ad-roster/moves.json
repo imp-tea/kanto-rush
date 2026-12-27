@@ -278,6 +278,8 @@
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.125,
+        "hit_stun": 0.315,
         "range": 25,
         "damage": 13,
         "cooldown": 3,
@@ -335,11 +337,13 @@
     },
     "MOVE_CRABHAMMER": {
       "cost": 23,
-      "description": "Resist interruption while winding up a heavy claw strike. A hit sends the foe flying and wets the ground at impact.",
+      "description": "Wind up an armored claw strike that shatters ice. A hit launches the foe and leaves a puddle.",
       "behavior": {
         "kind": "melee"
       },
       "tuning": {
+        "min_hit_stop": 0.16,
+        "hit_stun": 0.38,
         "range": 29,
         "damage": 24,
         "cooldown": 3,

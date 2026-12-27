@@ -207,7 +207,10 @@ return function(kernel,ground,Terrain)
     self:each(x,y,r,function(i,px,py)
       if field then
         local dx,dy=px-field.x,py-field.y
-        if dx*dx+dy*dy>field.radius^2 or S.wallTime(self.w,field.x,field.y,dx,dy,0) then return end
+        local distance2=dx*dx+dy*dy
+        if distance2>field.radius^2 then return end
+        if field.cosHalf and dx*field.dx+dy*field.dy<sqrt(distance2)*field.cosHalf then return end
+        if S.wallTime(self.w,field.x,field.y,dx,dy,0) then return end
       elseif S.wallTime(self.w,x,y,px-x,py-y,0) then return end
       local base=self:baseAt(i)
       if base=="solid" or base=="water" then return end
@@ -493,15 +496,11 @@ return function(kernel,ground,Terrain)
       if reason=="expiry" then self:plant(x,y,p.caster or w.actors[p.owner]) end
     elseif name=="MUD_SHOT" or name=="MUD_SLAP" then
       self:depositSand(x,y,8,true,owner)
-    elseif name=="SAND_ATTACK" or name=="ACID" or name=="SLUDGE" or name=="SLUDGE_BOMB" then
+    elseif name=="ACID" or name=="SLUDGE" or name=="SLUDGE_BOMB" then
       if reason~="contact" and reason~="expiry" and reason~="terrain" then return end
       -- Sample the open side of a wall hit so the splash lands in front of it.
       if reason=="terrain" then x,y=x-(p.dx or 0),y-(p.dy or 0) end
-      if name=="SAND_ATTACK" then
-        self:depositSand(x,y,9,false,owner)
-      else
-        self:depositSludge(x,y,name=="ACID" and 8 or 12,p.caster or w.actors[p.owner],nil,p.attack and p.attack.id)
-      end
+      self:depositSludge(x,y,name=="ACID" and 8 or 12,p.caster or w.actors[p.owner],nil,p.attack and p.attack.id)
     elseif t=="WATER" then
       self:wet(x,y,wetRadius[moveName(recipe)] or 8)
     elseif t=="FIRE" and name~="FLAMETHROWER" and reason~="extinguished" then
@@ -540,6 +539,11 @@ return function(kernel,ground,Terrain)
     local name=moveName(recipe)
     if name=="DIG" then
       self:shatterIce(a.x,a.y,S.config(recipe).range)
+    elseif name=="SAND_ATTACK" then
+      local tune=S.config(recipe)
+      local x,y=a.x+a.emitterX,a.y
+      self:depositSand(x,y,tune.range,false,a,{x=x,y=y,radius=tune.range,
+        dx=attack.dx,dy=attack.dy,cosHalf=math.cos(math.rad(tune.cone_degrees))})
     elseif name=="ROCK_SLIDE" then
       local tune=S.config(recipe)
       local x,y=kernel.combat_shapes.strikePoint(self.w,a,attack,tune,B.trackable)
@@ -571,7 +575,7 @@ return function(kernel,ground,Terrain)
     end
     local cutter=name=="FURY_CUTTER" or name=="SLASH"
     local blade=name=="METAL_CLAW" or name=="STEEL_WING"
-    local iceBreaker=name=="IRON_TAIL" or name=="STOMP" or name=="SLAM"
+    local iceBreaker=name=="CRABHAMMER" or name=="IRON_TAIL" or name=="STOMP" or name=="SLAM"
     local claw=name=="DRAGON_CLAW"
     if claw or iceBreaker or self.webCount>0 and (cutter or blade or clearsWeb(moveType(recipe)) or name=="WHIRLWIND") then
       local tune=S.config(recipe)
@@ -593,7 +597,7 @@ return function(kernel,ground,Terrain)
               if self.onUproot then self.onUproot(px,py) end
             elseif iceBreaker then
               shatter(self,i,c)
-              if (name=="STOMP" or name=="SLAM") and self.onIceBreak then self.onIceBreak(px,py) end
+              if (name=="CRABHAMMER" or name=="STOMP" or name=="SLAM") and self.onIceBreak then self.onIceBreak(px,py) end
             else removeWeb(self,i,c) end
             if cutter and self.onTornWeb then self.onTornWeb(px,py) end
             if (name=="IRON_TAIL" or blade) and self.onSteelCut then self.onSteelCut(px,py,iceBreaker) end

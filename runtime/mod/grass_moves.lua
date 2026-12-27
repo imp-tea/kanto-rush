@@ -627,12 +627,22 @@ local function actor(w,a,add)
   if source=="INGRAIN" or source=="SYNTHESIS" then
     layer(add,a.x,a.y,false,function() regen(source,v) end)
   end
-  if a.statuses.seed then
-    layer(add,a.x,a.y,false,function()
-      local h=sin(w.time*4)*.28
-      pod(0,-1,3.9,1)
-      blade(-1,-1,3.07+h,8,leaf,1);blade(1,-1,h,8,leaf,1)
-    end)
+end
+
+-- Each drain briefly grows two shoots at the edges of the victim's feet.
+local function sprout(x,y,t)
+  if t<=0 or t>=1 then return end
+  local a=unit((1-t)*4)
+  local h=math.floor(3*ease(t*3)+.5)
+  tint(pine,a);g.rectangle("fill",x-1,y-h,3,h+1)
+  tint(leaf,a);g.rectangle("fill",x,y-h,1,h)
+  for side=-1,1,2 do
+    local u=x+2*side
+    local v=y-h-(side==1 and 2 or 1)
+    tint(pine,a);g.rectangle("fill",u-1,v,3,3)
+    tint(leaf,a);g.rectangle("fill",u-1,v,3,1)
+    tint(lime,a);g.rectangle("fill",u,v,1,1)
+    tint(jade,a);g.rectangle("fill",u,v+1,1,1)
   end
 end
 function T.collect(s,add,visible)
@@ -671,11 +681,18 @@ function T.collect(s,add,visible)
   for _,e in ipairs(w.earlyFX or {}) do
     if e.kind=="seed" and visible(e.target) then
       local b=e.target
+      local v=e.victim
+      local u=e.age/e.duration
+      if v.battler==e.battler and v.hp>0 and visible(v) then
+        layer(add,v.x,v.y,false,function()
+          local d=math.floor(max(6,min(13,v.hurtRadius+1)))
+          sprout(-d,2,u)
+          sprout(d,3,(u-.12)/.88)
+        end)
+      end
       layer(add,e.x,e.y,false,function()
-        local u=e.age/e.duration
         local x,y=(b.x+b.hurtX-e.x)*u,(b.y+b.hurtY-e.y)*u-5*sin(pi*u)
-        orb(x,y,3.4,mint,1-u*.6)
-        star(x-2,y-2,4,lime,1-u)
+        orb(x,y,2,mint,1-u*.6)
       end)
     end
   end

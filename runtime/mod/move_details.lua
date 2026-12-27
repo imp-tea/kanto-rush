@@ -108,6 +108,16 @@ function M.rows(recipe,mon)
     stat("Full hit stop",number(t.min_hit_stop*1000+75).." ms minimum")
     if t.revision=="mega_punch" then stat("Stun","0.2 to 1.5 s") end
   end
+  if t.revision=="s_secret" then
+    stat("Grass","-30% speed for 4 s")
+    stat("Water","Push "..number(B.pushDistance(12)).." px")
+    stat("Other ground","+250 ms stagger")
+  elseif t.revision=="flow_explosion" or t.revision=="flow_selfdestruct" then
+    stat("Windup",action=="EXPLOSION" and "0.75 s" or "0.45 s")
+    stat("Clears","Cover, enemy Spikes")
+  elseif action=="CRABHAMMER" then
+    stat("Breaks","Ice and ice blocks")
+  end
   if t.status=="vital_throw" then
     stat("Throw time",number(t.throw_seconds*1000).." ms")
     stat("Wall stagger","+"..number(t.wall_stun*1000).." ms")
@@ -121,7 +131,9 @@ function M.rows(recipe,mon)
   if t.end_stun then stat("Stun after push",number(t.end_stun).." s") end
   if t.suction_radius then stat("Draw radius",number(t.suction_radius).." px") end
   -- These moves replace the default contact sector with a line-of-sight check.
-  if t.contact_half_angle and t.revision~="q_glare" and t.revision~="q_kinesis" and t.revision~="drain" then
+  if t.kind=="beam" and t.cone_degrees then
+    stat("Attack arc",number(t.cone_degrees*2).." degrees")
+  elseif t.contact_half_angle and t.revision~="q_glare" and t.revision~="q_kinesis" and t.revision~="drain" then
     stat("Attack arc",number(t.contact_half_angle*2).." degrees")
   end
   return rows

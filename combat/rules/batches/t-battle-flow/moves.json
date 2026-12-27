@@ -4,12 +4,14 @@
   "moves": {
     "MOVE_EXPLOSION": {
       "cost": 40,
-      "description": "After a 0.75 s windup, blast exposed foes within 65 px and push them away. You lose all remaining HP on release, even if every foe dodges.",
+      "description": "After 0.75 s, blast exposed foes, break cover and clear enemy Spikes within 65 px. You faint even on a miss.",
       "behavior": {
         "kind": "area",
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.19,
+        "hit_stun": 0.43,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,
@@ -262,12 +264,14 @@
     },
     "MOVE_SELFDESTRUCT": {
       "cost": 32,
-      "description": "Wind up for 0.45 s, then blast exposed foes within 48 px and push them away. The blast costs all your remaining HP even if nobody is hit.",
+      "description": "After 0.45 s, blast exposed foes, break cover and clear enemy Spikes within 48 px. You faint even on a miss.",
       "behavior": {
         "kind": "area",
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.155,
+        "hit_stun": 0.36,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,

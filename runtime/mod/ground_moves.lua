@@ -4,7 +4,7 @@ local kernel,moves,_,groundZones=...
 local S,g=kernel.sim,love.graphics
 local cos,sin,pi,min,max,floor=math.cos,math.sin,math.pi,math.min,math.max,math.floor
 local T={}
-local shots={BONE_RUSH=true,BONEMERANG=true,MUD_SHOT=true,MUD_SLAP=true,SAND_ATTACK=true}
+local shots={BONE_RUSH=true,BONEMERANG=true,MUD_SHOT=true,MUD_SLAP=true}
 local fields={SPIKES=true,FISSURE=true,MUD_SPORT=true,SAND_TOMB=true}
 local seismic={EARTHQUAKE=true,MAGNITUDE=true,DIG=true}
 local function move(key)
@@ -13,7 +13,7 @@ local function move(key)
 end
 function T.replaces(key)
   local n=move(key)
-  return shots[n] or fields[n] or seismic[n] or n=='BONE_CLUB'
+  return shots[n] or fields[n] or seismic[n] or n=='BONE_CLUB' or n=='SAND_ATTACK'
 end
 local ink={.16,.07,.12}
 local earth={.36,.16,.12}
@@ -123,25 +123,53 @@ local function mudHand(x,y,angle,z,a)
   mud(-1,0,4.5,a)
   g.pop()
 end
-local function sandSpray(x,y,b,r,t,a)
-  g.push()
-  g.translate(x,y);g.rotate(b)
-  -- A bright leading curl against the dark underside of the fan keeps
-  -- the spray visible even over pale beaches and striped bridge planks.
-  for side=-1,1,2 do
-    local h=side*r*.55
-    line(ink,4,a,-r,h,-r*.34,h*.36,r*.24,h*.46,r*.53,0)
-    line(amber,2,a,-r,h,-r*.34,h*.36,r*.24,h*.46,r*.53,0)
+-- Coarse grit with one lit edge, small enough to read as separate grains
+-- even where the spray overlaps a fighter.
+local function grain(x,y,size,a)
+  x,y=floor(x+.5),floor(y+.5)
+  color(earth,.86*a);g.rectangle('fill',x,y,size,size+1)
+  color(size==1 and sand or cream,a);g.rectangle('fill',x,y,size,1)
+  if size>1 then color(amber,a);g.rectangle('fill',x,y+1,size-1,1) end
+end
+
+-- Clip each part of the fan independently. A rock in the middle can
+-- leave both edges open. The reduced-effects view still shows the cast.
+function T.sandBlast(w,beam,tune,add,fx)
+  local lift=-w.actors[beam.owner].emitterY
+  local rays=beam.sandRays
+  if not rays then
+    rays={}
+    local angle=math.atan2(beam.dy,beam.dx)
+    for i=-10,10 do
+      local b=angle+math.rad(tune.cone_degrees)*(i+.26*sin(i*7.5))/10.25
+      local dx,dy=cos(b),sin(b)
+      local stop=S.wallTime(w,beam.x,beam.y,dx*tune.range,dy*tune.range,0,lift)
+      rays[#rays+1]={dx=dx,dy=dy,reach=tune.range*(stop or 1)}
+    end
+    beam.sandRays=rays
   end
-  for i=1,26 do
-    local f=(i*.723+t)%1
-    local h=sin(i*1.63+f*4)*r*(.23+.56*f)
-    local u=r*(.5-1.5*f)
-    color(earth,a);g.rectangle('fill',u-1,h,4,2)
-    color(i%3==0 and white or sand,a);g.rectangle('fill',u,h,3,1)
-  end
-  glint(0,0,5,cream,a)
-  g.pop()
+  layer(add,beam.x,beam.y,false,function()
+    local t=unit(beam.age/beam.duration)
+    for i,ray in ipairs(rays) do
+      for j=1,fx and 5 or 2 do
+        local k=i*2.4+j*1.7+i*j*.39
+        local delay=.03*(j-1)+.028*(1+sin(k*9))
+        local u=unit((t-delay)/(.74+.12*cos(k*5)))
+        local a=unit(u*15)*unit((1-u)*3)
+        local d=ray.reach*(1-.135*(j-1)-.095*(1+sin(k)))*ease(u*1.36)
+        if a>0 and d>3 then
+          local x=d*ray.dx
+          local y=d*ray.dy+lift*u*u-(2+3*sin(k*3))*sin(pi*u)
+          if fx and j<=2 and u<.68 then
+            local trail=min(d-2,(9+4*sin(k*7))*(1-u)^2)
+            line(rust,2,.43*a,x-ray.dx*trail,y-ray.dy*trail,x,y)
+            line(sand,1,.84*a,x-ray.dx*trail,y-ray.dy*trail,x,y)
+          end
+          grain(x,y,(i+j)%3==0 and 2 or 1,a)
+        end
+      end
+    end
+  end)
 end
 local function curl(r,start,len,c,a)
   local path={}
@@ -186,7 +214,7 @@ function T.shot(s,p,x,y)
       line(earth,2,.85,-d+i*2,h-3,0,h)
     end
     mudHand(0,0,sin(age*21)*.6,1.18,1)
-  else sandSpray(0,0,0,13,age*3,1) end
+  end
   g.pop()
   return true
 end
@@ -214,7 +242,11 @@ local function prepare(a,c,name,t)
     end
     mud(d,0,1+5*t,1)
   elseif name=='MUD_SLAP' then mudHand(d,-5*t,-1.3*t,.7+.46*t,1)
-  elseif name=='SAND_ATTACK' then sandSpray(d,0,-t*.55,6+7*t,t,.5+.5*t)
+  elseif name=='SAND_ATTACK' then
+    for i=1,13 do
+      local u=(i*.618+t)%1
+      grain(d-6+u*7,sin(i*9)*(3+4*t),i%4==0 and 2 or 1,t*(1-u*u))
+    end
   elseif name=='SAND_TOMB' then
     for i=0,2 do curl(4+i*4,i*2+t*4,1.78,sand,1) end
     glint(d,0,6,sand,t)
@@ -549,10 +581,10 @@ local function spray(e,t)
       color(amber,a);g.ellipse('line',0,8,12*f,3)
     end
   elseif n=='SAND_ATTACK' then
-    for i=1,3 do
-      local b=i*2*pi/3-4*t
-      local d=(e.miss and 11 or 16)*(.47+.53*f)
-      sandSpray(d*cos(b),d*sin(b)-t*6,b+pi,8,t,a)
+    for i=1,12 do
+      local b=i*2.4
+      local d=(4+i%6)*f
+      grain(d*cos(b),d*sin(b)*.65+8*t*t-3,i%4==0 and 2 or 1,a)
     end
   elseif n=='SPIKES' then
     for i=-2,2 do
@@ -756,10 +788,7 @@ function T.attach(s)
   local status=w.afterStatus
   w.afterStatus=function(a,b,r,c,ok)
     if status then status(a,b,r,c,ok) end
-    if move(c.key)=='SAND_ATTACK' then
-      local e=contact(s,'SAND_ATTACK',b,ok and .48 or .2)
-      e.miss=not ok
-    end
+    if ok and move(c.key)=='SAND_ATTACK' then contact(s,'SAND_ATTACK',b,.31) end
   end
   local periodic=w.onPeriodicDamage
   w.onPeriodicDamage=function(a,b,damage,label)

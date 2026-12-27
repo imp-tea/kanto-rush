@@ -10,6 +10,8 @@
         "status": "root"
       },
       "tuning": {
+        "min_hit_stop": 0.105,
+        "hit_stun": 0.275,
         "revision": "wrap",
         "cooldown": 2.5,
         "status_duration": 2,

@@ -359,12 +359,14 @@
     },
     "MOVE_SECRET_POWER": {
       "cost": 20,
-      "description": "Strike from natural tall grass to slow a foe by 30% for 4 s, or from natural water to push it back. Other terrain adds 0.25 s of stagger against an unarmored foe.",
+      "description": "Grass slows the foe, water pushes it back and other footing adds stagger. Planted grass and puddles count.",
       "behavior": {
         "kind": "melee",
         "status": null
       },
       "tuning": {
+        "min_hit_stop": 0.105,
+        "hit_stun": 0.265,
         "status_duration": null,
         "status_chance": null,
         "status_multiplier": null,

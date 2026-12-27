@@ -630,6 +630,8 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
           local shiftX,shiftY
           if moveArt.FIGHTING.replacesContact(actor.attack.key) then
             shiftX,shiftY,age,dir=moveArt.FIGHTING.pose(actor,age,dir)
+          elseif moveArt.WATER.replaces(actor.attack.key) then
+            shiftX,shiftY=moveArt.WATER.pose(actor)
           else
             shiftX,shiftY=moveArt.NORMAL.pose(actor)
           end
@@ -950,7 +952,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         add(actor.x+actor.hurtX,actor.y+actor.hurtY,function(x,y)zoneMoves.drawScreen(actor,x,y)end,actor.y+1)
       end
     end
-    for _,link in ipairs(w.bindLinks or(w.bindLink and {w.bindLink}or{}))do
+    for _,link in ipairs(not fx and (w.bindLinks or (w.bindLink and {w.bindLink})) or {})do
       add(link.owner.x,link.owner.y+link.owner.hurtY,function(x,y)setupMoves.drawLink(w,link,x,y)end,w.h)
     end
     for _,effect in ipairs(w.setupFX or {})do
@@ -975,6 +977,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
           g.setColor(1,1,.8,1-t);g.setLineWidth(2)
           g.line(px-5,py+6,px+5,py-6)
         elseif early.kind=='seed' then
+          if fx then return end
           local dx,dy=early.target.x+early.target.hurtX-early.x,early.target.y+early.target.hurtY-early.y
           g.setColor(.45,1,.4,1-t*.5)
           g.rectangle('fill',math.floor(px+dx*t),math.floor(py+dy*t-math.sin(t*math.pi)*5),2,2)
@@ -1045,7 +1048,9 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       local art=fx and moveArt[recipe.move_type]
       local tune=kernel.sim.config(recipe)
       local clip=lib.effects[tostring(tune.beam)]
-      if fx and dragonMoves.isBreath(beam) then
+      if recipe.move_type=='GROUND' and tune.cone_degrees then
+        moveArt.GROUND.sandBlast(w,beam,tune,add,fx)
+      elseif fx and dragonMoves.isBreath(beam) then
         dragonMoves.beam(beam,w.actors[beam.owner],add)
       elseif fx and tune.revision=='p_hyper' then
         moveArt.NORMAL.hyperBeam(beam,add)
@@ -1175,8 +1180,8 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     for _,e in ipairs(w.effects) do
       local age=battleFlow.blastVisualAge(e)
       local key=e.precastKey or e.impactKey or e.releaseKey
-      if e.contactKey and (moveArt.NORMAL.replacesContact(e.contactKey) or moveArt.FIGHTING.replacesContact(e.contactKey)) then key=e.contactKey end
-      if e.statusKey and (moveArt.PSYCHIC.replaces(e.statusKey) or moveArt.NORMAL.replaces(e.statusKey) or moveArt.FIGHTING.replaces(e.statusKey)) then key=e.statusKey end
+      if e.contactKey and (moveArt.NORMAL.replacesContact(e.contactKey) or moveArt.FIGHTING.replacesContact(e.contactKey) or moveArt.WATER.replaces(e.contactKey)) then key=e.contactKey end
+      if e.statusKey and (moveArt.PSYCHIC.replaces(e.statusKey) or moveArt.NORMAL.replaces(e.statusKey) or moveArt.FIGHTING.replaces(e.statusKey) or moveArt.WATER.replaces(e.statusKey)) then key=e.statusKey end
       if not key and e.chargeKey and (moveArt.FLYING.replaces(e.chargeKey) or moveArt.FIGHTING.replaces(e.chargeKey)) then key=e.chargeKey end
       local recipe=key and lib.moves[key]
       local art=recipe and moveArt[recipe.move_type]
@@ -1408,7 +1413,11 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         for i,row in ipairs(rows)do text(row,x+3,y+(i-1)*12)end
       end
       if s.clock.rates.pause or s.clock.rates.selector then
-        local label=s.clock.rates.pause and (s.keyboard and "Paused   P to resume" or "Paused   Start to resume") or "Paused   Selecting"
+        local label="Paused   Selecting"
+        if s.clock.rates.pause then
+          label=s.keyboard and "Paused   P to resume" or "Paused   Start to resume"
+          if not s.safari then label=label..(s.keyboard and "   X item   Tab swap" or "   X item   Y swap") end
+        end
         local w=Font.measure(label,{small=true})+12
         local x=s.clock.rates.pause and math.floor((width-w)/2)or width-w-4
         local y=s.clock.rates.pause and math.floor(height/2)-8 or 51

@@ -70,7 +70,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-cotton-spore"></a>**Cotton Spore** | Grass · Status | 18 | 6 | Scatter spores around you to cut nearby foes' walking speed in half for 5 s. They can still dodge. |
 | <a name="move-counter"></a>**Counter** | Fighting · Physical | 24 | 4 | For 2 s, taking a physical hit makes you rush up to 30 px at the attacker. If you reach it, return twice the HP lost, capped at 30% of its max HP. |
 | <a name="move-covet"></a>**Covet** | Normal · Physical | 15 | 2.4 | Strike a foe to suppress the effects of its held item for 5 s. The foe keeps the item. |
-| <a name="move-crabhammer"></a>**Crabhammer** | Water · Physical | 23 | 3 | Resist interruption while winding up a heavy claw strike. A hit sends the foe flying and wets the ground at impact. |
+| <a name="move-crabhammer"></a>**Crabhammer** | Water · Physical | 23 | 3 | Wind up an armored claw strike that shatters ice. A hit launches the foe and leaves a puddle. |
 | <a name="move-cross-chop"></a>**Cross Chop** | Fighting · Physical | 27 | 2.1 | Swing both arms in a heavy crossing chop. The impact staggers the foe and pushes it back, giving you room to retreat. |
 | <a name="move-crunch"></a>**Crunch** | Dark · Physical | 22 | 1.7 | Bite through breakable cover in one hit. Hitting a foe pushes it back and lowers its Defense by one stage for 6 s. |
 | <a name="move-curse"></a>**Curse** | Normal · Status | 27 | 7 | Raise Attack and Defense one stage but walk 25% slower for 8 s. Ghosts instead pay 20% of max HP to haunt a foe within 42 px, hurting it each second for 4 s. |
@@ -109,7 +109,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-encore"></a>**Encore** | Normal · Status | 19 | 5 | Mark a foe's last move for 5 s. Repeats save up to 6 stamina. Using another move costs 10 extra and ends Encore. Streams save only on the first pulse. |
 | <a name="move-endeavor"></a>**Endeavor** | Normal · Physical | 23 | 4 | Only works if the foe has more HP than you. Base damage equals the HP difference, capped at 35% of the foe's max HP before battle scaling. |
 | <a name="move-endure"></a>**Endure** | Normal · Status | 17 | 6 | For 1.3 s, direct hits and ongoing damage leave you with at least 1 HP. Recoil and moves that spend your own HP can still be dangerous. |
-| <a name="move-explosion"></a>**Explosion** | Normal · Physical | 40 | 18 | After a 0.75 s windup, blast exposed foes within 65 px and push them away. You lose all remaining HP on release, even if every foe dodges. |
+| <a name="move-explosion"></a>**Explosion** | Normal · Physical | 40 | 18 | After 0.75 s, blast exposed foes, break cover and clear enemy Spikes within 65 px. You faint even on a miss. |
 | <a name="move-extremespeed"></a>**Extremespeed** | Normal · Physical | 26 | 2.4 | Dash forward up to 40 px in 0.12 s and knock back the first foe in your path. A miss leaves you open for at least 0.35 s. |
 
 ## F
@@ -325,14 +325,14 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-sacred-fire"></a>**Sacred Fire** | Fire · Physical | 24 | 5.1 | Fire a physical shot with a 65% chance to burn the foe for 6 s. It can ignite dry grass and destroy ice blocks and hedges. |
 | <a name="move-safeguard"></a>**Safeguard** | Normal · Status | 23 | 10 | Guard yourself against enemy ailments and stat drops for 7 s. Existing effects keep ticking, so use it before a foe strikes. |
 | <a name="move-sand-tomb"></a>**Sand Tomb** | Ground · Physical | 24 | 6.75 | Raise a sand pit for 5 s. It hits each foe once and pulls those it hurts toward the center. Foes there take extra damage every 0.5 s. Dodging escapes the pull. |
-| <a name="move-sand-attack"></a>**Sand-Attack** | Ground · Status | 16 | 4.5 | Cut the foe's accuracy to 55% for 4 s. The shot also leaves sand where it lands. Dry sand cuts grounded foes' accuracy by a further 20%. |
+| <a name="move-sand-attack"></a>**Sand-Attack** | Ground · Status | 16 | 4.5 | Spray sand in a 48 px cone. Foes hit have 55% accuracy for 4 s. The spray leaves sand that cuts grounded foes' accuracy by a further 20% while dry. |
 | <a name="move-sandstorm"></a>**Sandstorm** | Rock · Status | 30 | 10 | Whip up sand for 8 s. The storm leaves patches of loose sand and hurts everyone inside once a second, including you. Rock, Ground and Steel types are immune. |
 | <a name="move-scary-face"></a>**Scary Face** | Normal · Status | 18 | 7 | Face a foe for 0.3 s during the half-second glare to slow it by 45% for 5 s. A dodge or a step out of your narrow gaze breaks eye contact. |
 | <a name="move-scratch"></a>**Scratch** | Normal · Physical | 12 | 0.55 | Swipe at a nearby foe. The light push leaves little space between you, making it easier to land a second melee hit. |
 | <a name="move-screech"></a>**Screech** | Normal · Status | 18 | 4.5 | Aim a piercing cry ahead to drop Defense by two stages for 5 s. If the drop takes effect, it also breaks the foe's Reflect. |
-| <a name="move-secret-power"></a>**Secret Power** | Normal · Physical | 20 | 2.2 | Strike from natural tall grass to slow a foe by 30% for 4 s, or from natural water to push it back. Other terrain adds 0.25 s of stagger against an unarmored foe. |
+| <a name="move-secret-power"></a>**Secret Power** | Normal · Physical | 20 | 2.2 | Grass slows the foe, water pushes it back and other footing adds stagger. Planted grass and puddles count. |
 | <a name="move-seismic-toss"></a>**Seismic Toss** | Fighting · Physical | 24 | 2.4 | Throw a foe for damage based on your level. Landing breaks exposed [cover](terrain.md#breakable-cover) within 18 px. Startup armor and Withdraw prevent the throw. |
-| <a name="move-selfdestruct"></a>**Selfdestruct** | Normal · Physical | 32 | 15 | Wind up for 0.45 s, then blast exposed foes within 48 px and push them away. The blast costs all your remaining HP even if nobody is hit. |
+| <a name="move-selfdestruct"></a>**Selfdestruct** | Normal · Physical | 32 | 15 | After 0.45 s, blast exposed foes, break cover and clear enemy Spikes within 48 px. You faint even on a miss. |
 | <a name="move-shadow-ball"></a>**Shadow Ball** | Ghost · Special | 25 | 3.9 | Fire an orb with a 25% chance to lower Sp. Def by one stage for 6 s. The chance rises to 100% against a confused foe. A stronger drop stays in effect. |
 | <a name="move-shadow-punch"></a>**Shadow Punch** | Ghost · Physical | 16 | 1.35 | Lunge 8 px and punch through accuracy penalties and evasion bonuses. A foe can still dodge or move out of reach. |
 | <a name="move-sharpen"></a>**Sharpen** | Normal · Status | 16 | 6 | For 8 s, deal 40% extra damage on your next physical hit at half reach or farther. Closer hits leave the boost ready. |

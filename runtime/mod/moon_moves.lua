@@ -93,6 +93,7 @@ return function(K,Stamina)
     if b.statuses[t.status]then b.statuses[t.status].markedMove=b.lastReleasedMove end
    elseif t.revision=='wrap' and b.statuses.root then
     b.statuses.root.wrapSource=a
+    b.statuses.root.wrapDuration=b.statuses.root.remaining
     b.statuses.root.leash=t.range+t.radius+b.hurtRadius+2
    end
   end
