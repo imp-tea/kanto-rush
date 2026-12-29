@@ -109,6 +109,8 @@ When you stop walking, Murkrow keeps flapping, Gastly’s vapors drift and Charm
 
 To check friendship, stop walking and tap the direction toward your follower. Press Confirm. Your follower plays its cry as the friendship message opens. The message changes at 1, 50, 100, 150, 200 and 255 friendship. “Adores you” means friendship is at its maximum. Talking leaves friendship unchanged.
 
+Every 128 steps, the Pokémon visibly following you on that step gains 1 friendship before bonuses. Each other non-Egg party member has its own 50% chance. When your follower is out of sight, including while biking or surfing, the 50% chance applies to your lead too.
+
 Practice requires a healthy, visible lead follower and room to deploy. While you control your Pokémon, its species and [Speed stat](battle.md#does-speed-matter) set the same walking pace as in battle. Try your four moves against the ground or cover, then press your Practice button again or use Pause to return. If you also use the Practice button to move, aim or attack, use Pause to return. The camera pans back to Red while your Pokémon runs to its follower position. If the path is blocked, it fades back into place.
 
 Practice uses a copy of the lead. Red handles doors, dialogue and item use. With the Cascade Badge, a follower using Cut can actually clear a nearby Cut tree. [Practice](../../runtime/mod/field_practice.lua) · [Flight guide](travel.md)

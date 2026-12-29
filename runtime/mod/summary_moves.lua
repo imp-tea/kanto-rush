@@ -11,10 +11,15 @@ return function(lib,loadout,usingKeys,summaries,UI,Stamina,info,bindings)
   local text,fill=UI.text,UI.fill
   local icons=bindings.icons
   local function slotIcon(i) return icons.action(bindings.slots[i],usingKeys(),true) end
-  return function(session,mon,access)
-    if not mon.personality then return end
-    local moves,known=loadout.equipped(session,mon)
-    local capacity,regen=Stamina.stats(mon)
+  return function(session,mon,access,previewKey)
+    local moves,known,capacity,regen
+    if previewKey then
+      moves,known={previewKey},{previewKey}
+    else
+      if not mon.personality then return end
+      moves,known=loadout.equipped(session,mon)
+      capacity,regen=Stamina.stats(mon)
+    end
     local editable=access~="view"
     local page={moves=moves,options=known,cursor=1,first=1,mode="list",choice=1}
     local function rebuild()
@@ -178,7 +183,11 @@ return function(lib,loadout,usingKeys,summaries,UI,Stamina,info,bindings)
       UI.frame(1,3,28,16)
       text(recipe.name,13,23,UI.blue,true)
       UI.right(category[recipe.category],186,24)
-      Chrome.drawTypeBadge(info.element(recipe,mon),192,25)
+      if previewKey and recipe.id:match(":MOVE_HIDDEN_POWER$") then
+        UI.right("Varies",225,24,UI.blue)
+      else
+        Chrome.drawTypeBadge(info.element(recipe,mon),192,25)
+      end
       fill(13,40,213,1,181,206,222)
       for i=0,detailHeight-1 do
         local index=page.detailFirst+i
@@ -198,7 +207,7 @@ return function(lib,loadout,usingKeys,summaries,UI,Stamina,info,bindings)
         BagChrome.drawArrow("left",13,135)
         BagChrome.drawArrow("right",211,135)
       end
-      UI.center("Move "..page.detailIndex.." / "..page.detailCount,0,135,240,UI.blue)
+      UI.center(previewKey and "Move Details" or "Move "..page.detailIndex.." / "..page.detailCount,0,135,240,UI.blue)
     end
     local function drawRow(i,y)
       local recipe=lib.moves[page.rows[i]]
@@ -269,6 +278,7 @@ return function(lib,loadout,usingKeys,summaries,UI,Stamina,info,bindings)
         UI.right(page.cursor.."/"..#page.rows,235,130)
       end
     end
+    if previewKey then openDetails() end
     return page
   end
 end

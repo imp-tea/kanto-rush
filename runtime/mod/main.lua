@@ -127,6 +127,7 @@ Misty.BugGhostPassives = module("bug_ghost_passives.lua")
 Misty.IcePsychicPassives = module("ice_psychic_passives.lua")
 Misty.Passives = module("type_passives.lua")
 module("ability_capsule.lua")(mod,Misty.Passives)
+module("premier_ball.lua")
 mod.hooks:wrap("pokemon.custom_passive",function(nextHook,mon)
   return Misty.Passives.resolve(mon) or nextHook(mon)
 end)
@@ -1528,8 +1529,12 @@ end)
 local menuKeyboard=false
 module("field_help.lua",Misty.SummaryUI,module("tips.lua"),Misty.Passives,function()return menuKeyboard end)(mod)
 local moveSummaries=module("move_summaries.lua")
+local movePageFor=module("summary_moves.lua")(library,Loadout,function() return menuKeyboard end,moveSummaries,
+  Misty.SummaryUI,Stamina,module("move_details.lua",Misty.SummaryUI,Loadout,nativeMove,kernel.behaviors,Balance),Misty.Bindings)
 module("machines.lua")(mod,library,Loadout,nativeMove,function()return menuKeyboard end,Misty.Rewards,
-  module("item_text.lua"),moveSummaries)
+  module("item_text.lua"),moveSummaries,function(examples)
+    module("tm_details.lua")(examples,movePageFor,Misty.SummaryUI)
+  end)
 local briefById={}
 for action,brief in pairs(moveSummaries) do
   if action~="VACUUM_CUT" and action~="WIDE_SLASH" then briefById[nativeMove({id=":MOVE_"..action})]=brief end
@@ -1544,8 +1549,6 @@ mod.hooks:wrap("ui.move_description",function(nextHook,id,name)
   end
   return category:gsub("^%l",string.upper)..". "..brief
 end)
-local movePageFor=module("summary_moves.lua")(library,Loadout,function() return menuKeyboard end,moveSummaries,
-  Misty.SummaryUI,Stamina,module("move_details.lua",Misty.SummaryUI,Loadout,nativeMove,kernel.behaviors,Balance),Misty.Bindings)
 mod.hooks:wrap("ui.summary.moves",function(nextHook,session,mon,access)
   return movePageFor(session,mon,access) or nextHook(session,mon,access)
 end)

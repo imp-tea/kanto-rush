@@ -37,8 +37,12 @@ end
 
 local function basePower(recipe,mon,action,t)
   if power[action] then return power[action] end
-  if action=="HIDDEN_POWER" then return Damage.hiddenPower(mon) end
+  if action=="HIDDEN_POWER" then
+    if not mon then return "30 to 70" end
+    return Damage.hiddenPower(mon)
+  end
   if action=="RETURN" or action=="FRUSTRATION" then
+    if not mon then return "0 to 102" end
     local friendship=tonumber(mon.friendship or mon.happiness) or 70
     return math.floor((action=="RETURN" and friendship or 255-friendship)*10/25)
   end

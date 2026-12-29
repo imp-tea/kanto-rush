@@ -6,6 +6,10 @@ A Leppa Berry has three uses in Kanto Rush. Give it to a Pokémon and it can res
 
 [Ability Capsule](#ability-capsule) · [Battle Bag](#using-the-battle-bag) · [Held equipment](#held-equipment) · [Berries](#berries-and-berry-juice) · [Type boosters](#type-boosters) · [Training and travel](#training-and-travel)
 
+## Free Premier Ball
+
+Buy **10 or more standard Poké Balls in one purchase** at a Poké Mart to get one free Premier Ball. Buying 20 at once still earns one. Two separate purchases of 10 earn two. Make sure you have room for the gift in your Bag. A Premier Ball has the same catch rate as a standard Poké Ball.
+
 ## Ability Capsule
 
 Buy this new item for **¥2,000** from the **vitamin clerk on Celadon Department Store 5F**. Open the regular Bag outside battle, choose the capsule and select a party Pokémon. The game draws uniformly from the other passives allowed by that Pokémon’s permanent type or types. You always get a different ability on a successful use. The result message names both abilities. Eggs are ineligible, and the capsule is spent only when an ability changes. [All 51 abilities](passives.md) · [Capsule and shop](../../runtime/mod/ability_capsule.lua)
@@ -26,7 +30,7 @@ Use D-pad up/down or Z/C to browse items, then X to use the selection. With [Hol
 | Guard Spec. | Protects against stat drops for 10 seconds. The protection follows your side through a switch. |
 | Dive Ball, Timer Ball, Master Ball | Dive Ball checks whether the target is in water. Timer Ball improves every five combat seconds up to its cap. Master Ball asks for confirmation. Cycle targets first in a group fight. Safari Balls use the park’s separate throwing rules. |
 
-TMs are single-use and HMs are reusable. A compatible Pokémon keeps a taught field move in **Known Moves** and can reassign it later. An HM can work on the map while all four combat buttons hold other moves. Use the TM Case to preview field stamina, cooldown and reach. [Equipping and learning](controls.md#known-moves) · [TM Case](../../runtime/mod/item_text.lua) · [Safari throws](safari.md)
+TMs are single-use and HMs are reusable. A compatible Pokémon keeps a taught field move in **Known Moves** and can reassign it later. An HM can work on the map while all four combat buttons hold other moves. In **Bag → TM Case**, select a TM and choose **Details** to read its full move description, stamina cost, cooldown and combat stats. Scroll with Up and Down. Back returns to the same TM without using it. Hidden Power, Return and Frustration show power ranges until you view them on a specific Pokémon. [Equipping and learning](controls.md#known-moves) · [TM Case](../../runtime/mod/item_text.lua) · [Safari throws](safari.md)
 
 ## Held equipment
 

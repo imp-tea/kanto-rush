@@ -54,6 +54,36 @@ return function(mod,placement,library)
   if dex==201 then return byName[unownKey(mon.personality)] end
   return byDex[dex]
  end
+ local function followingLead(save,player)
+  if not save or not player or (save.map and save.map:match('^FR_SAFARI_ZONE_'))
+   or save.onBike or player.biking or player.surfing
+   or player.visible==false or player.hidden or player.fishing then return end
+  local mon=save.party and save.party[1]
+  if not mon or (tonumber(mon.hp) or 0)<=0 then return end
+  return mon
+ end
+
+ -- Keep the normal roll for every party slot so the RNG sequence stays intact.
+ -- Only fill in a missed walking gain for the visible companion.
+ mod.events:on("game.ready",function()
+  local Field=require("src.core.game3.field")
+  local items=require("src.core.game3.constants.firered.items").byName
+  local adjust=Pokemon.adjustFriendship
+  function Pokemon.adjustFriendship(mon,event,ctx)
+   local gained=adjust(mon,event,ctx)
+   if gained or event~=Pokemon.FRIENDSHIP_EVENT_WALKING then return gained end
+   local npc=Follower.current()
+   if not npc or npc.hidden or not mon or mon~=followingLead(Field.getSession(),Player)
+    or not entryFor(mon) then return gained end
+   local gain=1
+   if tonumber(mon.pokeball or mon.ball)==items.ITEM_LUXURY_BALL then gain=gain+1 end
+   local section=ctx and tonumber(ctx.mapSec)
+   if section and section==tonumber(mon.metLocation) then gain=gain+1 end
+   Pokemon.setFriendship(mon,Pokemon.friendshipOf(mon)+gain,event,"step")
+   return true
+  end
+ end)
+
  -- Give NPCs, signs, items and field moves first refusal on the facing tile.
  mod.events:on("game.ready",function()
   local Field=require("src.core.game3.field")
@@ -119,11 +149,7 @@ return function(mod,placement,library)
  -- Own the spawn decision even if the old optional addon is still enabled.
  mod.hooks:wrap('world.follower.spawn',function(_,game,world)
   local save=game and game.session;local player=world and world.player
-  if not save or not player or (save.map and save.map:match('^FR_SAFARI_ZONE_'))
-   or save.onBike or player.biking or player.surfing
-   or player.visible==false or player.hidden or player.fishing then return false end
-  local mon=save.party and save.party[1]
-  if not mon or (tonumber(mon.hp) or 0)<=0 then return false end
+  local mon=followingLead(save,player)
   local entry=entryFor(mon);if not entry then return false end
   local shiny=usesShiny(mon,entry)
   if activeId~=entry.id or activeShiny~=shiny then

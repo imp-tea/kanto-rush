@@ -151,6 +151,45 @@ return function(game)
     print("PASS one cry per follower friendship dialogue, all band edges, hidden and facing checks")
   end
   do
+    local Steps=require("src.core.game3.step_events")
+    local Sem=require("src.core.game3.field_semantics")
+    local Pokemon=require("src.core.game3.pokemon")
+    local Rng=require("src.core.game3.rng")
+    local npc=assert(require("src.world.game3.Follower").current())
+    local counter=Sem.var(session,"happinessSteps")
+    local original,random=session.party,Rng.Random
+    local function member()
+      local copy={}
+      for k,v in pairs(mon) do copy[k]=v end
+      copy.friendship,copy.happiness,copy.metLocation,copy.pokeball=100,100,-1,4
+      return copy
+    end
+    local lead,other=member(),member()
+    session.party={lead,other}
+    local function step(count,roll,a,b)
+      session.vars[counter]=count
+      Rng.Random=function() return roll end
+      Steps.onStepTaken(session,game)
+      Rng.Random=random
+      assert(lead.friendship==a and other.friendship==b,
+        ("Walking friendship: got %d/%d, expected %d/%d"):format(lead.friendship,other.friendship,a,b))
+    end
+    step(126,0,100,100)
+    step(127,1,101,100) -- Both miss, only the follower gains.
+    step(127,0,102,101) -- Both succeed, no double reward.
+    npc.hidden=true
+    step(127,1,102,101)
+    step(127,0,103,102)
+    npc.hidden=false
+    lead.pokeball,lead.metLocation=11,assert(Pokemon.currentMapSec(session))
+    step(127,1,106,102)
+    step(127,0,109,103)
+    lead.friendship=254
+    step(127,1,255,103)
+    session.party=original
+    print("PASS 128-step follower guarantee, normal party rolls, hidden follower, bonuses and cap")
+  end
+  do
     local Start=require("src.ui.game3.start_menu")
     local Options=require("src.ui.game3.option_menu")
     Start.show({game=game,session=session})
@@ -294,6 +333,90 @@ return function(game)
     assert(session.options.kantoHoldItem)
     press("b");press("b");frames(10)
     print("PASS Start and Option menus, rebinding, extra buttons, holds, swaps, persistence and reset")
+  end
+  do
+    local Shop=require("src.ui.game3.shop_menu")
+    local Bag=require("src.core.game3.bag")
+    local ids=require("src.core.game3.constants.firered.items").byName
+    local poke,great,gift=ids.ITEM_POKE_BALL,ids.ITEM_GREAT_BALL,ids.ITEM_PREMIER_BALL
+    local shopper=Schema.newGame({name="TEST"})
+    shopper.map,shopper.money=session.map,99999
+    assert(require("src.ui.game3.bag_chrome").iconImage(gift))
+    local ball=require("src.core.game3.battle.ball_open").ballIdForItem(gift)
+    assert(ball==11 and require("src.core.game3.battle.ui").ballQuad(ball,0))
+    assert(require("src.core.game3.battle.catching").isBall(gift))
+    Shop.show({session=shopper,items={poke,great}})
+    Shop.mode="buy"
+    local function key(k)
+      Shop.handleInput({wasPressed=function(_,button) return k==button end})
+    end
+    local function order(index,qty,confirm,expected)
+      Shop.cursor=index
+      key("a")
+      assert(Shop.mode=="buy_qty")
+      local item,money=Shop._pending,shopper.money
+      local count=Bag.get(shopper.bag,item.id)
+      Shop.qty=qty
+      key("a")
+      assert(Shop.mode=="buy_confirm")
+      if confirm=="broke" then shopper.money,money=0,0 end
+      key(confirm=="cancel" and "b" or "a")
+      if confirm=="buy" then
+        assert(Shop.mode=="buy_msg")
+        assert((Shop._status:find("PREMIER BALL",1,true)~=nil)==(item.id==poke and qty>=10))
+      end
+      local bought=confirm=="buy" and qty or 0
+      assert(shopper.money==money-item.price*bought and Bag.get(shopper.bag,item.id)==count+bought)
+      if Shop.mode=="buy_msg" then key("a") end
+      assert(Shop.mode=="buy" and Bag.get(shopper.bag,gift)==expected)
+    end
+    order(1,9,"buy",0)
+    order(1,10,"cancel",0)
+    order(2,10,"buy",0)
+    order(1,10,"buy",1)
+    order(1,20,"buy",2)
+    order(1,10,"broke",2)
+    Shop.close()
+    print("PASS Premier Ball assets and one free ball per successful bulk purchase")
+  end
+  do
+    local Case=require("src.ui.game3.tm_case")
+    local Bag=require("src.core.game3.bag")
+    local ids=require("src.core.game3.constants.firered.items").byName
+    local Pokemon=require("src.core.game3.pokemon")
+    local nativeMove=assert(love.filesystem.load("mods/kanto_field/native_move.lua"))()
+    local bag=Schema.newGame({name="TEST"}).bag
+    for i=1,50 do assert(Bag.add(bag,ids[("ITEM_TM%02d"):format(i)],1)) end
+    Case.show(session,bag,{cursor=10,scroll=6})
+    press("a"); press("dpdown"); press("a")
+    assert(Case.mode=="details" and Case.details.detailFirst==1)
+    press("dpdown")
+    assert(Case.details.detailFirst==math.min(2,math.max(1,#Case.details.details-6)))
+    press("b")
+    assert(Case.mode=="action" and Case.actionCursor==2 and Case.cursor==10 and Case.scroll==6)
+    press("dpdown"); press("a")
+    assert(Case.mode=="message") -- Give
+    press("b")
+    local function key(button)
+      Case.handleInput({wasPressed=function(_,name) return button==name end,isDown=function() return false end})
+    end
+    local rows=Case.list()
+    assert(#rows==50)
+    for i,row in ipairs(rows) do
+      Case.cursor=i
+      key("a"); key("down"); key("a")
+      assert(Case.mode=="details","Missing TM preview for "..row.id)
+      local page=Case.details
+      assert(nativeMove({id=page.rows[1]})==Pokemon.moveFromTmItem(row.id))
+      assert(#page.details>2)
+      Case.draw()
+      key("b"); key("b")
+      assert(Case.mode=="list" and Bag.get(bag,row.id)==1)
+    end
+    key("a"); key("up"); key("a")
+    assert(Case.mode=="list") -- Exit
+    Case.close()
+    print("PASS all 50 TM detail previews, scrolling, return, Give, Exit and inventory")
   end
   press("leftshoulder")
   frames(30)

@@ -5,7 +5,7 @@ local Moves=MoveIds.byName
 local Bag=require("src.core.game3.bag")
 local TextIR=require("src.core.game3.scripting.text_ir")
 
-return function(mod,lib,loadout,nativeMove,usingKeys,rewards,installItemText,summaries)
+return function(mod,lib,loadout,nativeMove,usingKeys,rewards,installItemText,summaries,installDetails)
   local bySpecies={}
   local exampleMoves={}
   local tutorKeys={}
@@ -25,6 +25,7 @@ return function(mod,lib,loadout,nativeMove,usingKeys,rewards,installItemText,sum
       end
     end
   end
+  installDetails(exampleMoves)
   installItemText(mod,lib,loadout,exampleMoves,summaries)
   local function tutorKnowledge(session,mon,moveId)
     if not session then return nil end
