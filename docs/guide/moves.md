@@ -23,7 +23,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-ancientpower"></a>**Ancientpower** | Rock · Special | 24 | 5 | Strike with stone. Dealing damage gives you a ward for 5 s. It halves the next direct hit you take, then breaks. |
 | <a name="move-aromatherapy"></a>**Aromatherapy** | Grass · Status | 30 | 9 | Cleanse yourself of ailments, including poison, burns, confusion, roots and Leech Seed. Clear exposed sludge within 40 px. Walls and ice shield sludge. |
 | <a name="move-astonish"></a>**Astonish** | Ghost · Physical | 14 | 2.5 | Strike at close range to break through startup armor. Interrupt a foe's windup to add 0.45 s of hit stun. |
-| <a name="move-attract"></a>**Attract** | Normal · Status | 19 | 6 | Send a heart that lingers on a foe for 5 s. Its next damaging move takes an extra 0.4 s to start, giving you time to dodge or interrupt. |
+| <a name="move-attract"></a>**Attract** | Normal · Status | 19 | 6 | Send a rosy wisp that lingers on a foe for 5 s. Its next damaging move takes an extra 0.4 s to start, giving you time to dodge or interrupt. |
 | <a name="move-aurora-beam"></a>**Aurora Beam** | Ice · Special | 2 per 0.15 s | 3.6 | Hold and aim to sweep an icy beam. Each damaging pulse adds 10% slow, up to 50%, and refreshes the 3-second timer. |
 
 ## B
@@ -80,7 +80,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 
 | Move | Type · category | Stamina | Cooldown (s) | What it does |
 |---|---|---|---|---|
-| <a name="move-defense-curl"></a>**Defense Curl** | Normal · Status | 15 | 4 | Curl up to gain one Defense stage for 7 s. This softens physical attacks, including physical shots. |
+| <a name="move-defense-curl"></a>**Defense Curl** | Normal · Status | 15 | 4 | Raise Defense one stage for 7 s. While curled up, start a Rollout chain at double power. Only the first roll gets this bonus. |
 | <a name="move-destiny-bond"></a>**Destiny Bond** | Ghost · Status | 25 | 12 | For 3 s, if a direct hit knocks you out, its attacker faints too. Poison, terrain and recoil cannot trigger the bond. |
 | <a name="move-detect"></a>**Detect** | Fighting · Status | 18 | 5 | For 1 s, evade the first incoming hit and try to dodge sideways. This can interrupt your own move. |
 | <a name="move-dig"></a>**Dig** | Ground · Physical | 30 | 5.5 | Burrow for 1.6 s. Steer while underground at 15% extra speed. Erupt to push nearby foes away and shatter ice. You can be hit while digging in or coming up. |
@@ -150,7 +150,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-giga-drain"></a>**Giga Drain** | Grass · Special | 28 | 2.8 | Keep at least 22 px between you and the foe. A hit heals you for half the HP the foe loses. If you're too close, the move misses. |
 | <a name="move-glare"></a>**Glare** | Normal · Status | 20 | 7 | After 0.35 s, numb foes in a straight line for 5 s. They walk 30% slower and recover stamina at half speed. |
 | <a name="move-growl"></a>**Growl** | Normal · Status | 14 | 3.75 | Lower nearby foes' Attack by one stage for 4 s. Their physical moves deal less damage while you close in. |
-| <a name="move-growth"></a>**Growth** | Normal · Status | 20 | 6 | Raise Special Attack by one stage for 7 s. Use Growth during sunny weather to gain one Attack stage for the same duration. |
+| <a name="move-growth"></a>**Growth** | Normal · Status | 20 | 6 | Raise Special Attack by one stage for 7 s, plus one Attack stage in sun. Sprout and spread allied plantings within 32 px like watering them. |
 | <a name="move-grudge"></a>**Grudge** | Ghost · Status | 21 | 6 | For 3.5 s, the first direct hit you take adds 3 s to that move's cooldown. A held stream gets the delay when it stops. |
 | <a name="move-guillotine"></a>**Guillotine** | Normal · Physical | 32 | 7 | Wind up a heavy chop that deals 45% of the foe's max HP before battle damage scaling. It can also sever a hedge section in one swing. |
 | <a name="move-gust"></a>**Gust** | Flying · Special | 22 | 3.6 | Launch a moving vortex that pulls nearby foes toward its center and strikes the first one it catches. It pushes clouds and can spread flames along its path. |
@@ -241,7 +241,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-mirror-move"></a>**Mirror Move** | Flying · Status | 25 | 5 | Watch a foe within 120 px. If the last attack you saw was a simple damaging shot or beam, use Mirror Move within 5 s to fire it once at 70% damage. |
 | <a name="move-mist"></a>**Mist** | Ice · Status | 20 | 2.5 | Leave a trail for 2 s. Each cloud lasts 6.5 s. Stand inside to boost Special Attack and Special Defense by 25%. Others move 25% slower inside. |
 | <a name="move-moonlight"></a>**Moonlight** | Normal · Status | 29 | 9 | Get one random effect. Heal 25% of max HP, move 25% faster, raise both defenses by 30% or double stamina recovery. Each boost lasts 5 s. |
-| <a name="move-morning-sun"></a>**Morning Sun** | Normal · Status | 24 | 8 | Bask in light to heal 25% of your max HP. You get the same healing in any weather. |
+| <a name="move-morning-sun"></a>**Morning Sun** | Normal · Status | 24 | 8 | Heal 25% of your max HP in any weather. Melt exposed ground ice within 24 pixels. |
 | <a name="move-mud-shot"></a>**Mud Shot** | Ground · Special | 18 | 2.4 | Fire a mud pellet to slow a foe by 40% for 5 s. The mud it leaves also slows grounded fighters by 25% unless they are Ground types. |
 | <a name="move-mud-sport"></a>**Mud Sport** | Ground · Status | 20 | 6 | Spread mud in a 36 px radius. Anyone inside takes half damage from direct Electric hits. The patch breaks electrical paths across water. Cast again to move it. |
 | <a name="move-mud-slap"></a>**Mud-Slap** | Ground · Special | 12 | 1.8 | Fling mud that slows anyone walking through it except Ground types. The foe's next projectile volley within 6 s has a 40% chance to miss. |
@@ -303,7 +303,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-recover"></a>**Recover** | Normal · Status | 32 | 10 | Focus for 0.9 s, then restore 40% of your max HP. Find cover first so an incoming hit cannot interrupt the heal. |
 | <a name="move-recycle"></a>**Recycle** | Normal · Status | 18 | 8 | After a Potion heals you, recover half the HP it restored, up to 15% of your max HP. You can do this once per heal. |
 | <a name="move-reflect"></a>**Reflect** | Psychic · Status | 26 | 10 | Carry a screen that halves direct physical damage for 7 s. A damaging Brick Break or a successful Screech ends it early. |
-| <a name="move-refresh"></a>**Refresh** | Normal · Status | 15 | 5 | After a 0.3 s charge, cure burn, poison, toxic poison, numbness and confusion. Slows and roots remain. |
+| <a name="move-refresh"></a>**Refresh** | Normal · Status | 15 | 5 | After a 0.3 s charge, cure burn, poison, toxic poison, numbness and confusion. Clear exposed sludge within 12 pixels. Slows and roots remain. |
 | <a name="move-rest"></a>**Rest** | Psychic · Status | 32 | 10 | Sleep for 2 s. Wake naturally to clear ailments and heal half your max HP. A damaging hit that wakes you early cancels both benefits. |
 | <a name="move-return"></a>**Return** | Normal · Physical | 16 | 2 | Strike at close range. Power rises with your friendship, reaching 102 at maximum friendship. |
 | <a name="move-revenge"></a>**Revenge** | Fighting · Physical | 24 | 2.6 | Take 25% less direct damage during a 0.55-second armored windup. If you take a hit in that window, your answering blow has double power. |
@@ -316,7 +316,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-rock-tomb"></a>**Rock Tomb** | Rock · Physical | 26 | 9 | Mark a spot. A boulder strikes 0.45 s later. If there is room, it blocks movement and shots until broken. Two ordinary physical hits break it. |
 | <a name="move-role-play"></a>**Role Play** | Psychic · Status | 20 | 7 | Target a visible foe within 72 px. Compare its better attack stat at your level with yours. If higher, raise your matching stat by up to 30% for 7 s. |
 | <a name="move-rolling-kick"></a>**Rolling Kick** | Fighting · Physical | 18 | 2.5 | Pivot into a kick that stuns a foe for 0.35 s. The stun overlaps the hit's usual stagger, so follow up quickly. |
-| <a name="move-rollout"></a>**Rollout** | Rock · Physical | 8 | 1.25 | Once you start, you can only use Rollout until your fifth roll. Power doubles even after a miss. Roll over dry sand to spread it under a foe you hit. The fifth roll knocks foes back. |
+| <a name="move-rollout"></a>**Rollout** | Rock · Physical | 8 | 1.25 | Commit to five rolls. Base power doubles each roll, even on a miss. Defense Curl doubles the first roll only. Pick up dry sand to spread it on hit. The fifth roll knocks foes back. |
 
 ## S
 
@@ -364,7 +364,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-spikes"></a>**Spikes** | Ground · Status | 20 | 4.5 | Scatter a cluster at your feet. It deals about 9% of max HP to the first foe to cross it, then vanishes. Rapid Spin, Rock Smash and Psychic can remove it. |
 | <a name="move-spit-up"></a>**Spit Up** | Normal · Special | 22 | 3.3 | Fire all Stockpile charges in one shot, even on a miss. Two charges chip solid cover. Three break it. The shot stops at the first obstacle. |
 | <a name="move-spite"></a>**Spite** | Ghost · Status | 18 | 5.5 | Delay the foe's last released move by 3 s, even if it was ready again. Fails if the foe hasn't used a move yet or has Safeguard. |
-| <a name="move-splash"></a>**Splash** | Normal · Status | 5 | 1.5 | Hop in your movement direction, or stand still to hop sideways. You can still be hit during the hop. |
+| <a name="move-splash"></a>**Splash** | Normal · Status | 5 | 1.5 | Hop in your movement direction or sideways if still. Start on a puddle or open water to splash water within 10 pixels of your landing. You can still be hit. |
 | <a name="move-spore"></a>**Spore** | Grass · Status | 32 | 12 | Leave a spore cloud for 4 s. A foe exposed for 0.45 s straight falls asleep for up to 2.75 s. Each foe gets just one sleep check per cloud. |
 | <a name="move-steel-wing"></a>**Steel Wing** | Steel · Physical | 20 | 0.6 | Resist flinching as you wind up a wing strike. Slice through exposed webs in front of you even if you miss the foe. |
 | <a name="move-stockpile"></a>**Stockpile** | Normal · Status | 12 | 2 | Store one charge, up to three. Equip Spit Up to attack or Swallow to heal. Either move spends all charges. Switching out clears them too. |
@@ -384,7 +384,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-sweet-kiss"></a>**Sweet Kiss** | Normal · Status | 17 | 4.5 | Blow a kiss in all directions to disrupt enemy movement and aim for 5 s. Each damaging move that hits a confused foe cuts 1 s from that time. |
 | <a name="move-sweet-scent"></a>**Sweet Scent** | Normal · Status | 16 | 7.5 | Scent a patch of ground for 7 s. Foes inside lose camouflage and evasion bonuses until 1 s after leaving. They can still dodge. |
 | <a name="move-swift"></a>**Swift** | Normal · Special | 21 | 3 | Fire a star that bends toward a foe and ignores accuracy penalties and evasion bonuses. Foes can still dodge or hide behind cover. |
-| <a name="move-swords-dance"></a>**Swords Dance** | Normal · Status | 25 | 11 | Finish a 0.5 s dance to raise Attack by two stages for 8 s. Follow with physical moves to use the boost. |
+| <a name="move-swords-dance"></a>**Swords Dance** | Normal · Status | 25 | 11 | Finish a 0.5 s dance to raise Attack by two stages for 8 s and cut exposed webs within 24 px. |
 | <a name="move-synthesis"></a>**Synthesis** | Grass · Status | 32 | 10 | Regain a little HP each second for 10 s, up to 30% of your max HP in total. You can move and keep fighting as you heal. |
 
 ## T

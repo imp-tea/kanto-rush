@@ -1661,6 +1661,6 @@ diff --git a/src/ui/game3/option_rows.lua b/src/ui/game3/option_rows.lua
      members = { "sound", "musicVol", "sfxVol", "musicFilter" } },
    { id = "group.battle", label = "BATTLE OPTIONS",
 -    members = { "battleScene", "battleStyle", "kantoExpShare" } },
-+    members = { "battleScene", "battleStyle", "kantoExpShare", "kantoBattleCamera" } },
++    members = { "battleScene", "battleStyle", "kantoExpShare", "kantoBattleCamera", "kantoHoldItem" } },
    { id = "group.extras", label = "EXTRAS",
      members = { "tilt", "zoom", "voidFill", "eventTickets" } },

@@ -1,5 +1,6 @@
 -- Native menu art and four fixed input quadrants; presentation only.
-return function(K,Loadout,Items,Style,bindings)
+return function(K,Loadout,Items,Style,bindings,hold)
+ local icons=bindings.icons
  local Font=require('src.ui.game3.frlg_font')
  local Pokemon=require('src.core.game3.pokemon')
  local BagChrome=require('src.ui.game3.bag_chrome')
@@ -38,23 +39,6 @@ return function(K,Loadout,Items,Style,bindings)
   end
   return {name=name,cooldown=cooldown,fraction=math.min(1,cooldown/math.max(.001,t.cooldown)),
    tired=a.stamina<cost or unavailable~=nil,usable=cooldown<=0 and a.stamina>=cost and not unavailable and a.hp>0 and not a.dodge and not K.behaviors.blocked(a,'attack',key) and not a.attack and not a.chargingHydro,active=active,held=s.held[buttons[i]],charge=charge,ready=charge>=1-1e-7}
- end
- -- Rasterized quarter discs: a one-pixel cross separates them, and a
- -- three-pixel rounded inner corner softens each tip. No shared backing.
- local spans,mask={},{}
- for y=0,13 do
-  for x=0,15 do
-   local u,v=16-x-.5,14-y-.5
-   if u*u+v*v<=18*18 and not(u<3 and v<3 and (u-3)^2+(v-3)^2>9)then
-    spans[#spans+1]={x,y};mask[x..','..y]=true
-   end
-  end
- end
- -- Keep the outline inside each rasterized quadrant so the one-pixel gaps
- -- and rounded inner corners stay intact.
- for _,p in ipairs(spans)do
-  local x,y=p[1],p[2]
-  p.edge=not(mask[(x-1)..','..y]and mask[(x+1)..','..y]and mask[x..','..(y-1)]and mask[x..','..(y+1)])
  end
  local function fit(value,limit)
   if Font.measure(value,{small=true})<=limit then return value end
@@ -104,27 +88,10 @@ return function(K,Loadout,Items,Style,bindings)
    s.hud:mark(qx,qy,16,14)
    local pressed=(s.movePress and (s.movePress[i]or 0)>love.timer.getTime())or st.held
    local alpha=(st.usable or st.active)and .96 or .36
-   local fill=pressed and Style.edge or Style.cream
-   g.setColor(fill[1],fill[2],fill[3],pressed and .96 or alpha)
-   for _,p in ipairs(spans)do
-    g.rectangle('fill',qx+(right and 15-p[1]or p[1]),qy+(lower and 13-p[2]or p[2]),1,1)
-   end
-   g.setColor(Style.ink[1],Style.ink[2],Style.ink[3],pressed and 1 or math.max(.6,alpha))
-   for _,p in ipairs(spans)do if p.edge then
-    g.rectangle('fill',qx+(right and 15-p[1]or p[1]),qy+(lower and 13-p[2]or p[2]),1,1)
-   end end
-   -- Thin warm rim keeps all four pieces legible against dark scenery.
-   g.setColor(Style.rim[1],Style.rim[2],Style.rim[3],alpha)
-   for _,p in ipairs(spans)do if not p.edge and not mask[p[1]..','..(p[2]-2)]then
-    g.rectangle('fill',qx+(right and 15-p[1]or p[1]),qy+(lower and 13-p[2]or p[2]),1,1)
-   end end
-   local input=bindings.hint(buttons[i],s.keyboard,true)
-   if Font.measure(input,{small=true})>16 then input=tostring(i) end
-   local ix=qx+math.floor((16-Font.measure(input,{small=true}))/2)+(right and -1 or 1)
-   local ink=pressed and Style.gold or Style.ink
-   text(input,ix,qy-1+(pressed and 1 or 0),nil,{fg={ink[1],ink[2],ink[3],pressed and 1 or alpha},shadow={0,0,0,0},bg={0,0,0,0}})
+   local icon=icons.action(buttons[i],s.keyboard,true)
+   icons.draw(icon,qx,qy+(pressed and 2 or 1),16,pressed and 1 or math.max(.62,alpha))
    if st.active then
-    g.setColor(Style.gold);g.rectangle('fill',ix,qy+12,Font.measure(input,{small=true}),1)
+    g.setColor(Style.gold);g.rectangle('fill',qx+3,qy+12,10,1)
    end
    st.pressed=not not pressed;st.opacity=alpha
    local tw=Font.measure(names[i],{small=true})
@@ -175,17 +142,82 @@ return function(K,Loadout,Items,Style,bindings)
   end
  end
 
+ local function selector(s,prev,next,use,axis)
+  local function icon(id) return icons.action(id,s.keyboard,true) end
+  local a,b=icon(prev),icon(next)
+  local parts
+  if not s.keyboard and a.button==prev and b.button==next then
+   parts={icons.get(axis)}
+  else
+   parts={a," ",b}
+  end
+  parts[#parts+1]=use=="x" and s.holdToUse and " Hold " or "   "
+  parts[#parts+1]=icon(use)
+  return parts
+ end
+
+ -- During confirmation the upper line becomes a progress bar. The item
+ -- icon, name and count stay exactly where they were during selection.
+ function C.drawHold(s,x,y,width)
+  local progress=hold.progress(s.itemHold)
+  local icon=icons.action("x",not s.itemHold.pad,true)
+  icons.draw(icon,x,y)
+  x,width=x+icon.w+3,width-icon.w-3
+  g.setColor(Style.ink);g.rectangle("fill",x,y+2,width,7,1)
+  local fill=math.floor((width-2)*progress)
+  g.setColor(Style.gold);g.rectangle("fill",x+1,y+3,fill,5)
+  g.setColor(1,.90,.56,1);g.rectangle("fill",x+1,y+3,fill,1)
+  return progress
+ end
+
+ function C.drawPause(s,width,height)
+  local middle=math.floor((height-C.footer)/2)
+  local short=middle<110 or width<290
+  local first,second={"Paused   Selecting"}
+  if s.clock.rates.pause then
+   local function key(id) return icons.action(id,s.keyboard,true) end
+   local resume=icons.action("start",s.keyboard)
+   first={"Paused  ",resume.w>32 and key("start") or resume," Resume"}
+   if not s.safari then
+    local actions={s.holdToUse and "Hold " or "",key("x")," Item  ",key("y")," Swap"}
+    if short then second=actions
+    else
+     first[#first+1]="   "
+     for _,part in ipairs(actions) do first[#first+1]=part end
+    end
+   end
+  end
+  local w=math.max(icons.width(first),second and icons.width(second) or 0)+8
+  local h=second and 30 or 16
+  local x,y=math.floor((width-w)/2),middle-8
+  -- The open portraits nearly meet in the middle at 320x200. Use the
+  -- space between the move wheel and the player's nameplate instead.
+  if second then x,y=width-w-4,math.max(33,middle-h-2)
+  elseif not s.clock.rates.pause then x,y=width-w-4,math.min(51,middle-h-1) end
+  s.hud:mark(x,y,w,h)
+  g.setColor(.08,.12,.14,.94)
+  g.rectangle("fill",x,y,w,h,2)
+  icons.line(first,x,y,w,Font.COLOR.WHITE)
+  if second then icons.line(second,x,y+14,w,Font.COLOR.WHITE) end
+ end
+
  local unavailableShader
  function C.drawSelectors(s,width,height,outOfRange)
   local y=height-C.footer
   local mon=s.team[s.selectedSlot]or s.mon
   local name=mon and s.world.library.bodies[tostring(Pokemon.national(mon.species))].name or '--'
-  local item=s.kitLabel or s.unionSeat and ('Hold '..bindings.hint("back",s.keyboard)..' to concede') or Items.label(s)
+  local item=s.kitLabel or (s.unionSeat and "" or Items.label(s))
   -- Keep connection details between the selectors, clear of the HP plate.
   local center=s.unionSeat and math.min(98,math.floor(width*.30))
   local maxWidth=math.floor((width-(center and center+16 or 14))/2)
-  local pw=math.min(maxWidth,math.max(96,Font.measure(name,{small=true})+40))
-  local iw=math.min(maxWidth,math.max(100,Font.measure(item,{small=true})+36))
+  local partyKeys=selector(s,"dpleft","dpright","y","dphorizontal")
+  local itemKeys=selector(s,"dpup","dpdown","x","dpvertical")
+  if icons.width(itemKeys)>maxWidth-36 then
+   -- A narrow Union Room screen shares this row with a connection panel.
+   itemKeys={s.holdToUse and "Hold " or "Use ",icons.action("x",s.keyboard,true)}
+  end
+  local pw=math.min(maxWidth,math.max(96,Font.measure(name,{small=true})+40,icons.width(partyKeys)+40))
+  local iw=math.min(maxWidth,math.max(100,Font.measure(item,{small=true})+36,icons.width(itemKeys)+36))
   local boxes={{x=4,y=y,w=pw,h=30},{x=width-iw-4,y=y,w=iw,h=30}}
   if center then boxes[3]={x=math.floor((width-center)/2),y=y,w=center,h=30} end
   s.selectorHud={partyIcon=false,itemIcon=false,boxes=boxes}
@@ -209,13 +241,7 @@ return function(K,Loadout,Items,Style,bindings)
    s.selectorHud.partyIcon=true
   end
   local px,ix=boxes[1].x+34,boxes[2].x+30
-  local function selector(prev,next,use,icon)
-   local function hint(key)return bindings.hint(key,s.keyboard,true)end
-   local a,b=hint(prev),hint(next)
-   local pair=(a=="DL" and b=="DR" or a=="DU" and b=="DD") and icon or a.." / "..b
-   return pair.."  "..hint(use)
-  end
-  text(selector("dpleft","dpright","y","{DPAD_LEFTRIGHT}"),px,y+1,pw-40)
+  icons.line(partyKeys,px,y+1)
   text(name,px,y+13,pw-40)
   if center then
    local label=s.unionOpponent..' / '..s.route
@@ -228,10 +254,14 @@ return function(K,Loadout,Items,Style,bindings)
   if s.unionSeat and not s.kitLabel then
    ix=boxes[2].x+6
    text('Trainer items off',ix,y+1,iw-12)
-   text(item,ix,y+13,iw-12)
+   icons.line({"Hold ",icons.action("back",s.keyboard,true)," Concede"},ix,y+13)
   else
    if s.item then s.selectorHud.itemIcon=BagChrome.drawItemIcon(s.item,boxes[2].x+5,y+4)end
-   text(selector("dpup","dpdown","x","{DPAD_UPDOWN}"),ix,y+1,iw-36)
+   if s.itemHold then
+    s.selectorHud.holdProgress=C.drawHold(s,ix,y+3,iw-36)
+   else
+    icons.line(itemKeys,ix,y+1)
+   end
    text(item,ix,y+13,iw-36)
   end
   for _,bar in ipairs({{x=px,w=pw-40,left=s.swapRemaining or 0,total=3},

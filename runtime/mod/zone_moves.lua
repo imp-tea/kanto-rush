@@ -154,7 +154,8 @@ return function(K)
       if inPatch and visible(w,f,b) and not S.dodgeInvulnerable(w,b) and B.phaseAmount(b)<1 then
        local admitted=B.status(b,{status='scented',status_duration=1},w,f.owner)
        if admitted and f.age>=(f.nextMote or 0)then
-        S.effect(w,f.tune.area_effect,b.x+b.hurtX,b.y+b.hurtY,f.cast.facing,b)
+        local effect=S.effect(w,f.tune.area_effect,b.x+b.hurtX,b.y+b.hurtY,f.cast.facing,b)
+        if effect then effect.impactKey=f.cast.key end
         f.nextMote=f.age+1
        end
       end

@@ -27,6 +27,7 @@ local function move(key)
   if r and r.move_type=="BUG" then return (r.borrowedFrom or key):match(":MOVE_(.+)$") end
 end
 function T.replaces(key) return accents[move(key)] end
+function T.replacesContact(key) return move(key)=="LEECH_LIFE" end
 local function color(c,a) g.setColor(c[1],c[2],c[3],a or 1) end
 local function poly(c,a,...) color(c,a);g.polygon("fill",...) end
 local function line(c,width,a,...) color(c,a);g.setLineWidth(width);g.line(...) end
@@ -239,19 +240,48 @@ local function sickle(r,t,tier,charging)
   end
   glint(r*cos(tip),r*sin(tip),edge[tier],a,5+tier)
 end
-local function jaws(r,t,charging)
-  local a=charging and unit(4*t) or unit(2-2*t)
-  local spread=charging and 4+5*t or 9-8*ease(t*2.8+.15)+t*t*5
-  g.scale(max(.15,r/27),1.25)
+-- A bite is a pair of short, upright rows at the point of contact. Aim
+-- moves the mouth around the fighter without rotating or stretching it.
+local gum={.47,.16,.64}
+local lilac={.84,.57,1}
+local ivory={1,1,.89}
+local amber={.67,.34,.035}
+local function fangs(t,charging)
+  local alpha=charging and unit(3*t) or unit((1-t)*2.2)
+  local gap=charging and 4+ease(t)*3 or 7-4*ease(t*3.4)+2*ease((t-.56)*2.3)
   for side=-1,1,2 do
-    g.push();g.scale(1,side);g.translate(0,spread)
-    poly(ink,a,2,-5,11,5,23,6,28,2,23,-7,21,0,14,0)
-    poly(purple,a,5,-2,12,4,22,5,27,2,23,-5,21,1,14,1)
-    poly(pink,a,7,0,15,3,23,4,24,1,14,1)
-    poly(white,a,21,2,26,2,23,-5)
-    poly(ink,a,11,0,17,-5,18,2)
-    poly(white,a,13,0,16,-3,17,1)
+    local d=side==-1 and 4 or 2
+    g.push();g.scale(1,-side);g.translate(0,-math.floor(gap+.5))
+    -- The shorter lower pair fit between the longer upper canines.
+    for i=-1,1,2 do
+      g.push();g.scale(i,1);g.translate(d,0)
+      local h=side==-1 and 6 or 4
+      poly(ink,alpha,-2,-1,3,-1,2,3,0,h+1,-1,3)
+      poly(lilac,alpha,-1,0,2,0,1,3,0,h)
+      poly(ivory,alpha,-1,0,1.7,0,0,h)
+      g.pop()
+    end
+    poly(ink,alpha,-8,1,-7,-2,-3,-3,3,-3,7,-2,8,1,0,0)
+    poly(gum,alpha,-7,0,-6,-2,-2,-3,2,-3,6,-2,7,0,0,-1)
+    line(purple,1,alpha,-5,-2,-1,-3,3,-2)
     g.pop()
+  end
+end
+
+local function lifeOrbs(e,t)
+  local a=e.target
+  local dx,dy=a.x+a.hurtX-e.x,a.y+a.hurtY-e.y
+  for i=0,1 do
+    local u=(t-.10-.19*i)/.7
+    if u>0 and u<1 then
+      local f=u*u*(3-2*u)
+      local lift=sin(pi*f)
+      local x,y=f*dx+lift*(i*5-3),f*dy-lift*(12-9*i)
+      local k=unit(6*u)*unit(6*(1-u))
+      color(amber,k);g.circle("fill",x,y,2.95)
+      color(gold,k);g.circle("fill",x,y,2.15)
+      color(ivory,k);g.circle("fill",x-.45,y-.7,1.18)
+    end
   end
 end
 
@@ -331,7 +361,7 @@ local function gust(r,t)
     end
   end
 end
-local function returning(e,t,drain)
+local function returning(e,t)
   local target=e.target
   local dx=target.x+target.hurtX-e.x
   local dy=target.y+target.hurtY-e.y
@@ -339,11 +369,7 @@ local function returning(e,t,drain)
   for i=-1,1 do
     local f=unit(1.33*t-.14*(i+1))
     local x,y=f*dx+sin(pi*f)*i*9,f*dy-sin(pi*f)*(11+5*i)
-    if drain then
-      local c=f<.46 and pink or jade
-      gem(ink,a,x,y,4,5);gem(c,a,x,y,3,4);gem(white,a,x-.6,y-1,1,2)
-      if f>.82 then glint(x,y,lime,a,6) end
-    elseif i==0 then
+    if i==0 then
       g.push();g.translate(x,y);g.rotate(math.atan2(dy,dx)+pi/2)
       moth(.68,t*22,a);g.pop()
     else glint(x,y,silk,a,5) end
@@ -418,6 +444,11 @@ local function actorCast(add,a,c,name)
   local t=unit(c.age/max(.001,c.release))
   local tune=S.config(moves[c.key])
   local r=c.contactReach or tune.range
+  if name=="LEECH_LIFE" then
+    local d=r*(.72+.28*ease(t))
+    layer(add,x+d*c.dx,y+d*c.dy,false,function() fangs(t,true) end)
+    return
+  end
   if name=="SILVER_WIND" then
     layer(add,x,y,true,function() moth(1+t*1.65,t*9,unit(4*t)) end)
     return
@@ -429,14 +460,12 @@ local function actorCast(add,a,c,name)
       local alpha=c.oStopped and unit(1-(c.age-c.oStopAt)*9) or unit(3.2-9*elapsed)
       horn(r,t,c.oDistance,alpha)
     elseif name=="FURY_CUTTER" then sickle(r,t,tiers[c.mistyNativePower] or 1,true)
-    elseif name=="LEECH_LIFE" then jaws(r,t,true)
     else windup(name,t,a.emitterForward,c.dx) end
   end)
 end
 local function swing(e,t)
   g.rotate(e.angle)
   if e.name=="FURY_CUTTER" then sickle(e.r,t,e.tier,false)
-  elseif e.name=="LEECH_LIFE" then jaws(e.r,t,false)
   elseif e.name=="SPIDER_WEB" then
     local f=ease(t*3)
     local d=e.r*(.28+.72*f)
@@ -459,7 +488,7 @@ function T.collect(s,add,visible)
   end
   for _,e in ipairs(w.trickFX or {}) do
     if e.kind=="silver_return" and visible(e.target) then
-      layer(add,e.x,e.y,false,function() returning(e,unit(e.age/e.duration),false) end)
+      layer(add,e.x,e.y,false,function() returning(e,unit(e.age/e.duration)) end)
     end
   end
   for _,e in ipairs(s.vfx.bug) do
@@ -472,7 +501,8 @@ function T.collect(s,add,visible)
         layer(add,e.x,e.y,false,function()
           if e.burst then burst(e,t)
           elseif e.launch then launch(e,t)
-          elseif e.drain then returning(e,t,true)
+          elseif e.drain then lifeOrbs(e,t)
+          elseif e.bite then fangs(t,false)
           elseif e.fallout then fallout(e,t)
           elseif e.name=="SILVER_WIND" then gust(e.r,t)
           elseif e.r>2 then swing(e,t) end
@@ -495,8 +525,18 @@ function T.attach(s)
       local tune=S.config(r)
       local reach=c.contactReach or tune.range
       local wall=S.wallTime(w,x,y,c.dx*reach,c.dy*reach,tune.radius,-a.emitterY)
+      if name=="LEECH_LIFE" then
+        local d=reach*(wall or 1)
+        save(s,{name=name,cast=c,bite=true,x=x+d*c.dx,y=y+d*c.dy,life=.24})
+        return
+      end
       save(s,{name=name,cast=c,x=x,y=y,angle=math.atan2(c.dy,c.dx),r=reach*(wall or 1),
         tier=tiers[c.mistyNativePower] or 1,life=name=="SPIDER_WEB" and .38 or .29})
+    end
+  end
+  w.onDrainHealed=function(a,b,c)
+    if s.vfx.enabled and move(c.key)=="LEECH_LIFE" then
+      save(s,{x=b.x+b.hurtX,y=b.y+b.hurtY,target=a,battler=a.battler,drain=true,life=.46})
     end
   end
   local status=w.afterStatus
@@ -544,14 +584,18 @@ function T.hit(s,b,c,r,damage,hitIndex)
   local name=move(c.key)
   if not accents[name] then return false end
   local x,y=b.x+b.hurtX,b.y+b.hurtY
+  if name=="LEECH_LIFE" then
+    for _,e in ipairs(s.vfx.bug) do
+      if e.bite and e.cast==c then
+        e.x,e.y=x,y
+        return true
+      end
+    end
+    save(s,{bite=true,x=x,y=y,life=.24})
+    return true
+  end
   local last=(name=="PIN_MISSILE" or name=="TWINEEDLE") and hitIndex==S.config(r).hit_count
   save(s,{name=name,x=x,y=y,burst=true,finisher=last,life=name=="PIN_MISSILE" and not last and .14 or .32})
-  -- Drain is resolved just after onDamageHit. Full HP and rounded-down
-  -- drains have no returning life motes.
-  local a=c.surfaceOwner
-  if name=="LEECH_LIFE" and a and a.hp>0 and a.hp<a.maxHP and damage*S.config(r).drain_fraction>=1 then
-    save(s,{name=name,x=x,y=y,target=a,battler=a.battler,drain=true,life=.44})
-  end
   return true
 end
 return T

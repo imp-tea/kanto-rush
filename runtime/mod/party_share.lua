@@ -38,6 +38,13 @@ return function(mod,controls)
     options.kantoBattleCamera=options.kantoBattleCamera=='static' and 'dynamic' or 'static'
     return true
    end}
+  rows[#rows+1]={id='kantoHoldItem',label='HOLD TO USE ITEM',
+   value=function(g)return Options.block(g.options).kantoHoldItem and 'ON' or 'OFF'end,
+   step=function(g)
+    local options=Options.block(g.options)
+    options.kantoHoldItem=not options.kantoHoldItem
+    return true
+   end}
   return rows
  end)
 end

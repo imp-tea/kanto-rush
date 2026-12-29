@@ -58,7 +58,9 @@ return function(K,Stamina,Channel)
     elseif roll==2 then status(a,'haste',5,1.25)
     elseif roll==3 then status(a,'moon_guard',5)
     else status(a,'moon_stamina',5) end
-    c.moonOutcome=roll;S.effect(w,t.impact,a.x+a.hurtX,a.y+a.hurtY,c.facing,nil,t.impact_speed)
+    c.moonOutcome=roll
+    local fx=S.effect(w,t.impact,a.x+a.hurtX,a.y+a.hurtY,c.facing,nil,t.impact_speed)
+    if fx then fx.impactKey=c.key end
     S.event(w,'self',a,({'Moonlight: heal','Moonlight: speed','Moonlight: defenses','Moonlight: stamina'})[roll]);return true
    elseif t.revision=='mist' then
     local emitter={owner=a,effect=t.impact,start=w.time,nextIndex=1}

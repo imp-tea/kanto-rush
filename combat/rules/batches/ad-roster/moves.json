@@ -755,11 +755,12 @@
     },
     "MOVE_MORNING_SUN": {
       "cost": 24,
-      "description": "Bask in light to heal 25% of your max HP. You get the same healing in any weather.",
+      "description": "Heal 25% of your max HP in any weather. Melt exposed ground ice within 24 pixels.",
       "behavior": {
         "kind": "self"
       },
       "tuning": {
+        "cleanse_radius": 24,
         "range": 0,
         "damage": 0,
         "cooldown": 8,

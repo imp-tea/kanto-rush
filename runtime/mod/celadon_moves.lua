@@ -100,7 +100,8 @@ return function(K,loadout,damaging)
           B.status(a,t,w,a);a.statuses.missile_lock.foe=b;a.statuses.missile_lock.battler=b.battler
         end
       else return perform and perform(a,c,r) end
-      S.effect(w,t.impact,a.x+a.hurtX,a.y+a.hurtY,c.facing,a)
+      local effect=S.effect(w,t.impact,a.x+a.hurtX,a.y+a.hurtY,c.facing,a)
+      if effect and t.status=="missile_lock" then effect.impactKey=c.key end
       return true
     end
     local before=w.beforeHit

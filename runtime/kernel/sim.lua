@@ -569,7 +569,11 @@ function M.hitConnects(world,owner,target,recipe,attack,shot,contact)
  local tune=B.config(recipe)
  local confirmed=contact and contact.confirmed
  if not confirmed and world.beforeHit and world.beforeHit(owner,target,recipe,attack,shot) == false then return false end
- if target.statuses.protect or(tune.requires_sleep and target.sleep<=0)then return false end
+ if target.statuses.protect then
+  if world.onGuardTrigger then world.onGuardTrigger(target,owner,'PROTECT',attack) end
+  return false
+ end
+ if tune.requires_sleep and target.sleep<=0 then return false end
  local distance=length(target.x+target.hurtX-owner.x-owner.emitterX,target.y+target.hurtY-owner.y-owner.emitterY)
  local overlap=tune.kind=='strike' and not tune.strict_range and target.hurtRadius or 0
  if tune.min_range and distance+overlap+1e-7<tune.min_range then return false end
@@ -582,6 +586,7 @@ function M.hitConnects(world,owner,target,recipe,attack,shot,contact)
   return false
  end
  if target.statuses.detect then
+  if world.onGuardTrigger then world.onGuardTrigger(target,owner,'DETECT',attack) end
   target.statuses.detect=nil
   B.interrupt(target);target.hurt=0;target.dodgeCooldown=0;target.dodgeRecovery=0
   M.dodge(world,target,-(target.y-owner.y),target.x-owner.x)
@@ -730,6 +735,7 @@ function M.hit(world,owner,target,recipe,x,y,attack,shot,hitDX,hitDY,contact)
   if effect then effect.statusKey=attack.key end
  end
  local healed=B.heal(owner,damage*(tune.drain_fraction or 0))
+ if healed>0 and world.onDrainHealed then world.onDrainHealed(owner,target,attack,healed) end
  M.event(world,damage>0 and 'hit' or 'status',owner,recipe.name..(damage>0 and '  -'..damage or ': '..(tune.status or 'contact'))..(healed>0 and ' / +'..healed or ''),target.x,target.y-20)
  if tune.recoil_fraction and damage>0 then
   local recoil=math.min(owner.hp,math.max(1,math.floor(damage*tune.recoil_fraction)))
@@ -950,7 +956,7 @@ function M.step(world,dt,inputs)
   local wasSleeping=a.sleep>0
   a.sleep=math.max(0,a.sleep-dt);a.weaken=math.max(0,a.weaken-dt)
   B.tick(a,dt,world,M)
-  if wasSleeping and a.sleep==0 then a.age=0;B.wake(a)end
+  if wasSleeping and a.sleep==0 then a.age=0;B.wake(a,world)end
   if a.koAge then a.koAge=a.koAge+dt end
   for key,t in pairs(a.cooldowns)do a.cooldowns[key]=math.max(0,t-dt)end
   local input=inputs[a.id]or{};a.moving=false;a.voluntaryMotion=false

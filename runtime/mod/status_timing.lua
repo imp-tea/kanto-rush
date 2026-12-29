@@ -201,9 +201,9 @@ return function(K)
    end
   end
  end
- function Q.drawActor(w,a,x,y)
+ function Q.drawActor(w,a,x,y,fx)
   local g=love.graphics;local c=a.attack
-  if c and not c.released and (B.config(w.library.moves[c.key]).revision=='q_glare' or B.config(w.library.moves[c.key]).revision=='q_kinesis')then
+  if c and not c.released and (not fx and B.config(w.library.moves[c.key]).revision=='q_glare' or B.config(w.library.moves[c.key]).revision=='q_kinesis')then
    local t=B.config(w.library.moves[c.key]);local stop=S.wallTime(w,a.x+a.emitterX,a.y+a.emitterY,c.dx*t.range,c.dy*t.range,t.radius,-a.emitterY)
    local length=t.range*(stop or 1);local px,py=x+a.emitterX,y;local nx,ny=-c.dy*t.radius,c.dx*t.radius
    g.setColor(1,.7,.95,.35);g.polygon('line',px+nx,py+ny,px+c.dx*length+nx,py+c.dy*length+ny,px+c.dx*length-nx,py+c.dy*length-ny,px-nx,py-ny)
@@ -216,7 +216,7 @@ return function(K)
    g.rectangle('fill',x-2,y+a.hurtY-11,3,2)
    g.rectangle('fill',x+1,y+a.hurtY-9,2,1)
   end
-  local m=a.statuses.q_attract
+  local m=not fx and a.statuses.q_attract
   if m then
    local size=2+2*math.min(1,m.remaining/5);local py=y+a.hurtY-12
    g.setColor(1,.4,.65,.85);g.circle('fill',x-size*.4,py,size*.6);g.circle('fill',x+size*.4,py,size*.6);g.polygon('fill',x-size,py,x+size,py,x,py+size)
@@ -227,7 +227,7 @@ return function(K)
    g.line(x-4*sign,y+a.hurtY-12,x+3*sign,y+a.hurtY-17,x+7*sign,y+a.hurtY-15)
    g.circle('line',x-5*sign,y+a.hurtY-11,2)
   end
-  m=a.statuses.yawn
+  m=not fx and a.statuses.yawn
   if m and m.qOwned then g.setColor(.8,.8,1,.8);g.circle('line',x+4,y+a.hurtY-12+math.sin(w.time*4)*2,3)end
  end
  function Q.drawPatch(p,x,y)

@@ -137,11 +137,22 @@ function V.hud(s,width,height,controls,pilot)
   drawOdds(s,pilot)
   local mood=moods[p.phase]
   local note=s.notice and s.age<(s.noticeUntil or 0) and s.notice
-  local label=note or (p.aim and (controls.bindings.aimHint(s.keyboard).." to aim").." - release to throw") or (s.enemyName.." - "..mood)
-  local size=Font.measure(label,{small=true})+9
+  local icons=controls.bindings.icons
+  local label={note or s.enemyName.." - "..mood}
+  if p.aim and not note then
+    if s.keyboard then
+      label={}
+      for _,id in ipairs({"key_i","key_j","key_k","key_l"}) do
+        label[#label+1]=icons.action(id,true,true)
+        label[#label+1]=" "
+      end
+    else label={icons.get("rightaxis")} end
+    label[#label+1]=" Aim, release to throw"
+  end
+  local size=icons.width(label)+9
   s.hud:mark(3,height-19,size,16)
   g.setColor(.07,.12,.12,.82);g.rectangle("fill",3,height-19,size,16,3)
-  Font.draw(label,7,height-19,{small=true,colors=Font.COLOR.WHITE})
+  icons.line(label,7,height-19,nil,Font.COLOR.WHITE)
   local count="x"..s.safari.balls
   local bw=Font.measure(count,{small=true})+28
   s.hud:mark(width-bw-3,height-22,bw,19)

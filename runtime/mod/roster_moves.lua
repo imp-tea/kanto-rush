@@ -235,7 +235,9 @@ return function(K, stats)
       for _,a in ipairs(w.actors) do
         if present(w,a) then
           if wishes[a.id] and w.time>=wishes[a.id] then
-            wishes[a.id]=nil;B.heal(a,a.maxHP*.25)
+            wishes[a.id]=nil
+            local healed=B.heal(a,a.maxHP*.25)
+            if w.onDelayedHeal then w.onDelayedHeal(a,'WISH',healed) end
           end
           if a.perishAt and w.time>=a.perishAt then
             a.perishAt=nil;S.periodicDamage(w,a,a,60,'Perish Song')

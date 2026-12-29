@@ -22,7 +22,9 @@ return function(K,Early,Setup)
    local t=B.config(r)
    if t.revision=='rage' then
     B.status(a,t,w,a);a.statuses.rage.stacks=0;a.statuses.rage.casts={}
-    S.effect(w,t.impact,a.x+a.hurtX,a.y+a.hurtY,c.facing,a)
+    a.statuses.rage.moveKey=c.key
+    local effect=S.effect(w,t.impact,a.x+a.hurtX,a.y+a.hurtY,c.facing,a)
+    if effect then effect.impactKey=c.key end
     S.event(w,'self',a,'Rage: ready');return true
    elseif t.revision=='spin' then
     B.cleanse(a,{'seed','root','bound'})
@@ -32,7 +34,8 @@ return function(K,Early,Setup)
    elseif t.revision=='scary' then
     c.holdUntil=c.release+.5;c.bodyEnd=c.holdUntil+t.recovery
     -- Keep the face effect at its caster rather than on a frightened foe.
-    S.effect(w,t.release,a.x+a.hurtX,a.y+a.hurtY,c.facing,a)
+    local effect=S.effect(w,t.release,a.x+a.hurtX,a.y+a.hurtY,c.facing,a)
+    if effect then effect.releaseKey=c.key end
     return true
    elseif t.revision=='pursuit' then
     fx(w,{kind='pursuit',x=a.x+a.hurtX,y=a.y+a.hurtY,actor=a,duration=.25})
@@ -59,7 +62,8 @@ return function(K,Early,Setup)
    local rage=b.statuses.rage
    if rage and b.hp>0 and not rage.casts[c] then
     rage.casts[c]=true;rage.stacks=math.min(2,rage.stacks+1)
-    S.effect(w,6,b.x+b.hurtX,b.y+b.hurtY,b.facing,b)
+    local effect=S.effect(w,6,b.x+b.hurtX,b.y+b.hurtY,b.facing,b)
+    if effect then effect.impactKey=rage.moveKey end
     S.event(w,'self',b,'Rage: Attack +'..rage.stacks)
    end
    if B.config(r).revision=='slash' and c.dodgeSlash then

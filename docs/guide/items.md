@@ -12,7 +12,7 @@ Buy this new item for **¥2,000** from the **vitamin clerk on Celadon Department
 
 ## Using the battle Bag
 
-Use D-pad up/down or Z/C to browse items, then X to use the selection. Stay within 25 tiles of Red. Ordinary battle item use has a shared 1.35-second cooldown. Most medicine acts on the Pokémon you are controlling. [Well Nourished](passives.md#passive-well-nourished) doubles the HP or stamina it restores. A Revive automatically targets your only fainted teammate. If several have fainted, it opens a party menu so you can choose. [Battle items](../../runtime/mod/items.lua) · [Battle controls](controls.md#in-a-field-battle)
+Use D-pad up/down or Z/C to browse items, then X to use the selection. With [Hold to Use Item](controls.md#in-a-field-battle) on, hold your Use Item button for 0.5 seconds. Release before the bar fills to cancel. Stay within 25 tiles of Red. Ordinary battle item use has a shared 1.35-second cooldown. Most medicine acts on the Pokémon you are controlling. [Well Nourished](passives.md#passive-well-nourished) doubles the HP or stamina it restores. A Revive automatically targets your only fainted teammate. If several have fainted, it opens a party menu so you can choose. [Battle items](../../runtime/mod/items.lua) · [Battle controls](controls.md#in-a-field-battle)
 
 | Item | What happens |
 |---|---|

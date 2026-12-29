@@ -38,8 +38,8 @@ return function(Team,Controls,newBattle,rollback,render)
     local teams=readTeams()
     local seed=tonumber(key:sub(1,7),16)+1
     local s=newBattle(teams,seat,seed,false,rules)
-    local input,sample=Controls.new(game)
     local m={state=s,roomSeat=roomSeat,seat=seat,names={},tick=0,digest=key,delay=0}
+    local input,sample=Controls.new(game,m)
     m.names[seat],m.names[3-seat]=game.session.name,name
     -- Mimic adds recipes to the shared library. Keep that match on local
     -- pose prediction until borrowed recipes are scoped per simulation.
@@ -63,7 +63,8 @@ return function(Team,Controls,newBattle,rollback,render)
       present=render(m,game)
     end
     function m.resetInput()
-      input,sample=Controls.new(game)
+      m.itemHold=nil
+      input,sample=Controls.new(game,m)
     end
     function m.input(event,pad)
       if event.phase=="pressed" or event.phase=="axis" and math.abs(event.value)>.3 then m.pad=pad end

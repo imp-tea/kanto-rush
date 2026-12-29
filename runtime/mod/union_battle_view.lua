@@ -12,6 +12,7 @@ return function(view,Cinematic,Meters,Portraits,memory,Controls)
     local field=setmetatable({staticCamera=game.session.options.kantoBattleCamera=="static",focusX=184,focusY=120,blackout=0},{__index=s})
     local hud=setmetatable({world=setmetatable({actors={},winner=false},{__index=s.world}),
       team=own.team,opponents=peer.team,fighters={},blackout=0,trainerId=true,
+      holdToUse=m.holdToUse,
       game={session={gender=game.session.gender}},canConcede=true,unionOpponent=m.names[3-seat]},
       {__index=s})
     for _,member in ipairs(Client.plaza().members) do
@@ -31,6 +32,7 @@ return function(view,Cinematic,Meters,Portraits,memory,Controls)
       hud.held,hud.keyboard=(m.preview or a).unionHeld or {},not m.pad
       hud.running,hud.runElapsed=own.concede>0,own.concede/120
       if own.kit then
+        hud.itemHold=m.itemHold
         hud.item,hud.itemReady=own.kit[own.index],own.itemReady
         hud.kitLabel=hud.item and Items.displayName(hud.item) or "Empty"
       end

@@ -182,7 +182,7 @@
     },
     "MOVE_GROWTH": {
       "cost": 20,
-      "description": "Raise Special Attack by one stage for 7 s. Use Growth during sunny weather to gain one Attack stage for the same duration.",
+      "description": "Raise Special Attack by one stage for 7 s, plus one Attack stage in sun. Sprout and spread allied plantings within 32 px like watering them.",
       "behavior": {
         "kind": "self",
         "status": "growth"

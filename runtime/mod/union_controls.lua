@@ -1,13 +1,24 @@
 -- Four signed axes, four held buttons and one-shot actions. Both players
 -- consume the quantized values, including on the machine that sampled them.
-local bindings=...
+local bindings,hold=...
 local buttons=bindings.moveSlot
 local function axis(v)
   return math.floor(math.min(1,math.max(-1,v))*127+127.5)
 end
 local C={}
-function C.new(game)
+function C.new(game,match)
   local held,edges,axes,sources={},{},{},{}
+  match.holdToUse=hold.enabled(game)
+  -- Only submit a normal kit command after local confirmation. The peer
+  -- sees the same one-shot input regardless of this player's preferences.
+  local function selection()
+    local side=(match.display or match.state).sides[match.seat]
+    return side.kit and side.kit[side.index],side.slot
+  end
+  local function checkItem(released)
+    local item,slot=selection()
+    if hold.poll(match,item,slot,released) then edges.x=true end
+  end
   local function input(event,pad)
     local k,phase=event.key or event.button,event.phase
     if phase=="axis" then
@@ -20,11 +31,20 @@ function C.new(game)
     k=bindings.battle(physical,pad)
     local pressed=phase=="pressed"
     if not k or not bindings.track(sources,physical,pad,k,pressed) then return end
-    if pressed and not held[k] then edges[k]=true end
+    if pressed and hold.interrupts[k] then match.itemHold=nil end
+    if k=="x" and match.holdToUse then
+      if pressed then
+        if match.tick>=360 then
+          local item,slot=selection()
+          hold.begin(match,game,item,slot,pad)
+        end
+      elseif match.itemHold then checkItem(true) end
+    elseif pressed and not held[k] then edges[k]=true end
     held[k]=pressed
   end
   local function down(k)return held["key_"..k] and 1 or 0 end
   local function sample()
+    if match.itemHold then checkItem() end
     -- High two bits carry one kit action. Use takes priority over cycling.
     local item=edges.x and 3 or edges.dpup and 1 or edges.dpdown and 2 or 0
     local flags=item*64+(edges.a and 1 or 0)+(edges.rightstick and 2 or 0)+(edges.y and 4 or 0)

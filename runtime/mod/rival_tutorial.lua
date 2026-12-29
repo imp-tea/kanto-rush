@@ -28,7 +28,11 @@ return function(library,paginate,bindings)
   instruction('Use {leftshoulder}, {rightshoulder}, {triggerleft} and {triggerright} to activate moves!', 'moves')
   page("Open SUMMARY, then KNOWN MOVES to assign battle moves.")
   instruction('Use {dpup} / {dpdown} to select items and {dpleft} / {dpright} to select party members!', 'selectors')
-  instruction('Press {x} to use the selected item and {y} to change Pokemon.')
+  if s.holdToUse then
+   instruction('Hold {x} for half a second to use the selected item. Press {y} to change Pokemon.')
+  else
+   instruction('Press {x} to use the selected item and {y} to change Pokemon.')
+  end
   page('Watch your stamina - moves and dodges deplete it!', nil, 'stamina')
   if s.canConcede then
     instruction('Hold {back} to concede this practice battle.')

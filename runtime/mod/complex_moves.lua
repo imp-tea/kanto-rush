@@ -298,8 +298,9 @@ return function(K,Finishers,Loadout,nativeMove)
       a.x,a.y=ground.teleportLanding(s.ground,w,a,S.target(w,a),S,s.lastCamera,B.random)
      end
      if (a.x-oldX)^2+(a.y-oldY)^2>.01 then
-      S.effect(w,t.impact,oldX,oldY,c.facing)
-      a.teleport={remaining=.10,effect=t.impact,facing=c.facing}
+      local effect=S.effect(w,t.impact,oldX,oldY,c.facing)
+      if effect then effect.impactKey=c.key end
+      a.teleport={remaining=.10,effect=t.impact,facing=c.facing,key=c.key}
       a.invulnerable=math.max(a.invulnerable,.10)
       a.teleportLockUntil=w.time+.50
       for _,observer in ipairs(w.actors) do
@@ -320,9 +321,16 @@ return function(K,Finishers,Loadout,nativeMove)
      if b and S.castCanHit(b,c.id) and a.hp>hp and B.status(b,{status='haunted',status_duration=4},w,a)then
       b.statuses.haunted.sourceActor=a;a.hp=a.hp-hp
       if a.onHealthChange then a.onHealthChange(a,-hp)end
-      S.effect(w,22,b.x+b.hurtX,b.y+b.hurtY,c.facing,b)
+      c.curseTarget=b
+      local effect=S.effect(w,22,b.x+b.hurtX,b.y+b.hurtY,c.facing,b)
+      if effect then effect.impactKey=c.key end
      end
-    else B.status(a,{status='curse_boost',status_duration=8,status_multiplier=.75},w,a);S.effect(w,22,a.x,a.y,c.facing)end
+    else
+      B.status(a,{status='curse_boost',status_duration=8,status_multiplier=.75},w,a)
+      c.curseTarget=a
+      local effect=S.effect(w,22,a.x,a.y,c.facing)
+      if effect then effect.impactKey=c.key end
+    end
     return true
    elseif rev=='stock_store' or rev=='stock_heal' then
     local n=a.stockpile or 0
@@ -351,7 +359,11 @@ return function(K,Finishers,Loadout,nativeMove)
     end
     if a.teleport then
      local v=a.teleport;v.remaining=v.remaining-dt
-     if v.remaining<=0 then a.teleport=nil;S.effect(w,v.effect,a.x,a.y,v.facing)end
+     if v.remaining<=0 then
+      a.teleport=nil
+      local effect=S.effect(w,v.effect,a.x,a.y,v.facing)
+      if effect then effect.impactKey=v.key end
+     end
     end
    end
    for i=#w.futureStrikes,1,-1 do
@@ -373,7 +385,7 @@ return function(K,Finishers,Loadout,nativeMove)
    g.setColor(.9,.7,.25,.95);g.rectangle('fill',px-2,py-1,5,3);g.rectangle('fill',px-1,py-2,3,5)
    g.setColor(1,1,.8,1);g.rectangle('fill',px,py,1,1)
   end
-  if a.statuses.haunted then
+  if not fx and a.statuses.haunted then
    g.setColor(.7,.35,1,.65);g.ellipse('line',x,y,9+math.sin(w.time*6),3)
   end
  end

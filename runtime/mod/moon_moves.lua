@@ -110,7 +110,10 @@ return function(K,Stamina)
   local release=w.releaseRevision
   w.releaseRevision=function(a,c,r)
    if B.config(r).revision=='splash'then
-    a.splashHop={cast=c,age=0,duration=.18,dx=c.hopX,dy=c.hopY}
+    local g=w.surfaces
+    local i=g and g:index(a.x,a.y)
+    a.splashHop={cast=c,age=0,duration=.18,dx=c.hopX,dy=c.hopY,
+     wet=i and g:conductive(i),radius=B.config(r).radius}
     return true
    end
    return release and release(a,c,r)
@@ -130,7 +133,13 @@ return function(K,Stamina)
      else
       local travel=math.min(dt,h.duration-h.age)*14/h.duration
       local wall=S.sweepBody(w,a,h.dx*travel,h.dy*travel,true);h.age=h.age+dt
-      if wall or h.age>=h.duration then a.splashHop=nil;S.effect(w,22,a.x,a.y,a.facing)end
+      if wall or h.age>=h.duration then
+       a.splashHop=nil
+       if h.wet then w.surfaces:wet(a.x,a.y,h.radius,true) end
+       local effect=S.effect(w,22,a.x,a.y,a.facing)
+       if effect then effect.impactKey=h.cast.key end
+       if w.onSplashLanding then w.onSplashLanding(a,h) end
+      end
      end
     end
    end

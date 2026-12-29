@@ -328,7 +328,7 @@ return function(K,palettes)
    else done=false end
    if not done then return release and release(a,c,r)end
    local effect=S.effect(w,t.impact,a.x+a.hurtX,a.y+a.hurtY,c.facing,a,t.impact_speed)
-   if effect and rev=='r_dance'then effect.impactKey=c.key end
+   if effect and (rev=='r_dance' or rev=='r_calm' or rev=='r_cosmic' or rev=='r_minimize' or rev=='r_reflect') then effect.impactKey=c.key end
    S.event(w,'self',a,r.name);return true
   end
   local damage=w.contactDamage

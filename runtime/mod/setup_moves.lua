@@ -46,7 +46,12 @@ return function(K)
     fx(w,{kind='sound',x=a.x+a.emitterX,y=a.y+a.emitterY,dx=c.dx,dy=c.dy,radius=t.range,duration=.3})
    elseif t.revision=='growth' then
     local result=release and release(a,c,r)
-    if not result then B.status(a,t,w,a);S.effect(w,t.impact,a.x,a.y+a.hurtY,c.facing,a);S.event(w,'self',a,r.name) end
+    if not result then
+     B.status(a,t,w,a)
+     local effect=S.effect(w,t.impact,a.x,a.y+a.hurtY,c.facing,a)
+     if effect then effect.impactKey=c.key end
+     S.event(w,'self',a,r.name)
+    end
     if a.statuses.growth then a.statuses.growth.sun=w.weather and w.weather.name=='sun' and w.weather.remaining>0 or false end
     return true
    end

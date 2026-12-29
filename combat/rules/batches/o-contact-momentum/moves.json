@@ -450,7 +450,7 @@
     },
     "MOVE_ROLLOUT": {
       "cost": 8.0,
-      "description": "Once you start, you can only use Rollout until your fifth roll. Power doubles even after a miss. Roll over dry sand to spread it under a foe you hit. The fifth roll knocks foes back.",
+      "description": "Commit to five rolls. Base power doubles each roll, even on a miss. Defense Curl doubles the first roll only. Pick up dry sand to spread it on hit. The fifth roll knocks foes back.",
       "behavior": {
         "kind": "melee",
         "status": null

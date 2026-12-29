@@ -13,6 +13,19 @@ local comboPitches={BARRAGE={1.1,1.18,1.27,.8},THRASH={1.09,.93,.68},SPIKE_CANNO
  COMET_PUNCH={1.05,1.23,.72},FURY_SWIPES={1.22,1.08,.84},
  FURY_ATTACK={.97,1.16,.81},DOUBLESLAP={1.24,1.44,.91}}
 local callPitches={SELFDESTRUCT=1.14,EXPLOSION=.72,CRABHAMMER=.84,CLAMP=1.1,WRAP=.98,BIND=.8,CONSTRICT=1.23,
+ SWORDS_DANCE=1.18,GROWTH=1.1,BELLY_DRUM=1.15,BULK_UP=.86,AGILITY=1.31,FOCUS_ENERGY=1.2,
+ CALM_MIND=.94,COSMIC_POWER=1.07,
+ RECOVER=1.23,SOFTBOILED=1.14,MORNING_SUN=1.08,MOONLIGHT=.81,
+ REFRESH=1.24,REST=.87,WISH=1.16,RECYCLE=1.28,
+ PROTECT=1.18,DETECT=1.34,COUNTER=.86,MIRROR_COAT=1.31,
+ BARRIER=.93,REFLECT=.88,LIGHT_SCREEN=1.24,SAFEGUARD=1.12,
+ HARDEN=.92,DEFENSE_CURL=1.33,AMNESIA=.86,MEDITATE=.92,SHARPEN=1.22,
+ RAGE=.86,MINIMIZE=1.16,TELEPORT=1.28,LEER=1.15,GLARE=1.12,SCARY_FACE=.74,
+ MEAN_LOOK=.82,FORESIGHT=1.25,TICKLE=1.4,YAWN=.92,WHIRLWIND=.81,
+ ATTRACT=1.14,CHARM=1.19,LOVELY_KISS=.89,SWEET_KISS=1.29,SWAGGER=.91,SWEET_SCENT=1.1,
+ SMOKESCREEN=.82,FLASH=1.22,BLOCK=.82,DISABLE=.77,ENCORE=1.24,IMPRISON=.84,
+ LOCK_ON=1.06,MIND_READER=1.19,ODOR_SLEUTH=1.47,PSYCH_UP=1.22,CAMOUFLAGE=.83,
+ DOUBLE_TEAM=1.15,ENDURE=.86,SUBSTITUTE=.92,PAIN_SPLIT=1.26,CURSE=.86,SPLASH=1.27,
  RETURN=1.18,FRUSTRATION=.78,FACADE=.93,ENDEAVOR=1.26,COVET=1.26,
  MEGA_PUNCH=.89,MEGA_KICK=.8,SLASH=1.19,SLAM=.8,VITAL_THROW=.73,SUBMISSION=.8,
  GUILLOTINE=.72,STRENGTH=.87,TAKE_DOWN=.96,FLAIL=1.22,SUPER_FANG=.82,PRESENT=1.35,
@@ -32,7 +45,7 @@ local function chain(w,key,fn)
 end
 function Auto.new(audio,profiles,bank,kernel)
  local self=setmetatable({audio=audio,s=audio.s,profiles=profiles.moves,bank=bank,kernel=kernel,
-  prepared={},casts=setmetatable({},{__mode='k'}),channels={},charges={}},Auto)
+  prepared={},casts=setmetatable({},{__mode='k'}),channels={},charges={},drums={}},Auto)
  local w=self.s.world
  chain(w,'onAttackStarted',function(a,c,r)
   if (r.borrowedFrom or c.key):match(':MOVE_HYPER_BEAM$') then
@@ -41,6 +54,18 @@ function Auto.new(audio,profiles,bank,kernel)
  end)
  chain(w,'onRecharged',function(a)
   audio:cue('auto_se_167',a,{gain=.14,pitch=1.44,maxAge=.26,role='release'})
+ end)
+ chain(w,'onSplashLanding',function(a,h)
+  if h.wet then audio:cue('auto_se_117',a,{gain=.18,pitch=1.17,maxAge=.32,role='impact'}) end
+ end)
+ chain(w,'onDelayedHeal',function(a,name,healed)
+  if healed>0 then
+   audio:cue('auto_se_188',a,{gain=.19,pitch=name=='WISH' and 1.44 or .97,maxAge=.65,role='impact'})
+  end
+ end)
+ chain(w,'onGuardTrigger',function(a,owner,name)
+  local sound=name=='DETECT' and 'auto_se_128' or 'auto_se_113'
+  audio:limited(sound,a,.18,{gain=.14,pitch=name=='SAFEGUARD' and 1.49 or 1.17,maxAge=.24,role='impact'})
  end)
  chain(w,'onWallStagger',function(b,slide)
   local r=w.library.moves[slide.key]
@@ -100,7 +125,10 @@ function Auto:release(a,c,p)
   if name=='STOCKPILE' then pitch=.94+.24*(a.stockpile or 0)
   elseif name=='SPIT_UP' then pitch=1.4-.2*(a.stockpile or 0)
   elseif name=='SWALLOW' then pitch=1+.1*(a.stockpile or 0) end
-  self.audio:cue(p.release,a,{gain=p.release_gain,pitch=pitch,maxAge=p.channel and .20 or 1.2,role='release'})
+  if name=='BELLY_DRUM' then
+   self.drums[a]={start=self.s.world.time,battler=a.battler,clip=p.release,beat=1}
+  end
+  self.audio:cue(p.release,c.supportRecipient or a,{gain=p.release_gain,pitch=pitch,maxAge=p.channel and .20 or 1.2,role='release'})
  end
 end
 function Auto:impact(a,b,r,c,shot)
@@ -149,6 +177,15 @@ function Auto:sync()
  local function valid(a)
   return w.actors[a.id]==a and a.hp>0 and not a.withdrawn and not w.winner
    and not(self.s.transfer and self.s.transfer.mode=='recall'and self.s.transfer.actor==a)
+ end
+ -- The first beat plays on release. Use combat time for the remaining
+ -- two so pausing or a hit stop holds the sound and ripples together.
+ for a,d in pairs(self.drums)do
+  if not valid(a) or a.battler~=d.battler then self.drums[a]=nil
+  elseif w.time-d.start>=.145*d.beat then
+   audio:cue(d.clip,a,{gain=.21,pitch=d.beat==1 and .97 or .78,maxAge=.34,role='release'})
+   if d.beat==2 then self.drums[a]=nil else d.beat=2 end
+  end
  end
  for _,a in ipairs(w.actors)do
   for _,key in pairs(a.moves)do self:prepare(key)end

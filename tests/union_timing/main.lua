@@ -8,6 +8,55 @@ local function verify()
   package.loaded['src.online.Client']=client
   local root=love.filesystem.getSourceBaseDirectory().."/../runtime/mod/"
   local function mod(name) return dofile(root.."union_"..name..".lua") end
+  package.loaded["src.core.GamepadMap"]={}
+  local bindings=dofile(root.."bindings.lua")
+  local game={options={},input={sources={}},session={name="T",options={}}}
+  bindings.install({hooks={wrap=function() end},events={on=function(_,_,ready) ready({game=game}) end}}, {})
+  local hold=dofile(root.."item_hold.lua")
+  local controls=assert(loadfile(root.."union_controls.lua"))(bindings,hold)
+  do
+    -- Check the boundary in real seconds independently of simulation ticks.
+    local clock,now=love.timer.getTime,0
+    love.timer.getTime=function() return now end
+    local side={kit={13,14},index=1,slot=1}
+    local m={state={sides={side}},seat=1,tick=361}
+    local input,sample=controls.new(game,m)
+    local function use(phase) input({key="x",phase=phase},false) end
+    local function action() return controls.decode(sample()).item end
+    use("pressed");use("released")
+    assert(action()==3 and action()==0)
+    game.session.options.kantoHoldItem=true
+    input,sample=controls.new(game,m)
+    use("pressed")
+    now=.499
+    assert(action()==0)
+    use("released")
+    assert(not m.itemHold and action()==0)
+    now=1
+    use("pressed")
+    now=1.25
+    assert(hold.progress(m.itemHold)==.5)
+    now=1.5
+    assert(action()==3 and action()==0)
+    use("released")
+    use("pressed")
+    side.index=2
+    now=2
+    assert(action()==0 and not m.itemHold)
+    use("released")
+    use("pressed")
+    game.input.sources={} -- focus loss resets native input
+    now=3
+    use("released")
+    assert(action()==0)
+    use("pressed")
+    now=3.5
+    use("released") -- threshold crossed between two samples
+    assert(action()==3 and action()==0)
+    game.session.options.kantoHoldItem=false
+    love.timer.getTime=clock
+    print("PASS Union kit confirmation, release timing, item changes and focus reset")
+  end
   -- No replay or combat needed to test sample pacing and negotiation.
   local function team()
     return {{hp=20,unionMoves={"001:MOVE_MIMIC"}}}
@@ -23,13 +72,13 @@ local function verify()
     return state
   end
   local function render() return function()end end
-  local Match=mod('match')({read=team},mod('controls'),battle,nil,render)
+  local Match=mod('match')({read=team},controls,battle,nil,render)
   for i=1,2 do
     local function send(op,id,msg)
       assert(op=="check")
       checks[#checks+1]={3-i,op,msg}
     end
-    links[i]=Match.new({session={name="T"}},i,"hi","x","x","T",send,"010")
+    links[i]=Match.new(game,i,"hi","x","x","T",send,"010")
     links[i].link={direct=true,rtt=5,loss=0}
   end
   local function advance(n)

@@ -38,7 +38,7 @@ Face the other trainer, press Enter or A and choose **Battle**. Use the arrows o
 
 | Rule | Default | When enabled |
 | --- | --- | --- |
-| Trainer items | Off | Each trainer gets one Potion, one Full Heal and one Ether for the whole battle. Use **Z** and **C** or D-pad up and down to choose, then **X** to use the item on your active Pokémon. An item with no effect stays in the kit. |
+| Trainer items | Off | Each trainer gets one Potion, one Full Heal and one Ether for the whole battle. Use **Z** and **C** or D-pad up and down to choose, then **X** to use the item on your active Pokémon. Each player’s [Hold to Use Item](#in-a-field-battle) setting applies independently. An item with no effect stays in the kit. |
 | Held items | On | Pokémon keep the effects of their held items during the match. Turn this off to set them aside temporarily. |
 | Equalize strength | Off | Each eligible Pokémon starts at Level 50 with full HP. Stamina uses level 50 and the original met level, capped at 50. Each stat keeps half its earned EVs, rounded down. Species, evolution, IVs, nature, passives and equipped moves stay the same. |
 
@@ -125,13 +125,17 @@ Practice uses a copy of the lead. Red handles doors, dialogue and item use. With
 | Flee a wild encounter | Hold Back (View) for 1 s | Hold R for 1 s |
 | Advance a battle message | A | Space, Enter or left click |
 
+**Holding to use an item.** To prevent accidental uses, turn on **Start → Option → Battle Options → Hold to Use Item**. Hold **Use Item** (X by default) for half a second. The bar fills above the selected item’s name. Release early or change the selection to cancel. Each hold uses at most one item.
+
+This setting also applies to Poké Balls in ordinary wild battles, Combat Lab supplies and Union Room trainer items. Follower practice and [Safari Zone throws](safari.md) keep their own controls.
+
 **Running away.** Hold Back (View or Select) or R for one second to leave a wild encounter. Ordinary trainer battles require you to finish the fight.
 
 **Aiming.** You start locked to a target. Manual aim temporarily overrides that direction. The gold bracket at your Pokémon’s feet shows where you are aiming. A locked target can still move away before a committed attack lands. Cycle targets before throwing a ball in a group.
 
 **Reading the HUD.** The four quadrants show which moves are equipped and which are ready. A dim move can be cooling down, disabled or too expensive. The underline shows cooldown or charge. The badge by each nameplate identifies its [passive](passives.md). A yellow trainer arrow helps you find Red. Beyond 25 tiles from him, you must come closer before using a Bag item or voluntarily switching.
 
-**Pausing to choose.** Browsing the item or teammate selector freezes the fight. Another action or deliberate stick movement resumes it. If you pause with Start (P or Esc), you can still browse both selectors. Press Y (Tab) to resume and switch, X to resume and use the selected item, or Start again to resume without acting. Switching requires a healthy teammate, a finished action and a ready switch timer. The shared switch cooldown is three seconds.
+**Pausing to choose.** Browsing the item or teammate selector freezes the fight. Another action or deliberate stick movement resumes it. If you pause with Start (P or Esc), you can still browse both selectors. Press Y (Tab) to resume and switch, X to resume and use the selected item, or Start again to resume without acting. With Hold to Use Item on, releasing X early leaves the fight paused. Switching requires a healthy teammate, a finished action and a ready switch timer. The shared switch cooldown is three seconds.
 
 **Spending stamina.** Each Pokémon has its own [stamina maximum and recovery rate](battle.md#how-stamina-grows). An ordinary dodge costs 10. Spending stamina on a move starts a one-second recovery delay. A dodge leaves that delay alone. Base recovery is 13–15 per combat second on the field and 8 on the bench. A short sidestep can be a better answer to a wide, slow shot than spending your last dodge. [Stamina](../../runtime/mod/stamina.lua) · [Battle input](../../runtime/mod/main.lua) · [Trainer distance](../../runtime/mod/battle_flow.lua)
 
@@ -157,6 +161,8 @@ Open **Start → Option → Controls**. Left and Right switch between **Battle**
 2. Press the key or gamepad button you want to use. Only that device’s column changes. For example, to dodge with a back grip, choose **Battle → Dodge** and squeeze the grip.
 3. If another action uses that input, check the proposed swap before confirming. To cancel while listening, hold **B**, press **Esc**, click or wait eight seconds. A quick tap of B assigns it.
 
+The icons in Controls, Known Moves and the battle display follow your bindings. A square keycap indicates a keyboard key. Gamepad prompts show the button, trigger, bumper or stick.
+
 Changes are saved immediately and apply to every trainer in this installation. **Reset all** restores both columns after confirmation. The arrow keys, Enter and Backspace still work in menus. The left and right sticks still move and aim in battle.
 
 **Extra buttons and Steam Deck grips.** Try the button directly first. A separate controller button can appear as a number such as **Btn 17**. If the game sees a duplicate button or nothing at all, use [Steam Input](https://partner.steamgames.com/doc/features/steam_controller/legacy_mode) to send **F6** from **L4**, **F7** from **R4**, **F8** from **L5** and **F9** from **R5**. Then assign the grips in Controls. Kanto Rush shows them in the Gamepad column as L4, R4, L5 and R5.
@@ -167,6 +173,7 @@ Changes are saved immediately and apply to every trainer in this installation. *
 |---|---|---|
 | Battle Camera | Start → Option → Battle Options → Battle Camera | [Dynamic](battle.md#how-the-battle-camera-follows-you) adjusts the zoom and shows knockout close-ups. Static keeps your usual map zoom. New games start on Dynamic. |
 | Party EXP Share | Start → Option → Battle Options → Party EXP Share | Off by default. Participants and Exp. Share holders earn EXP. Turn it on to split the base award among all eligible party members. Lucky Egg boosts its holder’s award either way. |
+| Hold to Use Item | Start → Option → Battle Options → Hold to Use Item | Off by default. Turn it on to require a [half-second hold](#in-a-field-battle) on your Use Item button. |
 | Zoom | − / = or the mouse wheel | Changes how many tiles fit in view. A wider view helps track Red or a second opponent. |
 | Windowed / borderless | Option → Video → Video Mode, or F11 | Toggles the display mode. Some Mac keyboards require Fn–F11. |
 | Performance | Start → Option → Performance | Low caps the frame rate at 60 FPS and limits how far you can zoom out. |

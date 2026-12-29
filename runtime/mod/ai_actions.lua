@@ -27,7 +27,7 @@ return function(K,M)
   elseif t.revision=='o_roll' then
    local rules=w.oContactMoves
    d.rolloutUse=w.rolloutNext(a)
-   d.damage=d.damage*rules.rollPower(d.rolloutUse)/30 -- Native Rollout is rated at 30 power.
+   d.damage=d.damage*rules.rollPower(d.rolloutUse,a,w)/30 -- Native Rollout is rated at 30 power.
    d.motion={distance=rules.roll.distance,seconds=rules.roll.seconds}
   end
   -- Only known own drawbacks; do not probe the opposing stat sheet.

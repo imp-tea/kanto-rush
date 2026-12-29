@@ -2,7 +2,6 @@
 -- binding and its device, with a separate confirmation for a swap.
 local Stack=require("src.ui.game3.stack")
 local Audio=require("src.core.game3.audio")
-local Font=require("src.ui.game3.frlg_font")
 local mod,B,UI=...
 local M={isMenu=true,keyboard=false}
 local id="kanto_controls"
@@ -109,20 +108,33 @@ function M.click(x,y)
   Audio.playSe(5)
 end
 local fill,text,center=UI.fill,UI.text,UI.center
-local function binding(r,device,x,y)
-  local label=B.display(r,device)
-  if Font.measure(label,{small=true})>62 then label=label:sub(1,8)..".." end
-  center(label,x,y,66,UI.blue)
+local icons=B.icons
+local function binding(r,keys,x,y)
+  local button=B.physical(r.id,keys,r.context)
+  if not button and not keys and r.id:match("^key_") then
+    local left=r.id:match("[wasd]$")
+    icons.line({icons.get(left and "leftaxis" or "rightaxis")," Stick"},x,y,66,UI.blue)
+  elseif button then
+    local icon=icons.get(button,keys)
+    if icon.w>62 then icon=icons.get(button,keys,true) end
+    icons.draw(icon,x,y+2,66)
+  else center("--",x,y,66,UI.blue) end
 end
 function M.draw()
-  local ok=M.keyboard and "Enter" or B.hint("a",false,true,"menu")
-  local cancel=M.keyboard and "Esc" or B.hint("b",false,true,"menu")
-  if ok=="A" then ok="{A_BUTTON}" end
-  if cancel=="B" then cancel="{B_BUTTON}" end
+  local ok=M.keyboard and icons.get("return",true) or icons.action("a",false,true,"menu")
+  local cancel=M.keyboard and icons.get("escape",true) or icons.action("b",false,true,"menu")
   fill(0,0,240,160,244,250,249)
   fill(0,0,240,16,8,104,163)
   text("CONTROLS",6,1,UI.white,true)
-  UI.right("{DPAD_LEFTRIGHT} Page     "..cancel.." Back",235,1,UI.white)
+  local nav
+  if M.keyboard then nav={icons.get("left",true)," ",icons.get("right",true)}
+  elseif B.physical("left",false,"menu")=="dpleft" and B.physical("right",false,"menu")=="dpright" then
+    nav={icons.get("dphorizontal")}
+  else nav={icons.action("left",false,true,"menu")," ",icons.action("right",false,true,"menu")} end
+  nav[#nav+1]=" Page   "
+  nav[#nav+1]=cancel
+  nav[#nav+1]=" Back"
+  icons.line(nav,235-icons.width(nav),1,nil,UI.white)
   fill(0,16,240,17,43,151,164)
   for i,p in ipairs(B.pages) do
     local x=(i-1)*40
@@ -143,15 +155,17 @@ function M.draw()
     if i==M.index and M.capture then
       center("Press a key or button",106,y-2,132,UI.red)
     else
-      binding(r,"key",106,y-2)
-      binding(r,"pad",172,y-2)
+      binding(r,true,106,y-2)
+      binding(r,false,172,y-2)
     end
   end
   if M.tab==4 then
     center("Steam Input grip keys",0,99,240,UI.blue)
-    center("L4  F6     R4  F7     L5  F8     R5  F9",0,114,240)
+    for i,grip in ipairs({"l4","r4","l5","r5"}) do
+      icons.line({icons.get(grip),"  ",icons.get("f"..(5+i),true)},(i-1)*60,114,60)
+    end
   elseif M.tab==5 then
-    center("Enter confirms. Esc goes back.",0,122,240,UI.blue)
+    icons.line({icons.get("return",true)," Confirm    ",icons.get("escape",true)," Back"},0,122,240,UI.blue)
   elseif M.tab==6 then
     center("Arrow keys and left stick also work.",0,109,240,UI.blue)
   end
@@ -160,14 +174,15 @@ function M.draw()
     fill(10,91,220,44,30,86,118)
     fill(12,93,216,40,255,249,220)
     center(M.message,12,104,216,UI.blue)
-    center(ok.." Yes",0,143,120,UI.white)
-    center(cancel.." Cancel",120,143,120,UI.white)
+    icons.line({ok," Yes"},0,143,120,UI.white)
+    icons.line({cancel," Cancel"},120,143,120,UI.white)
   elseif M.capture then
     center("Hold B, Esc or click to cancel   "..math.max(0,math.ceil(M.capture-love.timer.getTime())).."s",0,143,240,UI.white)
   else
     local reset=M.index>#page()
     if reset then fill(160,143,79,16,255,234,145) end
-    text(M.message or (reset and ok.." Confirm" or ok.." Change"),6,143,UI.white)
+    if M.message then text(M.message,6,143,UI.white)
+    else icons.line({ok,reset and " Confirm" or " Change"},6,143,nil,UI.white) end
     center("Reset all",160,143,80,not reset and UI.white or nil)
   end
 end

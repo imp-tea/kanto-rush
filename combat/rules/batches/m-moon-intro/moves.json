@@ -65,13 +65,14 @@
     },
     "MOVE_SPLASH": {
       "cost": 5,
-      "description": "Hop in your movement direction, or stand still to hop sideways. You can still be hit during the hop.",
+      "description": "Hop in your movement direction or sideways if still. Start on a puddle or open water to splash water within 10 pixels of your landing. You can still be hit.",
       "behavior": {
         "kind": "self",
         "status": null
       },
       "tuning": {
         "revision": "splash",
+        "radius": 10,
         "cooldown": 1.5,
         "blink": null,
         "body_stationary": true,

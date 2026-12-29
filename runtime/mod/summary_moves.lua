@@ -9,7 +9,8 @@ local arrowX,upY,downY=223,19,103
 
 return function(lib,loadout,usingKeys,summaries,UI,Stamina,info,bindings)
   local text,fill=UI.text,UI.fill
-  local function slotName(i) return bindings.hint(bindings.slots[i],usingKeys(),true) end
+  local icons=bindings.icons
+  local function slotIcon(i) return icons.action(bindings.slots[i],usingKeys(),true) end
   return function(session,mon,access)
     if not mon.personality then return end
     local moves,known=loadout.equipped(session,mon)
@@ -202,8 +203,7 @@ return function(lib,loadout,usingKeys,summaries,UI,Stamina,info,bindings)
     local function drawRow(i,y)
       local recipe=lib.moves[page.rows[i]]
       if i<=4 then
-        fill(127,y+7,17,13,74,115,156)
-        UI.center(slotName(i),127,y+6,17,UI.white)
+        icons.draw(slotIcon(i),127,y+8,17)
       end
       local x=i<=4 and 147 or 129
       if not recipe then text("Empty",x,y+6);return end
@@ -252,7 +252,7 @@ return function(lib,loadout,usingKeys,summaries,UI,Stamina,info,bindings)
       drawPreview(recipe,assign)
       if assign then
         UI.center("Choose a slot",121,131,116,UI.blue)
-        UI.center(table.concat({slotName(1),slotName(2),slotName(3),slotName(4)}," / "),121,143,116)
+        icons.line({slotIcon(1),"  ",slotIcon(2),"  ",slotIcon(3),"  ",slotIcon(4)},121,143,116)
       elseif top then
         UI.frame(16,top/8,13,5)
         for i,label in ipairs(options) do

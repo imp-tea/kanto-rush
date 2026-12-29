@@ -116,7 +116,7 @@ return function(game)
       Options.show({game=game,session=session})
       local seen={}
       for _,r in ipairs(Options._flat) do seen[r.id]=true end
-      assert(seen.performance and seen.frameType and seen.kantoExpShare and seen.kantoBattleCamera)
+      assert(seen.performance and seen.frameType and seen.kantoExpShare and seen.kantoBattleCamera and seen.kantoHoldItem)
       for _,id in ipairs({"mods","buttonMode","shaderfx","shaderfx2","zoom","tilt","textSpeed","speedBattle","speedMenu","speedOverworld"}) do
         assert(not seen[id],id)
       end
@@ -222,6 +222,27 @@ return function(game)
     press("dpup");press("a");assert(menu.pending)
     press("a")
     assert(not game.options.kantoControls and not game.options.bindings)
+    -- Rebind both columns using Controls, then turn on confirmation before
+    -- trying practice (immediate return) and a real encounter below.
+    press("dpright")
+    for _=1,5 do press("dpdown") end
+    press("a");game:keypressed("f");game:keyreleased("f")
+    press("a");game:keypressed("f7");game:keyreleased("f7")
+    local use=game.options.kantoControls.x
+    assert(use.key=="f" and use.pad=="r4")
+    press("b")
+    for _,row in ipairs(Options._pages[1].rows) do
+      if row.id=="group.battle" then break end
+      press("dpdown")
+    end
+    press("a")
+    for _,row in ipairs(Options._pages[2].rows) do
+      if row.id=="kantoHoldItem" then break end
+      press("dpdown")
+    end
+    assert(not session.options.kantoHoldItem)
+    press("a")
+    assert(session.options.kantoHoldItem)
     press("b");press("b");frames(10)
     print("PASS Start and Option menus, rebinding, extra buttons, holds, swaps, persistence and reset")
   end
@@ -358,6 +379,10 @@ return function(game)
   assert(not f.hidden and math.abs(p.runner.x-x)<.01 and math.abs(p.runner.y-y)<.01)
   print("PASS practice run and camera return")
 
+  local Bag=require("src.core.game3.bag")
+  local items=require("src.core.game3.constants.firered.items").byName
+  assert(Bag.add(session.bag,items.ITEM_POTION,3))
+  assert(Bag.add(session.bag,items.ITEM_SUPER_POTION,1))
   local move=require("src.core.game3.field_moves").sweetScentFromMenu({mon=mon})
   assert(move.ok and Encounters.terrainAt(Player.cellX,Player.cellY)=="land")
   Field.executeFieldMove(move)
@@ -375,12 +400,49 @@ return function(game)
   print("PASS follower and battle walking pace match",practicePace/16,"tiles/s")
   -- A group can bring up its tutorial after the opening pan.
   waitFor("wild intro",function()return wild.world.time>0 end,function()press("a")end)
+  do
+    local player=wild.world.actors[1]
+    local hp=player.maxHP-24
+    player.hp=hp
+    assert(wild.holdToUse and wild.item==items.ITEM_POTION)
+    press("start")
+    press("x")
+    assert(wild.clock.rates.pause and not wild.itemHold and player.hp==hp)
+    game:keypressed("f")
+    assert(wild.itemHold and not wild.itemHold.pad)
+    game:keyreleased("f")
+    assert(not wild.itemHold and wild.clock.rates.pause and player.hp==hp)
+    game:keypressed("f")
+    press("dpdown")
+    assert(not wild.itemHold and wild.item==items.ITEM_SUPER_POTION)
+    game:keyreleased("f")
+    press("dpup")
+    assert(wild.item==items.ITEM_POTION and Bag.get(session.bag,wild.item)==3)
+    press("start")
+    press("dpdown");press("dpup")
+    assert(wild.clock.rates.selector)
+    game:keypressed("f7")
+    assert(wild.itemHold.pad and wild.clock.rates.selector)
+    wild.itemHold.started=love.timer.getTime()-.51
+    frames(1)
+    assert(not wild.itemHold and not wild.clock.rates.selector and player.hp>hp)
+    game:keypressed("f7") -- duplicate press while the grip is still down
+    assert(not wild.itemHold and Bag.get(session.bag,items.ITEM_POTION)==2)
+    game:keyreleased("f7")
+    print("PASS remapped item hold, early release, selection change and one Potion per hold")
+  end
   game:gamepadpressed(nil,"back")
   waitFor("escape",function()return wild.outcome=="run" end)
   game:gamepadreleased(nil,"back")
   press("a")
   waitFor("wild return",function()return not battle() end)
   assert(not Field.isLocked())
+  -- battle_rules.lua reopens this same verification profile and checks
+  -- the default tap-to-use behavior with the original X binding.
+  session.options.kantoHoldItem,game.options.kantoControls=nil,nil
+  game:writeOptions()
+  local saved=require("src.core.SaveData").loadOptions()
+  assert(not saved.kantoControls and not require("src.core.game3.options").block(saved).kantoHoldItem)
   do
     local Exp=require("src.core.game3.battle.experience")
     local Use=require("src.core.game3.item_use")

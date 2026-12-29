@@ -144,6 +144,8 @@ Misty.Rewards.watchDaycare(mod)
 mod.hooks:wrap("party.rare_candy_moves",Misty.Rewards.rareCandyMoves)
 Misty.SummaryUI=module("summary_ui.lua")
 Misty.Bindings=module("bindings.lua")
+Misty.ItemHold=module("item_hold.lua")
+Misty.Bindings.icons=module("input_icons.lua",Misty.Bindings)
 module("party_share.lua")(mod,module("controls_menu.lua",mod,Misty.Bindings,Misty.SummaryUI))
 module("field_dialogue.lua")(mod)
 module("starter_balls.lua")(mod,Loadout)
@@ -286,7 +288,15 @@ Misty.DragonMoves = module("dragon_moves.lua",kernel,library.moves,Emitters)
 Misty.Needles = module("needle_art.lua")
 Misty.StrikeArt = module("strike_art.lua")
 Misty.MoveArt = {
-  order={"BUG","GHOST","POISON","ICE","GROUND","ROCK","GRASS","DARK","FLYING","NORMAL","FIGHTING","PSYCHIC","WATER"},
+  order={"BUG","GHOST","POISON","ICE","GROUND","ROCK","GRASS","DARK","FLYING","NORMAL","FIGHTING","PSYCHIC","WATER","RALLY","REMEDY","GUARD","DISCIPLINE","PRESSURE","ALLURE","FEINT","VEIL"},
+  RALLY=module("rally_moves.lua",library.moves,Misty.StrikeArt),
+  REMEDY=module("recovery_moves.lua",library.moves,Misty.StrikeArt),
+  GUARD=module("guard_moves.lua",library.moves,Misty.StrikeArt),
+  DISCIPLINE=module("discipline_moves.lua",library.moves,Misty.StrikeArt),
+  ALLURE=module("allure_moves.lua",library.moves,Misty.StrikeArt,kernel.sim),
+  FEINT=module("feint_moves.lua",library.moves,Misty.StrikeArt,kernel.sim),
+  VEIL=module("veil_moves.lua",library.moves,Misty.StrikeArt,kernel.sim),
+  PRESSURE=module("pressure_moves.lua",library.moves,Misty.StrikeArt,kernel.sim),
   WATER=module("water_strikes.lua",kernel,library.moves,Misty.StrikeArt),
   PSYCHIC=module("psychic_moves.lua",kernel,library.moves,Emitters),
   FIGHTING=module("fighting_moves.lua",kernel,library.moves,module("heavy_fighting.lua",kernel),
@@ -322,7 +332,7 @@ local AimIndicator = module("aim_indicator.lua")
 local AttackIndicator = module("attack_indicator.lua")(kernel,Vines,RockTerrain,ZoneMoves,FinisherMoves,Misty.Ground)
 local SpriteFitting = module("sprite_fitting.lua")(kernel)
 Misty.attachFeed=module("combat_feed.lua")
-local CombatControls=module("combat_controls.lua")(kernel,Loadout,Items,HudStyle,Misty.Bindings)
+local CombatControls=module("combat_controls.lua")(kernel,Loadout,Items,HudStyle,Misty.Bindings,Misty.ItemHold)
 local view = module("view.lua")(mod,library,kernel,ground,Items,Cinematic,Impact,Transfer,AimIndicator,Vines,Electric,Emitters,AttackIndicator,SpriteFitting,SetupMoves,ZoneMoves,TrickMoves,FinisherMoves,CombatControls,ComplexMoves,Misty.Stats,Misty.Status,Misty.Flow,Misty.Shots,Misty.Ground,Water,Misty.Highlight,Misty.Vermilion,Misty.Finale,module("confusion_view.lua"),Misty.TowerGhost,module("safari_view.lua"),Misty.Safari.pilot,Misty.Flames,Misty.SteelMoves,Misty.DragonMoves,Misty.MoveArt)
 module("old_man.lua")(mod,library,kernel,SoundBank,CombatAudio,Misty.Capture,Misty.Highlight)
 module("sleeping_snorlax.lua")(mod,view.fieldBody)
@@ -792,6 +802,7 @@ end
 
 local function update(s,dt)
   if s.lab and active~=s then return end
+  if s.itemHold then Misty.checkItemHold(s) end
   if s.returnPan then Misty.Exit.stepReturn(s,dt);return end
   if s.evolving or s.rewardUI or s.choosingReplacement or s.itemPartyOpen or s.catchingUI then return end
   if s.cut or s.transfer or s.ball or s.world.winner then Misty.Exit.cancelRun(s)end
@@ -1121,7 +1132,7 @@ do
   })
   local check=module("union_validation.lua")(library)
   local match=module("union_match.lua")(module("union_team.lua")(check,Loadout),
-    module("union_controls.lua",Misty.Bindings),battle,module("union_rollback.lua"),module("union_battle_view.lua")(view,Cinematic,CombatMeters,PortraitHUD,FinisherMoves.memory,CombatControls))
+    module("union_controls.lua",Misty.Bindings,Misty.ItemHold),battle,module("union_rollback.lua"),module("union_battle_view.lua")(view,Cinematic,CombatMeters,PortraitHUD,FinisherMoves.memory,CombatControls))
   module("union_private.lua")(mod,module("union_motion.lua"),
     module("union_trade.lua")(module("union_offer.lua")(library,Loadout,check),module("union_trade_view.lua"),match))
 end
@@ -1211,7 +1222,7 @@ local function openEncounter(nextHook,game,enc)
     foe.isShiny=row.isShiny
     opponents[#opponents+1]=foe
   end
-  local s={staticCamera=game.session.options.kantoBattleCamera=="static",
+  local s={staticCamera=game.session.options.kantoBattleCamera=="static",holdToUse=Misty.ItemHold.enabled(game),
     lab=enc.lab,dojoRosterMoves=enc.lab and enc.lab.moves,staticNpc=staticNpc,trainerTower=enc.trainerTower,trainerPic=enc.foe.trainerPicId,roamer=enc.foe.roamer,towerGhost=ghost,dojo=enc.dojo,world=w,game=game,mon=team[1],team=team,teamSlots=teamSlots,slot=1,opponents=opponents,enemySlot=1,
     foe=opponents[1],partyRoster=enc.party,complete=enc.complete,cancel=enc.cancel,ground=stage,
     trainerId=tid,trainerClass=trainerClass,trainerName=enc.foe.trainerName,aiSkill=Leaders.aiSkill(tid,trainerClass,enc.trainerTower),leaderTuning=Leaders.tuning(tid,trainerClass),prize=tid and not enc.trainerTower and math.min(Prize.calc(tid,{double=enc.fieldPair}),Prize.MAX_MONEY-game.session.money),
@@ -1679,8 +1690,9 @@ local function advanceMessage(s)
   end
 end
 
-local function press(s,button)
-  Misty.Log.event("combat.input",{button=button,slot=s.selectedSlot,item=s.item,target=s.targetId})
+local function press(s,button,confirmed)
+  if Misty.ItemHold.interrupts[button] then s.itemHold=nil end
+  if not confirmed then Misty.Log.event("combat.input",{button=button,slot=s.selectedSlot,item=s.item,target=s.targetId}) end
   if s.returnPan then return end
   if s.practice then
     if button=="x" then
@@ -1714,6 +1726,12 @@ local function press(s,button)
         Misty.Safari.pilot.press(s,button,Sim)
       else Misty.Safari.press(s,button,throwBall) end
     end
+    return
+  end
+  -- Defer the entire action, including leaving pause and checking range.
+  -- Practice and the Safari Zone have their own actions on this button.
+  if button=="x" and not confirmed and s.holdToUse and s.item then
+    Misty.ItemHold.begin(s,s.game,s.item,s.slot,not s.keyboard)
     return
   end
   if moveSlot[button] then CombatControls.pressed(s,moveSlot[button])end
@@ -1767,6 +1785,15 @@ local function press(s,button)
     if s.reacquireTarget then s.reacquireTarget=nil else Sim.toggleLock(s.world,a) end
   end
 end
+function Misty.checkItemHold(s,released)
+  if s.transfer or s.cut or s.ball or s.returnPan or s.world.winner or s.outcome or s.tutorial
+      or s.evolving or s.rewardUI or s.choosingReplacement or s.itemPartyOpen or s.catchingUI
+      or s.world.actors[1].hp<=0 or Cinematic.message(s) then
+    s.itemHold=nil
+  elseif Misty.ItemHold.poll(s,s.item,s.slot,released) then
+    press(s,"x",true)
+  end
+end
 local axes={leftx="lx",lefty="ly",rightx="rx",righty="ry"}
 -- Keep the physical source separate from the logical action. Releasing a
 -- trigger must not interrupt a channel still held on the keyboard.
@@ -1792,6 +1819,7 @@ local function battleInput(s,physical,phase,pad)
   end
   s.held[button]=down
   if down then press(s,button)
+  elseif button=="x" and s.itemHold then Misty.checkItemHold(s,true)
   elseif s.safari and s.safari.pilot then
     Misty.Safari.pilot.release(s,button,throwBall)
   end

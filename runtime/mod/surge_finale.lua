@@ -214,13 +214,13 @@ return function(K,flow,impact)
       if release then release(a,c,r) end
       local t=B.config(r)
       if t.revision=='recycle' and a.potionHeal then
-        B.heal(a,math.max(1,math.floor(math.min(.15*a.maxHP,.5*a.potionHeal))))
+        c.recycledHP=B.heal(a,math.max(1,math.floor(math.min(.15*a.maxHP,.5*a.potionHeal))))
         a.potionHeal=nil
       elseif t.revision=='substitute' and not reason(s,a,t.revision) then
         local payment=math.max(1,math.floor(a.maxHP*.2))
         a.hp=a.hp-payment
         if a.onHealthChange then a.onHealthChange(a,-payment) end
-        a.substitute={owner=a,x=a.x,y=a.y,hurtX=a.hurtX,hurtY=a.hurtY,hurtRadius=a.hurtRadius,
+        a.substitute={owner=a,key=c.key,x=a.x,y=a.y,hurtX=a.hurtX,hurtY=a.hurtY,hurtRadius=a.hurtRadius,
           id=a.id,species=a.species,facing=a.facing,remaining=7,hp=payment}
       elseif t.revision=='psych_up' then
         local b=psychTarget(w,a)
@@ -252,7 +252,8 @@ return function(K,flow,impact)
       if hp then decoy.hp=decoy.hp-w.scaleDamage(hp*(c.damageScale or 1),r,c,decoy) end
       if decoy.hp<=0 then
         decoy.owner.substitute=nil
-        S.effect(w,33,decoy.x+decoy.hurtX,decoy.y+decoy.hurtY,decoy.facing)
+        local effect=S.effect(w,33,decoy.x+decoy.hurtX,decoy.y+decoy.hurtY,decoy.facing)
+        if effect then effect.impactKey=decoy.key end
       end
     end
   end

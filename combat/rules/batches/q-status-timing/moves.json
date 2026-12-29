@@ -4,7 +4,7 @@
   "moves": {
     "MOVE_ATTRACT": {
       "cost": 19.0,
-      "description": "Send a heart that lingers on a foe for 5 s. Its next damaging move takes an extra 0.4 s to start, giving you time to dodge or interrupt.",
+      "description": "Send a rosy wisp that lingers on a foe for 5 s. Its next damaging move takes an extra 0.4 s to start, giving you time to dodge or interrupt.",
       "behavior": {
         "kind": "projectile",
         "status": "q_attract"

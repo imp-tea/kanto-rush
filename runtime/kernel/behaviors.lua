@@ -80,7 +80,12 @@ local function primaryStatus(a,tune,world,owner,noFreeze)
  if world and world.heldStatusBlocked and world.heldStatusBlocked(a,status) then return false end
  if status=='freeze' and noFreeze then return false end
  if status=='sleep'and a.statuses.sleepless then return false end
- if not tune.unblockable_status and harmful[status]and owner~=a and(a.statuses.safeguard or a.statuses.protect or(stats[status]and a.statuses.mist))then return false end
+ if not tune.unblockable_status and harmful[status]and owner~=a and(a.statuses.safeguard or a.statuses.protect or(stats[status]and a.statuses.mist))then
+  if world and world.onGuardTrigger and (a.statuses.safeguard or a.statuses.protect) then
+   world.onGuardTrigger(a,owner,a.statuses.safeguard and 'SAFEGUARD' or 'PROTECT')
+  end
+  return false
+ end
  local chance=tune.status_chance or 1
  if tune.conductive_status_chance and world and world.conductiveFooting and world.conductiveFooting(a) then
   chance=tune.conductive_status_chance
@@ -184,8 +189,13 @@ end
 function B.wakeOnHit(a)
  if not a.statuses.nightmare then a.sleep=0;a.restPending=nil end
 end
-function B.wake(a)
- if a.restPending then local amount=a.restPending;a.restPending=nil;B.cleanse(a);B.heal(a,a.maxHP*amount)end
+function B.wake(a,world)
+ if a.restPending then
+  local amount=a.restPending
+  B.cleanse(a)
+  local healed=B.heal(a,a.maxHP*amount)
+  if world and world.onDelayedHeal then world.onDelayedHeal(a,'REST',healed) end
+ end
 end
 function B.tick(a,dt,world,S)
  -- Stable order gives repeatable results even when several conditions tick together.

@@ -5,7 +5,14 @@ return function(K)
  local Damage=require("src.core.game3.battle.damage")
  local O={meteorSource='o:meteor_mash',superSource='o:superpower'}
  O.roll={uses=5,basePower=12,distance=20,seconds=.20,finalPush=15}
- function O.rollPower(use)return O.roll.basePower*2^(use-1)end
+ function O.rollPower(use,a,w)
+  -- Harden shares Defense Curl's stat slot. Only the actual curl can
+  -- prime the opener, including a curl stolen with Snatch.
+  local buff=use==1 and a and a.statuses.defense_up
+  local source=buff and buff.moveKey and w.library.moves[buff.moveKey]
+  local curled=source and (source.borrowedFrom or buff.moveKey):match(':MOVE_DEFENSE_CURL$')
+  return O.roll.basePower*2^(use-1)*(curled and 2 or 1)
+ end
  local rushes={o_megahorn={distance=44,seconds=.26},o_meteor={distance=22,seconds=.18},o_roll=O.roll}
  local function active(w,a)return a and a.hp>0 and not a.withdrawn and w.actors[a.id]==a end
  local function config(r)return r.adaptation and B.config(r)or r.tuning or{}end
@@ -103,7 +110,8 @@ return function(K)
    if start then start(a,c,r)end
    local rev=config(r).revision
    if rev=='o_roll' then
-    c.rolloutUse=w.rolloutNext(a);c.mistyNativePower=O.rollPower(c.rolloutUse)
+    c.rolloutUse=w.rolloutNext(a)
+    c.mistyNativePower=O.rollPower(c.rolloutUse,a,w)
     if c.rolloutUse<O.roll.uses then uses[owner(a)]=c.rolloutUse else uses[owner(a)]=nil end
    else uses[owner(a)]=nil end
    if rev=='o_horn'then O.retell(w,a,c,r,.6);c.mistyNativePower=105;c.mistyBypassPhysical=true
@@ -143,7 +151,10 @@ return function(K)
    if not r.adaptation then r=w.library.moves[r.id]or r end
    local rev=config(r).revision
    if rev=='o_horn'then c.mistyNativePower=105;c.mistyBypassPhysical=true
-   elseif rev=='o_roll'then c.mistyNativePower=O.rollPower(c.rolloutUse or w.rolloutNext(a)) end
+   elseif rev=='o_roll' and not c.rolloutUse then
+    -- A real cast snapshots its power at startup. Previews never spend a roll.
+    c.mistyNativePower=O.rollPower(w.rolloutNext(a),a,w)
+   end
    -- Flail deliberately leaves native power unset so Damage.flailPower owns
    -- every HP band. A preview never increments a combo or earns a stat benefit.
    return contact(a,b,r,c,shot,count,info)

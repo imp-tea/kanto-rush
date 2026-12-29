@@ -6,7 +6,7 @@
   "BRICK_BREAK": "Deal damage to shatter Reflect and Light Screen. Reflect still softens this hit. A miss or blocked strike leaves both screens intact.",
   "BUBBLE": "Scatter seven bubbles that share one attack's damage. Hits slow foes by 25% for 5 s. Each bubble wets the ground where it bursts.",
   "CUT": "Spin to strike foes on all sides. Clear exposed webs and planted grass within the swing. Cut through a hedge section in one hit.",
-  "DEFENSE_CURL": "Curl up to gain one Defense stage for 7 s. This softens physical attacks, including physical shots.",
+  "DEFENSE_CURL": "Raise Defense one stage for 7 s. While curled up, start a Rollout chain at double power. Only the first roll gets this bonus.",
   "DIG": "Burrow for 1.6 s. Steer while underground at 15% extra speed. Erupt to push nearby foes away and shatter ice. You can be hit while digging in or coming up.",
   "DOUBLE_KICK": "Kick twice, 0.28 s apart. The first kick can keep the foe staggered until the second knocks it back.",
   "EMBER": "Spray six embers that share one attack's damage. Each hit has a 13.5% chance to burn for 4 s. Misses linger on the ground and can ignite dry grass.",

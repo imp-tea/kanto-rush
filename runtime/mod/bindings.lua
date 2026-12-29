@@ -79,7 +79,8 @@ local labels={leftshoulder="LB",rightshoulder="RB",triggerleft="LT",triggerright
   space="Space",tab="Tab",backspace="Bksp",lshift="L Shift",rshift="R Shift",
   paddle1="P1",paddle2="P2",paddle3="P3",paddle4="P4"}
 local compact={dpleft="DL",dpright="DR",dpup="DU",dpdown="DD",start="St",back="Bk",
-  space="Sp",["return"]="En",lshift="LS",rshift="RS",tab="Tab"}
+  space="Sp",["return"]="En",kpenter="NE",lshift="LS",rshift="RS",tab="Tab",
+  lctrl="LC",rctrl="RC",lalt="LA",ralt="RA",pageup="PU",pagedown="PD"}
 function B.label(button,short)
   if not button then return "--" end
   local raw=button:match("^joy(%d+)$")
@@ -87,16 +88,14 @@ function B.label(button,short)
   local name=short and compact[button] or labels[button] or button:upper()
   return short and name:sub(1,3) or name
 end
-function B.display(r,device)
-  local button=value(r,device)
-  if not button and device=="pad" and r.id:match("^key_") then
-    return r.id:match("[wasd]$") and "Left stick" or "Right stick"
-  end
-  return B.label(button)
+function B.physical(id,keyboard,context)
+  return value(byContext[context or "battle"][id],keyboard and "key" or "pad")
 end
 function B.hint(id,keyboard,short,context)
-  local r=byContext[context or "battle"][id]
-  return B.label(value(r,keyboard and "key" or "pad"),short)
+  local button=B.physical(id,keyboard,context)
+  if button=="[" then return "Left bracket" end
+  if button=="]" then return "Right bracket" end
+  return B.label(button,short)
 end
 function B.aimHint(keyboard)
   if not keyboard then return "Right stick" end

@@ -294,6 +294,10 @@ return function(kernel,ground,Terrain)
     end
     return not chance or chance>=1 or chance>0 and self.rng:random()<chance
   end
+  local function thaw(c,base)
+    c.ice,c.wetUnderIce,c.frostUntil,c.frostTeam=nil,nil,nil,nil
+    if base~="water" then c.wet=true end
+  end
   local function heatCell(self,i,px,py,owner,castId,chance,source,generation)
     if source then
       source.heatedCells=source.heatedCells or {}
@@ -307,8 +311,7 @@ return function(kernel,ground,Terrain)
       c.seedTeam=nil;self.growing[i],self.spreadable[i]=nil,nil
     end
     if c and c.ice then
-      c.ice,c.wetUnderIce,c.frostUntil,c.frostTeam=nil,nil,nil,nil
-      if base~="water" then c.wet=true end
+      thaw(c,base)
       self:steam(px,py,2)
     elseif c and (c.wet or c.sludge) then
       c.wet,c.sludge,c.sludgeSkin=nil,nil,nil;self:steam(px,py,2)
@@ -537,7 +540,21 @@ return function(kernel,ground,Terrain)
 
   function G:moveReleased(a,attack,recipe)
     local name=moveName(recipe)
-    if name=="DIG" then
+    if name=="GROWTH" then
+      -- Share watering's one spread per planting, without wetting the soil.
+      local target=attack.supportRecipient or a
+      local team=target.team or target.id
+      self:each(target.x,target.y,32,function(i,x,y)
+        local c=self.cells[i]
+        if c and (c.seedTeam==team or c.grassTeam==team) and
+            not S.wallTime(self.w,target.x,target.y,x-target.x,y-target.y,0) then
+          waterPlant(self,i)
+        end
+      end)
+    elseif name=="SWORDS_DANCE" then
+      local target=attack.supportRecipient or a
+      self:clearWeb(target.x,target.y,24,self.onTornWeb)
+    elseif name=="DIG" then
       self:shatterIce(a.x,a.y,S.config(recipe).range)
     elseif name=="SAND_ATTACK" then
       local tune=S.config(recipe)
@@ -561,7 +578,20 @@ return function(kernel,ground,Terrain)
         end
       end
       attack.onLungeTravel()
-    elseif name=="AROMATHERAPY" then
+    elseif name=="MORNING_SUN" then
+      -- Only thaw the top layer. Webs, plants and any sealed sludge survive.
+      local melted=0
+      self:each(a.x,a.y,S.config(recipe).cleanse_radius,function(i,x,y)
+        local c=self.cells[i]
+        if c and c.ice and not S.wallTime(self.w,a.x,a.y,x-a.x,y-a.y,0) then
+          thaw(c,self:baseAt(i))
+          prune(self,i)
+          -- A puff for every fifth cell keeps a full thaw readable.
+          if melted%5==0 then self:steam(x,y,1) end
+          melted=melted+1
+        end
+      end)
+    elseif name=="AROMATHERAPY" or name=="REFRESH" then
       self:each(a.x,a.y,S.config(recipe).cleanse_radius,function(i,x,y)
         local c=self.cells[i]
         if c and c.sludge and not c.ice and not S.wallTime(self.w,a.x,a.y,x-a.x,y-a.y,0) then

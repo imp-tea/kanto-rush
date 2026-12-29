@@ -262,7 +262,7 @@
     },
     "MOVE_REFRESH": {
       "cost": 15,
-      "description": "After a 0.3 s charge, cure burn, poison, toxic poison, numbness and confusion. Slows and roots remain.",
+      "description": "After a 0.3 s charge, cure burn, poison, toxic poison, numbness and confusion. Clear exposed sludge within 12 pixels. Slows and roots remain.",
       "behavior": {
         "kind": "self",
         "status": null,
@@ -271,6 +271,7 @@
         "rest": null
       },
       "tuning": {
+        "cleanse_radius": 12,
         "range": 0,
         "radius": 0,
         "damage": 0,
