@@ -7,6 +7,9 @@ local Menu = require("src.core.game3.scripting.natives_listmenu")
 local Dex = require("src.core.game3.dex")
 local Data = require("src.core.game3.pokedex_data")
 local Pokemon = require("src.core.game3.pokemon")
+local Bag = require("src.core.game3.bag")
+local Items = require("src.core.game3.constants.firered.items").byName
+local Moves = require("src.core.game3.field_moves")
 local gfx = require("src.core.game3.constants.firered.event_objects").byName
 
 local mansion, center = "FR_POKEMON_MANSION_B1F", "FR_CERULEAN_CITY_POKEMON_CENTER_1F"
@@ -96,13 +99,29 @@ return function(mod, policy, makeIndex)
   mod.events:on("pokemon.evolved", syncMew)
   mod.events:on("pokemon.received", syncMew)
 
-  local function eligible(session, species, entry, national)
+  local function access(session)
+    return {
+      rod0 = Bag.has(session.bag, Items.ITEM_OLD_ROD),
+      rod1 = Bag.has(session.bag, Items.ITEM_GOOD_ROD),
+      rod2 = Bag.has(session.bag, Items.ITEM_SUPER_ROD),
+      water = Moves.hasBadge(session, "SURF") and
+        Moves.partyMoveUser(session.party, "SURF", {session=session}) ~= nil,
+      land = true, rockSmash = true, stationary = true,
+    }
+  end
+  local function eligible(session, species, entry, national, usable)
     local number = Pokemon.national(species)
     if excluded(number) or number > 151 and not national
       or Dex.isSeen(session.dex,species) or Dex.isCaught(session.dex,species) then return end
     local visited = visits(session)
     for _, location in ipairs(entry.locations) do
-      if visited[location.map] then return location end
+      if visited[location.map] then
+        -- Safari swimmers from both water and rod pools can be caught from shore.
+        if location.map:match("^FR_SAFARI_ZONE_") then return location end
+        for method in pairs(entry.methods[location.map]) do
+          if usable[method] then return location end
+        end
+      end
     end
   end
   local function knownNational(session)
@@ -151,11 +170,11 @@ return function(mod, policy, makeIndex)
         return reply("Come see me when you have a POKéDEX. I can help you find wild POKéMON.")
       end
     elseif action == "list" then
-      local offers, national = {}, knownNational(session)
+      local offers, national, usable = {}, knownNational(session), access(session)
       for species, entry in pairs(index()) do
-        if eligible(session,species,entry,national) then offers[#offers+1] = species end
+        if eligible(session,species,entry,national,usable) then offers[#offers+1] = species end
       end
-      if #offers == 0 then return reply("You're up to date! Visit more places, then check back with me.") end
+      if #offers == 0 then return reply("No new reports! Visit more places or come back with a rod or SURF.") end
       table.sort(offers,function(a,b) return Pokemon.name(a) < Pokemon.name(b) end)
       local page = math.min(state.surveyPage,math.ceil(#offers/pageSize))
       local labels, choices = {}, {}
@@ -182,7 +201,7 @@ return function(mod, policy, makeIndex)
     elseif action == "buy" then
       local species = state.surveyChoice
       local entry = species and index(species)
-      local location = entry and eligible(session,species,entry,knownNational(session))
+      local location = entry and eligible(session,species,entry,knownNational(session),access(session))
       if not location then return shop.."-list" end
       if (session.money or 0) < price then return reply("You need ¥500 for a report. Come back anytime!") end
       Dex.setSeen(session.dex,species)

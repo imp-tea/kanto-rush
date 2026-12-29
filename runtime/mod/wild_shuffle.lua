@@ -166,7 +166,7 @@ local function fit(a, b)
 end
 
 function Shuffle.roll(game, policy, seed, existing)
-  local plan = existing or {seed=seed, maps={}, roster=251, omitWildVictreebel=true}
+  local plan = existing or {seed=seed, maps={}, roster=251, omitWildVictreebel=true, pairedHabitats=true}
   local nodes, occupied = populations(game, policy, plan)
   local rng = love.math.newRandomGenerator(seed)
   local counts = {}

@@ -22,7 +22,7 @@ return function(game, policy)
     lastShuffle, lastRoamerMap, lastRoamerSpecies = shuffle, roamerMap, roamerSpecies
     Data.init()
     local locations = {}
-    local function add(map, species)
+    local function add(map, species, method)
       if not locations[map] then
         local def = game.data.maps[map]
         local section = Sections.getInfo(def and def.regionMapSectionId, map)
@@ -33,9 +33,12 @@ return function(game, policy)
       end
       local entry = bySpecies[species]
       if not entry then
-        entry = {maps={}, locations={}, areas={}}
+        entry = {maps={}, locations={}, areas={}, methods={}}
         bySpecies[species] = entry
       end
+      -- A species can use multiple rods or terrain types on one map.
+      entry.methods[map] = entry.methods[map] or {}
+      entry.methods[map][method or "stationary"] = true
       if entry.maps[map] then return end
       local location = locations[map]
       local period = policy.period[species]
@@ -54,7 +57,7 @@ return function(game, policy)
       if pool.map == "FR_ROUTE_21_SOUTH" and pool.method == "land" then return end
       policy.resolvePool(pool, game.session)
       for i, slot in ipairs(pool.slots) do
-        if pool.weights[i] > 0 then add(pool.map, slot.species) end
+        if pool.weights[i] > 0 then add(pool.map, slot.species, pool.method) end
       end
     end)
     for map, species in pairs(policy.stationary) do

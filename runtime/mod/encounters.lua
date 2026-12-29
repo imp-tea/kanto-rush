@@ -138,7 +138,7 @@ E.habitats={
   FR_ROUTE_13          ={land={habitat(70,24,27,2)}},  -- Weepinbell
   FR_SAFARI_ZONE_EAST  ={land={habitat(127,23,28,4),habitat(71,28,32,2)}}, -- Pinsir, Victreebel
   FR_ROUTE_23          ={land={habitat(28,38,42,2)}},  -- Sandslash
-  FR_MT_EMBER_EXTERIOR ={land={habitat(126,34,38,4)}}, -- Magmar
+  FR_MT_EMBER_EXTERIOR ={land={habitat(126,34,38,5)}}, -- Magmar
   FR_FUCHSIA_CITY      ={rod1={habitat(79,15,20,4)}},  -- Slowpoke, Good Rod
   FR_SEAFOAM_ISLANDS_B4F={water={habitat(80,37,40,2)}}, -- Slowbro
   FR_VERMILION_CITY    ={rod1={habitat(120,15,20,4)}}, -- Staryu, Good Rod
@@ -267,8 +267,21 @@ for room=1,14 do
   sevii["FR_FIVE_ISLAND_LOST_CAVE_ROOM"..room]={land=room<=10 and outerCave or innerCave}
 end
 
-function E.addHabitats(pool, plan)
-  addKantoHabitats(pool, plan)
+-- Split the combined share of each pair, including any authored bonus slots.
+-- Keep original indices stable for saved Safari residents.
+local counterpart={}
+for original,guest in pairs({
+  [23]=27, [24]=28, -- Ekans, Arbok
+  [43]=69, [44]=70, -- Oddish, Gloom
+  [58]=37,          -- Growlithe
+  [54]=79, [55]=80, -- Psyduck, Golduck
+  [90]=120,         -- Shellder
+  [123]=127,        -- Scyther
+}) do
+  counterpart[original],counterpart[guest]=guest,original
+end
+
+local function seviiGuests(pool)
   local methods=sevii[pool.map]
   local pair=methods and methods[pool.method=="grass" and "land" or pool.method=="rocks" and "rockSmash" or pool.method]
   if not pair then return end
@@ -282,18 +295,35 @@ function E.addHabitats(pool, plan)
     if not row or (row.species or row[1])~=pair.original then return end
   end
 
+  local guests={}
+  for _,i in ipairs(pair.slots) do guests[i]=pair.guest end
+  return guests
+end
+
+function E.addHabitats(pool, plan)
+  addKantoHabitats(pool, plan)
+  local guests=seviiGuests(pool) or {}
+  -- Old shuffles only assigned residents from their original habitat list.
+  if not plan or plan.pairedHabitats then
+    for i,row in ipairs(pool.slots) do
+      guests[i]=guests[i] or counterpart[row.species or row[1]]
+    end
+  end
+  if not next(guests) then return end
   -- Double the denominator so even a native 1% slot can be divided exactly
   -- by the integer RNG. Never edit the cached FireRed rows or weight arrays.
   local slots,weights={},{}
   for i,row in ipairs(pool.slots) do
     slots[i],weights[i]=row,pool.weights[i]*2
   end
-  for _,i in ipairs(pair.slots) do
-    local guest={}
-    for key,value in pairs(slots[i]) do guest[key]=value end
-    if guest.species then guest.species=pair.guest else guest[1]=pair.guest end
-    weights[i]=pool.weights[i]
-    slots[#slots+1],weights[#weights+1]=guest,weights[i]
+  for i=1,#pool.slots do
+    if guests[i] then
+      local guest={}
+      for key,value in pairs(slots[i]) do guest[key]=value end
+      if guest.species then guest.species=guests[i] else guest[1]=guests[i] end
+      weights[i]=pool.weights[i]
+      slots[#slots+1],weights[#weights+1]=guest,weights[i]
+    end
   end
   pool.slots,pool.weights=slots,weights
 end

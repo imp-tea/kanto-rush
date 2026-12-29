@@ -102,6 +102,55 @@ return function(game)
     print("PASS flying and hovering followers, directional Dugtrio and grounded walk cycles")
   end
   do
+    local Follower=require("src.world.game3.Follower")
+    local Message=require("src.ui.game3.message")
+    local Pokemon=require("src.core.game3.pokemon")
+    local npc=assert(Follower.current())
+    local Audio=require("src.core.game3.audio")
+    local playCry,cries=Audio.playCry,0
+    function Audio.playCry(species,...)
+      assert(species==mon.species)
+      cries=cries+1
+      return playCry(species,...)
+    end
+    local x,y,facing=npc.cellX,npc.cellY,Player.facing
+    local nickname,friendship=mon.nickname,mon.friendship
+    npc.cellX,npc.cellY=Player.cellX,Player.cellY+1
+    npc.px,npc.py=npc.cellX*16,npc.cellY*16
+    Player.facing="up"
+    press("a")
+    assert(not Message.open)
+    Player.facing="down"
+    npc.hidden=true
+    press("a")
+    assert(not Message.open)
+    assert(cries==0)
+    npc.hidden=false
+    mon.nickname="BUDDY"
+    for _,band in ipairs({
+      {0,0,"simply detests"}, {1,49,"very wary"}, {50,99,"not very used"},
+      {100,149,"getting used"}, {150,199,"likes you"}, {200,254,"very happy"}, {255,255,"adores you"},
+    }) do
+      for value=band[1],band[2],math.max(1,band[2]-band[1]) do
+        local before=cries
+        mon.friendship=value
+        if value==255 then mon.nickname=nil end
+        press("a")
+        assert(cries==before+1)
+        assert(Message.open and npc.facing=="up","Follower did not answer at "..value)
+        local text=table.concat(Message._pages," "):gsub("%s+"," ")
+        assert(text:find(mon.nickname or Pokemon.name(mon.species),1,true) and text:find(band[3],1,true),text)
+        waitFor("closing follower dialogue",function() return not Message.open end,function() press("a") end)
+        assert(mon.friendship==value and cries==before+1)
+      end
+    end
+    Audio.playCry=playCry
+    mon.nickname,mon.friendship=nickname,friendship
+    npc.cellX,npc.cellY,npc.px,npc.py=x,y,x*16,y*16
+    Player.facing=facing
+    print("PASS one cry per follower friendship dialogue, all band edges, hidden and facing checks")
+  end
+  do
     local Start=require("src.ui.game3.start_menu")
     local Options=require("src.ui.game3.option_menu")
     Start.show({game=game,session=session})

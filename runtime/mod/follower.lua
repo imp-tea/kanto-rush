@@ -17,6 +17,16 @@ for _,dex in ipairs({
  72,73,116,117,118,119,129,170,171,211,223,226,230, -- fins and tentacles
 }) do idle[dex]=true end
 
+local function friendshipMessage(name,value)
+ if value>=255 then return name.." adores you! It can't possibly love you any more!" end
+ if value>=200 then return name.." seems to be very happy! It obviously loves you." end
+ if value>=150 then return name.." likes you quite a lot!" end
+ if value>=100 then return name.."'s getting used to you. It seems to believe in you." end
+ if value>=50 then return name.."'s not very used to you yet. It neither loves nor hates you." end
+ if value>=1 then return name.." is very wary. It doesn't like you much at all." end
+ return name.." simply detests you. Doesn't that make you uncomfortable?"
+end
+
 -- Uses the engine's trail actor and the user's imported PMD sprite pack.
 return function(mod,placement,library)
  local Follower=require('src.world.game3.Follower')
@@ -44,6 +54,31 @@ return function(mod,placement,library)
   if dex==201 then return byName[unownKey(mon.personality)] end
   return byDex[dex]
  end
+ -- Give NPCs, signs, items and field moves first refusal on the facing tile.
+ mod.events:on("game.ready",function()
+  local Field=require("src.core.game3.field")
+  local Runtime=require("src.core.game3.runtime")
+  local Space=require("src.core.game3.scripting.space")
+  local Audio=require("src.core.game3.audio")
+  local Message=require("src.ui.game3.message")
+  local interact=Field.interact
+  local directions={up={0,-1,"down"},down={0,1,"up"},left={-1,0,"right"},right={1,0,"left"}}
+  function Field.interact(game)
+   if interact(game) then return true end
+   if not Field.running or Field.locked or Runtime.uiBusy() or not Space.active
+    or (Space.vm and Space.vm:isRunning()) or Player.moving or Player.boulderPush then return false end
+   local dir=directions[Player.facing]
+   local npc=dir and Follower.at(nil,Player.cellX+dir[1],Player.cellY+dir[2])
+   if not npc or npc.hidden then return false end
+   local session=Field.getSession()
+   local mon=session and session.party and session.party[1]
+   if not entryFor(mon) or (mon.hp or 0)<=0 then return false end
+   npc.facing=dir[3]
+   Audio.playCry(mon.species)
+   Message.show(friendshipMessage(Pokemon.displayName(mon),Pokemon.friendshipOf(mon)))
+   return true
+  end
+ end)
  local function spriteFor(entry,shiny)
   local dex=entry.sprite.dexNumber
   local metadata=assert(mod.packs:metadata('pmd_red','sprites',entry.id))

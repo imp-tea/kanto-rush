@@ -100,11 +100,28 @@ These percentages are base shares within the indicated method in an unrandomized
 | Shuckle | Seven Island Sevault Canyon | Rock Smash | 25–35 | 12% |
 | Smeargle | Seven Island Sevault Canyon Entrance | Grass | 20–30 | 8% |
 
+## Pokémon that share habitats
+
+In a regular game, both Pokémon in each pair appear in the same places, at the same levels and with the same base chance. For example, on Route 24, Bellsprout and Oddish each have a **14.5%** share of grass encounters by day. At night, Sunkern leaves the pool and each rises to about **16.1%** before miss streaks.
+
+| Pair | Where to look | Base share for each |
+|---|---|---|
+| Bellsprout and Oddish | Grass on Routes 5, 6, 7, 12–15, 24 and 25, plus Cape Brink, Bond Bridge, Berry Forest and Water Path | 12.5% on Route 5, 17.5% on Route 14 |
+| Weepinbell and Gloom | Grass on Routes 12–15 and the same four island locations | 3.5% on Route 13 |
+| Sandshrew and Ekans | Grass on Routes 4, 8–11 and 23 | 19.5% on Route 11 |
+| Sandslash and Arbok | Route 23 and all three floors of Victory Road | 3.5% on Route 23, 2.5% in Victory Road |
+| Vulpix and Growlithe | Routes 7 and 8 and Pokémon Mansion | 5% on Route 7, 12% on Route 8, 7.5% in the mansion |
+| Pinsir and Scyther | Safari Zone grass | 2% in Center, 2.5% in East |
+| Slowpoke and Psyduck | Surf or fish in Fuchsia City, among other locations | 50% surfing, 2% with the Good Rod |
+| Slowbro and Golduck | Seafoam Islands B4F, among other locations | 7.5% walking, 1.5% surfing |
+| Staryu and Shellder | Fish in Vermilion City, among other locations | 2% with the Good Rod, 20% with the Super Rod |
+
+Magmar and Electabuzz each have a **5%** chance in their own habitats. Look for Magmar outside Mt. Ember and Electabuzz in the Power Plant. Existing shuffled saves keep their original resident lists. New shuffles can move each member of a pair independently.
+
 ## Added habitat slots
 
 | Pokémon | Where | Method | Level | Base share |
 |---|---|---|---|---|
-| Bellsprout | Route 24 | Grass | 10–12 | 4% |
 | Bulbasaur | Route 25 | Grass | 10–12 | 4% |
 | Charmander | Route 4 | Grass | 8–10 | 4% |
 | Eevee | Route 7 | Grass | 18–20 | 4% |
@@ -113,20 +130,12 @@ These percentages are base shares within the indicated method in an unrandomized
 | Hitmonlee | Victory Road 2F | Floor | 40–44 | 2% |
 | Jynx | Seafoam Islands B3F | Floor | 30–34 | 3% |
 | Lickitung | Three Island Berry Forest | Grass | 32–36 | 4% |
-| Magmar | Mt. Ember Exterior | Grass | 34–38 | 4% |
+| Magmar | Mt. Ember Exterior | Grass | 34–38 | 5% |
 | Mr. Mime | Route 5 | Grass | 12–15 | 3% |
 | Ninetales | Pokémon Mansion 3F | Floor | 32–36 | 2% |
-| Pinsir | Safari Zone East | Grass | 23–28 | 4% |
-| Sandshrew | Route 11 | Grass | 12–15 | 4% |
-| Sandslash | Route 23 | Grass | 38–42 | 2% |
-| Slowbro | Seafoam Islands B4F | Surf | 37–40 | 2% |
-| Slowpoke | Fuchsia City | Good Rod | 15–20 | 4% |
 | Squirtle | Route 6 | Grass | 12–14 | 4% |
 | Starmie | Cinnabar Island | Super Rod | 30–35 | 2% |
-| Staryu | Vermilion City | Good Rod | 15–20 | 4% |
 | Victreebel | Safari Zone East | Grass | 28–32 | 2% |
-| Vulpix | Route 8 | Grass | 16–18 | 4% |
-| Weepinbell | Route 13 | Grass | 24–27 | 2% |
 
 The Safari Zone East grass entries feed the park’s land wildlife pool. Look for a visible resident there. [Safari encounters](safari.md)
 
@@ -163,6 +172,6 @@ Ordinary random checks that FireRed accepts have a further 50% admission roll. W
 
 An ordinary group can contain two or three wild Pokémon. At or below the top level of the pool the base chances are 12% for two and 3% for three. Each level above that maximum adds 1.2 and 0.4 percentage points, capped at 30% and 10%. Repel or insufficient clear space can reduce the group. Scripted and roaming opponents fight alone. Cycle targets before throwing a ball. After a catch or knockout the surviving opponents can keep fighting.
 
-**In-game lookup.** The scientist in Cerulean Pokémon Center sells habitat reports for ¥500. A report adds a *seen* entry for a species from a visited map. Open the species’ Pokédex entry and press A for Area. Use left/right to page through the Kanto and Sevii maps with habitat markers and the list of exact routes, rooms and floors. A location without a native map marker, such as Navel Rock, still appears by name. The Town Map in the Bag is for navigation.
+**In-game lookup.** The scientist in Cerulean Pokémon Center sells habitat reports for ¥500. A report adds a *seen* entry for a species from a visited map. If the only way to find it on visited maps is by fishing or surfing, bring [the right rod or a party that can use Surf](quests.md#the-surveyor-porygon-and-mew). Open the species’ Pokédex entry and press A for Area. Use left/right to page through the Kanto and Sevii maps with habitat markers and the list of exact routes, rooms and floors. A location without a native map marker, such as Navel Rock, still appears by name. The Town Map in the Bag is for navigation.
 
 [Added slots and Sevii pairings](../../runtime/mod/encounters.lua) · [Miss weighting](../../runtime/mod/wild_frequency.lua) · [Group size](../../runtime/mod/wild_groups.lua) · [Roamers](../../runtime/mod/roaming_beasts.lua)

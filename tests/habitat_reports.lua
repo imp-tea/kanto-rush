@@ -81,6 +81,49 @@ return function(game)
     return type(action) == "table" and action.fn or action
   end
   local survey = command(shop)
+  do
+    local Bag = require("src.core.game3.bag")
+    local items = require("src.core.game3.constants.firered.items").byName
+    local session = newSave()
+    activate(session)
+    local ctx = {runner={ctx=Ctx.new(), store=session}}
+    Flags.setFlag(session,nil,Flags.IDS.SYS_POKEDEX_GET,true)
+    session.modData.kantoVisitedMaps = {FR_VERMILION_CITY=true, FR_ROUTE_6=true}
+    local function offers()
+      assert(not survey(ctx,"start"))
+      assert(not survey(ctx,"list") and Menu.isOpen())
+      local names = {}
+      for _,name in ipairs(Menu.labels) do names[name]=true end
+      Menu.cancel()
+      return function(id) return names[Pokemon.name(id)] end
+    end
+    local has = offers()
+    assert(has(69) and not has(183) and not has(223) and not has(120) and not has(54))
+    session.modData.kantoVisitedMaps.FR_SAFARI_ZONE_EAST = true
+    assert(offers()(54)) -- Swimmers can be caught from shore.
+    session.modData.kantoVisitedMaps.FR_SAFARI_ZONE_EAST = nil
+    assert(Bag.add(session.bag,items.ITEM_OLD_ROD,1))
+    has = offers()
+    assert(has(223) and not has(120) and not has(54))
+    assert(Bag.add(session.bag,items.ITEM_GOOD_ROD,1))
+    assert(offers()(120))
+    assert(Bag.remove(session.bag,items.ITEM_GOOD_ROD,1))
+    session.money = 500
+    ctx.runner.ctx.surveyChoice = 120
+    assert(survey(ctx,"buy")==shop.."-list" and session.money==500 and not Dex.isSeen(session.dex,120))
+    assert(Bag.add(session.bag,items.ITEM_SUPER_ROD,1))
+    has = offers()
+    assert(has(120) and has(54) and not has(183))
+    assert(require("src.core.game3.party").giveMon(session,7,30))
+    Pokemon.replaceMove(session.party[1],4,57)
+    assert(not offers()(183))
+    Flags.setFlag(session,nil,Flags.IDS.FLAG_BADGE05_GET,true)
+    assert(offers()(183))
+    session.party = {}
+    assert(not offers()(183))
+    print("PASS survey reports follow each rod, alternate methods, Surf user and badge")
+  end
+
   local function purchase(session, species)
     activate(session)
     local ctx = {runner={ctx=Ctx.new(), store=session}}
@@ -155,8 +198,8 @@ return function(game)
   end
 
   -- Buy a night-only report and an all-day one from two different layouts.
-  local normal, first, second = newSave(), newSave(2), newSave(1)
-  for _, example in ipairs({{normal,165}, {first,163}, {second,231}}) do
+  local normal, first, second = newSave(), newSave(1), newSave(2)
+  for _, example in ipairs({{normal,165}, {first,163}, {second,69}}) do
     local session, id = unpack(example)
     checkIndex(session)
     purchase(session, id)

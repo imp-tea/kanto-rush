@@ -97,6 +97,7 @@ Use the left stick or D-pad to navigate the title menu, the Start menu and the C
 |---|---|---|
 | Walk Red | Left stick or D-pad | WASD or arrow keys |
 | Talk, inspect or confirm / back out of a menu | A / B | Enter, Z or Space / X or Backspace |
+| Face your follower one tile away and check friendship | A | Enter, Z or Space |
 | Open the Start menu | Start (Menu) | Esc or keypad Enter |
 | Open party | RB | Esc → Pokémon |
 | Open the lead Pokémon’s Known Moves | LB or Y | M |
@@ -105,6 +106,8 @@ Use the left stick or D-pad to navigate the title menu, the Start menu and the C
 | Save or reload in the field | In-game save menu / Continue from title | F1 saves, F2 reloads |
 
 When you stop walking, Murkrow keeps flapping, Gastly’s vapors drift and Charmander’s tail flame flickers. Dugtrio follows you with all three heads visible above a small mound.
+
+To check friendship, stop walking and tap the direction toward your follower. Press Confirm. Your follower plays its cry as the friendship message opens. The message changes at 1, 50, 100, 150, 200 and 255 friendship. “Adores you” means friendship is at its maximum. Talking leaves friendship unchanged.
 
 Practice requires a healthy, visible lead follower and room to deploy. While you control your Pokémon, its species and [Speed stat](battle.md#does-speed-matter) set the same walking pace as in battle. Try your four moves against the ground or cover, then press your Practice button again or use Pause to return. If you also use the Practice button to move, aim or attack, use Pause to return. The camera pans back to Red while your Pokémon runs to its follower position. If the path is blocked, it fades back into place.
 

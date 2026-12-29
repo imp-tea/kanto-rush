@@ -14,7 +14,7 @@ return function(game)
   local opening = {FR_VIRIDIAN_FOREST=true, FR_ROUTE_1=true, FR_ROUTE_2=true, FR_ROUTE_22=true, FR_ROUTE_3=true}
   local pools = {}
   policy.eachWildPool(function(pool, variant)
-    policy.addHabitats(pool, {omitWildVictreebel=true})
+    policy.addHabitats(pool, {omitWildVictreebel=true, pairedHabitats=true})
     pool.section = Sections.getInfo(game.data.maps[pool.map].regionMapSectionId, pool.map).id
     pool.locked = variant or pool.map:find("_CHAMBER$") or pool.map:find("POKEMON_TOWER") or pool.map:find("SSANNE")
     pools[#pools+1] = pool
@@ -405,21 +405,38 @@ return function(game)
   end
   verifyInstalledRoster()
   -- Check every authored share and trace the acquisition graph through the ROM evolutions.
+  local function shares(p)
+    local result,total={},0
+    for i,row in ipairs(p.slots) do
+      result[row.species]=(result[row.species] or 0)+p.weights[i]
+      total=total+p.weights[i]
+    end
+    for id,w in pairs(result) do result[id]=w*100/total end
+    return result
+  end
+  local pairsById={[23]=27,[24]=28,[43]=69,[44]=70,[58]=37,[54]=79,[55]=80,[90]=120,[123]=127}
+  local paired={}
+  for a,b in pairs(pairsById) do paired[a],paired[b]=true,true end
   local caught = {}
   policy.eachWildPool(function(pool)
+    local legacy={map=pool.map,method=pool.method,slots=pool.slots,weights=pool.weights}
+    policy.addHabitats(legacy,{})
     policy.addHabitats(pool)
-    local total=0
-    for _,w in ipairs(pool.weights) do total=total+w end
+    local before,after=shares(legacy),shares(pool)
+    for a,b in pairs(pairsById) do
+      assert(after[a]==after[b] and (after[a] or 0)*2==(before[a] or 0)+(before[b] or 0),pool.map.." "..a)
+    end
+    if pool.map=="FR_ROUTE_24" and pool.method=="land" then
+      assert(before[69]==4 and after[69]==14.5)
+    end
+    if after[125] or after[126] then assert((after[125] or after[126])==5) end
     for i,row in ipairs(pool.slots) do
       assert(row.species<=251 and pool.weights[i]>0)
       caught[row.species]=true
     end
     for _,entry in ipairs((policy.habitats[pool.map] or {})[pool.method] or {}) do
-      local share=0
-      for i,row in ipairs(pool.slots) do
-        if row.species==entry.species then share=share+pool.weights[i] end
-      end
-      assert(share*100/total==entry.weight, pool.map.." "..entry.species)
+      assert(before[entry.species]==entry.weight, pool.map.." "..entry.species)
+      if not paired[entry.species] then assert(after[entry.species]==entry.weight) end
     end
   end)
   assert(size(caught)==161)
