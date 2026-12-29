@@ -93,22 +93,35 @@ return function(game)
   end
 
   local Schema=require("src.core.game3.save_schema_firered")
-  local session=Schema.newGame({name="LEAF",gender=1})
-  require("src.mods.Runtime").emit("save.created",{game=game,save=session})
-  assert(require("src.core.game3.party").giveMon(session,8,26))
-  session.map,session.x,session.y,session.facing="FR_ROUTE_6",12,33,"right"
-  game:_enterField(session,"continue")
-  local function frames(n) for _=1,n do coroutine.yield() end end
-  game.driverSpeed=6;frames(45)
-  local Stack=require("src.ui.game3.stack")
-  local s
-  for i=1,720 do
-    if i%12==1 then game:gamepadpressed(nil,"a") end
-    if i%12==2 then game:gamepadreleased(nil,"a") end
-    frames(1)
-    if Stack.top() and Stack.top().id=="kanto_field_battle" then s=Stack.top().mod;break end
+  do
+    local groups=module("wild_groups")()
+    for _,case in ipairs({{1,10,1},{10,10,1},{15,15,1.5},
+      {20,20+5/9,2+7/9},{25,25+20/9,2.5+28/9},{30,35,10},{100,35,10}}) do
+      local two,three=groups.chances(case[1],10)
+      assert(math.abs(two*100-case[2])<1e-6 and math.abs(three*100-case[3])<1e-6)
+    end
+    print("PASS wild group base odds, nonlinear level scaling and caps")
   end
-  assert(s and s.trainerId==146 and s.opponents[2].species==20 and s.opponents[2].level==16)
+  local function frames(n) for _=1,n do coroutine.yield() end end
+  local Stack=require("src.ui.game3.stack")
+  local function routeSixBattle()
+    local session=Schema.newGame({name="LEAF",gender=1})
+    require("src.mods.Runtime").emit("save.created",{game=game,save=session})
+    assert(require("src.core.game3.party").giveMon(session,8,26))
+    session.map,session.x,session.y,session.facing="FR_ROUTE_6",12,33,"right"
+    game:_enterField(session,"continue")
+    game.driverSpeed=6;frames(45)
+    local s
+    for i=1,720 do
+      if i%12==1 then game:gamepadpressed(nil,"a") end
+      if i%12==2 then game:gamepadreleased(nil,"a") end
+      frames(1)
+      if Stack.top() and Stack.top().id=="kanto_field_battle" then s=Stack.top().mod;break end
+    end
+    assert(s and s.trainerId==146 and s.opponents[2].species==20 and s.opponents[2].level==16)
+    return session,s
+  end
+  local session,s=routeSixBattle()
   local w,stage=s.world,s.ground
   local a,b=w.actors[1],w.actors[2]
   assert(a.maxStamina==stamina.stats(s.mon) and a.maxStamina>100)
@@ -2825,6 +2838,52 @@ return function(game)
   end
   assert(not Stack.top() and not require("src.core.game3.field").isLocked())
   print("PASS blocked mandatory replacement returns control")
+  local function routeOneWild()
+    local save=Schema.newGame({name="LEAF"})
+    local Runtime=require("src.core.game3.runtime")
+    require("src.mods.Runtime").emit("save.created",{game=game,save=save})
+    assert(require("src.core.game3.party").giveMon(save,8,26))
+    save.map,save.x,save.y="FR_ROUTE_1",12,24
+    game:_enterField(save,"continue")
+    frames(45)
+    local enc=assert(require("src.core.game3.encounters").rollSweetScent(save.map,"land"))
+    assert(require("src.core.game3.battle_bridge").startWild(Runtime._mod,game,enc,{}))
+    local fight=assert(Stack.top().mod)
+    assert(fight.world and not fight.trainerId)
+    for _=1,600 do
+      if not fight.wildIntro and not fight.transfer then break end
+      frames(1)
+    end
+    return save,fight
+  end
+  for _,case in ipairs({{routeSixBattle,37},{routeSixBattle,1000},{routeOneWild,1000}}) do
+    local cash=case[2]
+    local save,fight=case[1]()
+    save.money=cash
+    fight.introPrompt,fight.intro,fight.staticCamera=nil,0,true
+    fight.world.actors[1].hp,fight.world.winner=0,2
+    local function confirm()
+      game:gamepadpressed(nil,"a")
+      game:gamepadreleased(nil,"a")
+    end
+    for _=1,360 do
+      if fight.lossSpeech then break end
+      if not fight.lossRead then confirm() end
+      frames(1)
+    end
+    local amount=math.min(cash,26*4*2)
+    assert(fight.lossSpeech and fight.pages[fight.page]=="You lost $"..amount.."!")
+    assert(save.money==cash and fight.blackout==0)
+    confirm()
+    for _=1,360 do
+      frames(1)
+      if save.money~=cash then break end
+    end
+    assert(save.money==cash-amount)
+    print("PASS loss message matches deduction",fight.trainerId and "trainer" or "wild",amount)
+    -- Finish the home recovery script before starting another save.
+    for _=1,30 do confirm();frames(12) end
+  end
   assert(love.filesystem.write("battle_rules-verified.txt","ok"))
   love.event.quit(0)
 end

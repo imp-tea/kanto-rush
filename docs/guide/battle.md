@@ -9,6 +9,8 @@
 3. Watch the opponent begin an attack. Step to the side of its path or dodge with A / Space. Leave **10 stamina** for a dodge. While a move is cooling down you can reposition or use another ready move.
 4. After the battle, open the lead’s **Known Moves** with LB or M. Highlight a move to read it or put it on an input. Press X on an open stretch of the overworld to try your follower’s moves. Press X again to return to Red. [Controls and settings](controls.md)
 
+If you lose money after a trainer or wild battle, the last message before you black out shows the amount. The amount depends on your badges and your highest-level party Pokémon. You can only lose as much as you have.
+
 ## How the battle camera follows you
 
 **Start → Option → Battle Options → Battle Camera** lets you choose **Dynamic** (the default) or **Static**. Static keeps the usual map zoom throughout the fight and skips knockout close-ups.

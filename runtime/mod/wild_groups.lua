@@ -8,8 +8,10 @@ return function(S,ground,AI,policy,library)
  local Song=require('src.core.game3.song_ids')
  local G={}
  function G.chances(lead,maximum)
-  local over=math.max(0,lead-maximum)
-  return math.min(.30,.12+over*.012),math.min(.10,.03+over*.004)
+  local over=math.min(20,math.max(0,lead-maximum))
+  -- Keep the first five levels gentle, then accelerate to 35% / 10% at +20.
+  local boost=(math.max(0,over-5)/15)^2
+  return (.10+over*.01)+.05*boost,(.01+over*.001)+.07*boost
  end
  function G.rows(game,enc,lead)
   local rows={enc.foe}

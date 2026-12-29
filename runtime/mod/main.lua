@@ -901,6 +901,19 @@ local function update(s,dt)
       chooseReplacement(s)
       return
     end
+    -- Use the party's current levels, including any gained during the fight.
+    -- The bridge alone deducts the money after the blackout.
+    if s.lossParty then
+      local session=s.game.session
+      local bridge=require("src.core.game3.battle_bridge")
+      local penalty=bridge.calcMoneyLossFrlg({party=s.lossParty,flags=session.flags},s.game.save)
+      local lost=math.min(penalty,session.money or 0)
+      s.lossParty=nil
+      if lost>0 then
+        s.victoryPages=s.victoryPages or {}
+        table.insert(s.victoryPages,"You lost $"..lost.."!")
+      end
+    end
     if s.victoryPages and not s.victoryRead then
       s.victoryRead=true;s.lossSpeech=true;s.pages=s.victoryPages;s.page=1
       s.endAge=0
@@ -1305,6 +1318,10 @@ local function openEncounter(nextHook,game,enc)
       s.pages[s.prizePage]="You won $"..math.min(s.prize*(s.amuletCoin and 2 or 1),Prize.MAX_MONEY-game.session.money).."!"
     end
     if enc.earlyRival and enc.victoryText then s.victoryPages=dialoguePages(enc.victoryText)end
+  end
+  local healsAfter=enc.earlyRival and (tonumber(enc.rivalFlags) or 0)%2==1
+  if not (enc.noWhiteout or healsAfter or enc.trainerTower or enc.dojo or enc.lab or enc.safari) then
+    s.lossParty=enc.party
   end
   s.brain=s.brains and s.brains[2]or wild.new(b,nil,nil,s.leaderTuning)
   if s.group and not tid then s.introText="A group of "..#s.opponents.." wild Pokemon attacks!"end

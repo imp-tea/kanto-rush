@@ -170,7 +170,17 @@ See [quest gates and tickets](quests.md) for the ferry and both fossils. For cat
 
 Ordinary random checks that FireRed accepts have a further 50% admission roll. Within a map, each eligible species that you miss gains a relative weight multiplier of 1.08 per miss. Seeing the species clears its streak. Switching rods changes which species can accrue misses. A species in more than one habitat on that map shares its history. These are relative weights, so doubling a weight would not automatically double the final percentage.
 
-An ordinary group can contain two or three wild Pokémon. At or below the top level of the pool the base chances are 12% for two and 3% for three. Each level above that maximum adds 1.2 and 0.4 percentage points, capped at 30% and 10%. Repel or insufficient clear space can reduce the group. Scripted and roaming opponents fight alone. Cycle targets before throwing a ball. After a catch or knockout the surviving opponents can keep fighting.
+An ordinary group can contain two or three wild Pokémon. The game compares your first healthy non-Egg Pokémon with the highest wild level available for that encounter method and time of day. The odds rise gradually for the first five levels above that maximum, then climb faster until both reach their caps at 20 levels above it.
+
+| Lead level above the wild maximum | Two opponents | Three opponents |
+|---|---:|---:|
+| At or below | 10% | 1% |
+| +5 | 15% | 1.5% |
+| +10 | 20.6% | 2.8% |
+| +15 | 27.2% | 5.6% |
+| +20 or more | 35% | 10% |
+
+Repel or insufficient clear space can reduce the group. Scripted and roaming opponents fight alone. Cycle targets before throwing a ball. After a catch or knockout the surviving opponents can keep fighting.
 
 **In-game lookup.** The scientist in Cerulean Pokémon Center sells habitat reports for ¥500. A report adds a *seen* entry for a species from a visited map. If the only way to find it on visited maps is by fishing or surfing, bring [the right rod or a party that can use Surf](quests.md#the-surveyor-porygon-and-mew). Open the species’ Pokédex entry and press A for Area. Use left/right to page through the Kanto and Sevii maps with habitat markers and the list of exact routes, rooms and floors. A location without a native map marker, such as Navel Rock, still appears by name. The Town Map in the Bag is for navigation.
 
