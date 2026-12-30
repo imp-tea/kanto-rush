@@ -24,7 +24,7 @@ For help in the game, open **Start → [Tips](controls.md#on-foot)** on foot. Ch
 
 | I want to… | Open |
 |---|---|
-| Meet, battle or trade with a friend | [Private Union Room](controls.md#private-union-room) · [Battling a friend](controls.md#battling-a-friend) · [Trading Pokémon](controls.md#trading-pokémon) |
+| Meet, walk, battle or trade with a friend | [Private Union Room](controls.md#private-union-room) · [Adventure Together](controls.md#adventure-together) · [Exploring together](controls.md#exploring-together) · [Co-op trainers](controls.md#co-op-trainer-battles) · [Pewter to Cerulean](controls.md#pewter-to-cerulean) · [Battling a friend](controls.md#battling-a-friend) · [Trading Pokémon](controls.md#trading-pokémon) |
 | Prepare for a Gym, rival, League battle or rematch | [Gym leaders, rivals and bosses](bosses.md) |
 | Find a changed room, route, doorway or trainer position | [Edited map atlas · 47 layouts](maps.md) |
 | Check the clock or find Pokémon that only appear at certain hours | [Day and night](encounters.md#day-and-night) |

@@ -138,6 +138,53 @@ return function(game)
       assert(victreebel and victreebel.maps.FR_SAFARI_ZONE_EAST)
     end
   end
+  -- Compare the transmitted pairs with the game's actual land pools.
+  -- The receiver has no access to the host's shuffle or clock.
+  local function verifyCoop(plan)
+    local H=module("union_habitats")
+    local clock=module("world_clock")
+    local Runtime=require("src.core.game3.runtime")
+    local Encounters=require("src.core.game3.encounters")
+    local session={modData={kantoWildShuffle=plan}}
+    Runtime.session,game.session=session,session
+    local function ignore() end
+    policy.frequency=module("wild_frequency")({hooks={wrap=ignore},events={on=ignore}},policy)
+    function policy.resolvePool(pool,s)
+      policy.addHabitats(pool,s.modData.kantoWildShuffle)
+      shuffle.apply(pool,s.modData.kantoWildShuffle)
+    end
+    function policy.activeWeights(pool,s)
+      return policy.periodWeights(pool,clock.isDay(s) and "Day" or "Night")
+    end
+    for _,hour in ipairs({11,22}) do
+      session.modData.kantoTime=hour*3600
+      for _,area in ipairs({"ROUTE_1","ROUTE_2","VIRIDIAN_FOREST","ROUTE_3","ROUTE_4","MT_MOON_1F",
+          "MT_MOON_B1F","MT_MOON_B2F","ROUTE_24","ROUTE_25"}) do
+        local map="FR_"..area
+        local live=assert(Encounters.rollSweetScent(map,"land").wildPool)
+        for roll=1,16 do
+          local wire=H.roll(policy,session,map)
+          local pair=assert(H.decode(wire,policy,map),map.." "..wire)
+          assert(#pair==2 and pair.shuffled==(plan~=nil))
+          for _,mon in ipairs(pair) do
+            local found=false
+            for i,row in ipairs(live.slots) do
+              if live.weights[i]>0 and row.species==mon.species and row.minLevel<=mon.level and row.maxLevel>=mon.level then
+                found=true
+              end
+            end
+            assert(found,map.." invalid encounter "..wire)
+          end
+          H.record(policy,session,map,pair.species)
+        end
+      end
+    end
+    for _,wire in ipairs({"10031304","100313042","ff0313040","106413041","960313040"}) do
+      assert(not H.decode(wire,policy,"FR_ROUTE_1"))
+    end
+    assert(not H.decode("100313040",policy,"FR_CERULEAN_CITY_GYM"))
+    print("PASS co-op wild doubles through Misty, day and night",plan and "shuffled" or "regular")
+  end
   local function verifyPeriods()
     local Events = require("src.mods.Runtime")
     local Runtime = require("src.core.game3.runtime")
@@ -493,6 +540,7 @@ return function(game)
     if seed <= 3 then
       assert(encode(plan) == encode(shuffle.roll(game,policy,seed)))
       verifyLivePools(plan)
+      if seed==1 then verifyCoop(plan) end
     end
     total, lowest, highest = total + early, math.min(lowest,early), math.max(highest,early)
   end
@@ -502,6 +550,7 @@ return function(game)
   verifyCatchRates()
   verifyEarlyCatches()
   verifyLivePools(nil)
+  verifyCoop(nil)
   assert(total/256 > original)
   assert(inspectResidents(nil) == baseline, "Modified the original pools")
   print("PASS 256 seeds", #pools.." pools", species.." original wild species", "opening baseline", original,

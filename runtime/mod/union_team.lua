@@ -11,15 +11,16 @@ local function copy(t)
   return out
 end
 
-return function(Check,Loadout)
+return function(Check,Loadout,Supplies)
   local Team={}
-  function Team.pack(session)
-    local rows={}
+  function Team.pack(session,coop)
+    local rows,ready={},false
     local data=session.modData
     local scratch={bag=session.bag,modData={kantoTrainingMachines=data.kantoTrainingMachines,
       kantoLearnedMoves={},kantoLoadouts={},kantoExplicitLoadouts={}}}
     for _,mon in ipairs(session.party) do
-      if mon.hp>0 and not Pokemon.isEgg(mon) and not mon.isBadEgg and not mon.badEgg then
+      if (coop or mon.hp>0) and not Pokemon.isEgg(mon) and not mon.isBadEgg and not mon.badEgg then
+        ready=ready or mon.hp>0
         local id=Loadout.identity(mon)
         for _,field in ipairs({"kantoLearnedMoves","kantoLoadouts","kantoExplicitLoadouts"}) do
           scratch.modData[field][id]=copy((data[field] or {})[id])
@@ -31,21 +32,27 @@ return function(Check,Loadout)
         rows[#rows+1]={mon=Protocol.packMon3(mon),moves=moves,passive=passive and passive.id}
       end
     end
-    assert(#rows>0 and #rows<=6,"No eligible party")
-    local text=Protocol.canonical(rows)
+    assert(ready and #rows<=6,"No eligible party")
+    local text=Protocol.canonical(coop and {rows,Supplies.pack(session,coop)} or rows)
     assert(#text<=20000)
     return text
   end
 
   function Team.read(text,rules)
     local rows=assert(Json.decode(text,20000))
-    assert(type(rows)=="table" and #rows>=1 and #rows<=6)
     assert(Protocol.canonical(rows)==text)
-    local team,seen={},{}
+    local bag
+    if rules.coop then
+      assert(type(rows)=="table" and #rows==2)
+      rows,bag=rows[1],Supplies.read(rows[2],rules)
+    end
+    assert(type(rows)=="table" and #rows>=1 and #rows<=6)
+    local team,seen,ready={},{},false
     for i,row in ipairs(rows) do
       local mon=Check.mon(row.mon)
       local id=Loadout.identity(mon)
-      assert(mon.hp>0 and not seen[id])
+      assert((rules.coop or mon.hp>0) and not seen[id])
+      ready=ready or mon.hp>0
       seen[id]=true
       if row.passive~=nil then
         assert(type(row.passive)=="string")
@@ -65,7 +72,26 @@ return function(Check,Loadout)
       mon.unionMoves=moves
       team[i]=mon
     end
-    return team
+    assert(ready,"No conscious Pokemon")
+    return team,bag
+  end
+  -- Apply Level Sync only to freshly decoded copies. Never inspect a
+  -- different local party when rebuilding the prediction simulation.
+  function Team.sync(host,guest)
+    local levels={}
+    for _,mon in ipairs(host) do if mon.hp~=0 then levels[#levels+1]=mon.level end end
+    table.sort(levels,function(a,b) return a>b end)
+    local cap=math.min(100,2+math.ceil((levels[1]+(levels[2] or 0)+(levels[3] or 0))/math.min(3,#levels)))
+    for _,mon in ipairs(guest) do
+      if mon.level>cap then
+        local ratio,hp=cap/mon.level,mon.hp/mon.maxHp
+        mon.level=cap
+        for k,v in pairs(mon.evs) do mon.evs[k]=math.floor(v*ratio) end
+        Pokemon.applyStats(mon)
+        mon.hp=hp==0 and 0 or math.max(1,math.floor(hp*mon.maxHp+.5))
+      end
+    end
+    return cap
   end
   return Team
 end

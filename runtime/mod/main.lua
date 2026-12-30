@@ -399,7 +399,14 @@ mod.hooks:wrap("exp.gain",function(nextHook,ctx)
   local amount=nextHook(ctx)
   local scaled=Balance.experience(amount)
   if ctx.luckyEgg and ctx.battle and ctx.battle.kantoField and ctx.battle.partyShare then
-    return math.floor(scaled*1.5)
+    scaled=math.floor(scaled*1.5)
+  end
+  if ctx.battle and ctx.battle.coop and scaled>0 then
+    local id=ctx.battle.trainerId
+    local class=id and (Trainers.get(id) or {}).class
+    local boss=class==84 or class==87 or class==90 or class==83
+    local percent=boss and 100 or id and 80 or 65
+    return math.max(1,math.floor(scaled*percent/100))
   end
   return scaled
 end)
@@ -1023,7 +1030,7 @@ function Misty.attachMoves(s)
   Vines.attach(w)
   Electric.attach(w)
   w.beamAim=function(owner,beam,target)
-    if s.unionSeat and (owner.manualAim or not owner.lockTarget) then
+    if s.unionSeat and owner.id<=2 and (owner.manualAim or not owner.lockTarget) then
       local side=s.sides[owner.id]
       return side.ax,side.ay
     end
@@ -1113,9 +1120,17 @@ function Misty.attachMoves(s)
   Misty.attachFeed(s)
 end
 do
+  local campaign=module("union_trainers.lua",module("union_story.lua"))
+  campaign.habitats=module("union_habitats.lua")
+  campaign.policy=EncounterPolicy
+  campaign.formation=module("union_formation.lua",Conditions)
+  local supplies=module("union_items.lua",Items)
+  local health=module("union_health.lua",Conditions)
   local battle=module("union_battle.lua")({
+    supplies=supplies,health=health,
     library=library,kernel=kernel,clock=BattleClock,flow=Misty.Flow,stamina=Stamina,bind=bind,consumeLag=Impact.consume,
-    items=Items,cost=Misty.baseActionCost,
+    items=Items,cost=Misty.baseActionCost,wild=wild,enemyMoves=Loadout.enemy,conditions=Conditions,coop=module("union_wild.lua"),
+    trainers=campaign,leaders=Leaders,trainerTeams=TrainerTeams,trainerMoves=enemyMoves,
     initialize=function(s)
       RockTerrain.bind(s.world,Sim)
       s.hud=HudVisibility.new(s,mod)
@@ -1145,10 +1160,13 @@ do
     end,
   })
   local check=module("union_validation.lua")(library)
-  local match=module("union_match.lua")(module("union_team.lua")(check,Loadout),
+  local match=module("union_match.lua",health)(module("union_team.lua")(check,Loadout,supplies),
     module("union_controls.lua",Misty.Bindings,Misty.ItemHold),battle,module("union_rollback.lua"),module("union_battle_view.lua")(view,Cinematic,CombatMeters,PortraitHUD,FinisherMoves.memory,CombatControls))
+  local rewards=module("union_rewards.lua")({items=Items,health=health,award=awardExperience,library=library,loadout=Loadout,
+    flow=Misty.Rewards,trainers=campaign,amulet=Misty.Held.ids.AMULET_COIN,potion=Misty.Held.ids.POTION})
   module("union_private.lua")(mod,module("union_motion.lua"),
-    module("union_trade.lua")(module("union_offer.lua")(library,Loadout,check),module("union_trade_view.lua"),match))
+    module("union_trade.lua")(module("union_offer.lua")(library,Loadout,check),module("union_trade_view.lua"),match,
+      module("union_walk.lua")(module("union_walk_view.lua"),campaign,EncounterPolicy,module("union_journey.lua",module("union_visit.lua"),Misty.Bindings)),rewards,campaign),rewards)
 end
 
 local function openEncounter(nextHook,game,enc)
@@ -1160,6 +1178,31 @@ local function openEncounter(nextHook,game,enc)
   end
   local ghost=Misty.TowerGhost.classify(game.session,enc)
   Misty.Log.event("encounter.begin",{map=game.session.map,trainer=tid,species=ghost=="hidden" and "ghost" or enc.foe.species,level=ghost~="hidden" and enc.foe.level or nil})
+  local room=game.kantoUnion
+  local trade=room and room.motion and room.motion.trade
+  if trade and trade.journey and trade.host and trade.stage=="walking" and not enc.safari
+      and not enc.lab and not enc.dojo and ghost~="hidden" then
+    local rows
+    if tid then
+      rows=enc.foe.party
+      if rows and rows[1] and not rows[1].kantoTrainerKit then rows=Leaders.party(tid,rows) end
+    else
+      local request=setmetatable({wildGroupSize=2},{__index=enc})
+      rows=Misty.Groups.rows(game,request,enc.party[1])
+      for i,row in ipairs(rows) do
+        local mon=Battle.makeFieldFoe(row,game.session)
+        mon.isShiny=row.isShiny
+        rows[i]=mon
+      end
+    end
+    if rows and rows[1] and trade.fight(enc,rows,ghost) then
+      if enc.foe.wildPool then
+        enc.foe.fieldSeenSpecies={}
+        for i,row in ipairs(rows) do enc.foe.fieldSeenSpecies[i]=row.species end
+      end
+      return true
+    end
+  end
   local ownerId=enc.baseTrainerId or tid
   local pairOwners=enc.fieldPair and (enc.towerOwners or EncounterPolicy.pairOwners(game.session.map,ownerId,Objects,Sight))
   local npc,partner

@@ -1,44 +1,78 @@
 -- Lockstep over the private room. Neither trainer can send a position, hit,
 -- damage amount or winner. Progress waits for both input samples.
+local Health=...
 local Client=require("src.online.Client")
+local Protocol=require("src.link.Protocol")
 local function hash(str)
   return love.data.encode("string","hex",love.data.hash("sha256",str))
 end
 local function checkpoint(s,tick)
   local w=s.world
   local fields={tick,w.rngState,w.nextAttack,#w.projectiles}
+  if s.coop then
+    fields[#fields+1]=(s.pausedBy or 0)..(s.pauseMode or "")
+    if s.itemPrompt then fields[#fields+1]=Protocol.canonical(s.itemPrompt) end
+    fields[#fields+1]=Protocol.canonical(s.cleared)
+    for _,throw in ipairs(s.throws) do
+      fields[#fields+1]=table.concat({throw.owner,throw.actor.id,throw.itemId,throw.caught and 1 or 0,throw.shakes},",")
+    end
+  end
   for i,a in ipairs(w.actors) do
     local side=s.sides[i]
     fields[#fields+1]=("%d %d %d %d %d %d %d %s"):format(side.slot,side.selected or 0,
       a.species,a.hp,a.x*8,a.y*8,a.stamina*10,a.attack and a.attack.key or "-")
+    if s.coop then
+      fields[#fields+1]=table.concat({a.selectedTarget or 0,a.lockTarget or 0,side.brain and side.brain.seed or 0,side.rosterIndex or 0},",")
+    end
     if side.kit then
       fields[#fields+1]=table.concat(side.kit,",").."/"..side.index.."/"..side.itemReady
+      if side.bag then
+        fields[#fields+1]=table.concat({side.participants,side.bag.free,w.coinsCollected[i],
+          side.bag.last or 0,side.guardUntil or 0},",")
+        fields[#fields+1]=Protocol.canonical(side.bag.effects)
+        for _,id in ipairs(side.kit) do fields[#fields+1]=side.bag.count[id] end
+      end
     end
-    for _,mon in ipairs(side.team) do fields[#fields+1]=mon.hp end
+    for slot,mon in ipairs(side.team) do
+      if s.coop and i<=2 then
+        local hp,status,sleep=Health.read(side,a,slot)
+        fields[#fields+1]=table.concat({hp,status or "",sleep or 0},",")
+      else fields[#fields+1]=mon.hp end
+    end
   end
   return hash(table.concat(fields,":"))
 end
 
 return function(Team,Controls,newBattle,rollback,render)
   local Match={pack=Team.pack}
-  function Match.new(game,roomSeat,id,mine,theirs,name,send,flags)
+  function Match.new(game,roomSeat,id,mine,theirs,name,send,flags,walk)
     assert(flags:match("^[01][01][01]$"))
     local rules={trainer=flags:sub(1,1)=="1",held=flags:sub(2,2)=="1",equalize=flags:sub(3)=="1"}
-    -- Host and guest are lobby roles only. Both peers draw combat sides
+    -- In PvP host and guest are lobby roles only. Both peers draw combat sides
     -- from the same challenge and parties, independent of who opened the room.
     local a,b=hash(mine),hash(theirs)
     local first=a<b or a==b and roomSeat==1
+    if walk then
+      first=roomSeat==1
+      rules.coop,rules.behaviorAt,rules.friendlyFire=true,walk.area.behaviorAt,walk.friendlyFire
+      rules.encounter,rules.wild,rules.map=walk.trainer,walk.wild,walk.area.id
+      flags=rules.map..":"..(walk.trainer and "trainer:"..walk.trainer.wire or "wild:"..walk.wild.wire)..":"..flags..(rules.friendlyFire and "1" or "0")
+    end
     local key=hash(id..flags..(first and a..b or b..a))
-    if tonumber(key:sub(-1),16)%2==1 then first=not first end
+    if not walk and tonumber(key:sub(-1),16)%2==1 then first=not first end
     local seat=first and 1 or 2
     local ordered=first and {mine,theirs} or {theirs,mine}
     local function readTeams()
-      return {Team.read(ordered[1],rules),Team.read(ordered[2],rules)}
+      local teams,bags={},{}
+      for i=1,2 do teams[i],bags[i]=Team.read(ordered[i],rules) end
+      rules.bags=bags
+      if walk then rules.cap=Team.sync(teams[1],teams[2]) end
+      return teams
     end
     local teams=readTeams()
     local seed=tonumber(key:sub(1,7),16)+1
     local s=newBattle(teams,seat,seed,false,rules)
-    local m={state=s,roomSeat=roomSeat,seat=seat,names={},tick=0,digest=key,delay=0}
+    local m={state=s,walk=walk,roomSeat=roomSeat,seat=seat,names={},tick=0,digest=key,delay=0}
     local input,sample=Controls.new(game,m)
     m.names[seat],m.names[3-seat]=game.session.name,name
     -- Mimic adds recipes to the shared library. Keep that match on local
@@ -233,6 +267,11 @@ return function(Team,Controls,newBattle,rollback,render)
       if m.failed then return "Battle out of sync.","No result. Your party is unchanged." end
       if m.delay>8 then return "Battle timed out.","No result. Your party is unchanged." end
       if m.result and m.peerResult then
+        if walk then
+          if m.reason=="forfeit" then return walk.trainer and "You conceded." or "Got away safely!" end
+          if walk.trainer and m.winner==1 then return walk.trainer.npc.name.." defeated!" end
+          return m.winner==1 and "You won together!" or "Your team fainted."
+        end
         return m.winner==0 and "Draw!" or m.winner==seat and "You won!" or name.." won!",
           m.reason=="forfeit" and "Match conceded. Party unchanged." or "Battle over. Party unchanged."
       end

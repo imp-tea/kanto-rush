@@ -18,6 +18,8 @@ Buy this new item for **¥2,000** from the **vitamin clerk on Celadon Department
 
 Use D-pad up/down or Z/C to browse items, then X to use the selection. With [Hold to Use Item](controls.md#in-a-field-battle) on, hold your Use Item button for 0.5 seconds. Release before the bar fills to cancel. Stay within 25 tiles of Red. Ordinary battle item use has a shared 1.35-second cooldown. Most medicine acts on the Pokémon you are controlling. [Well Nourished](passives.md#passive-well-nourished) doubles the HP or stamina it restores. A Revive automatically targets your only fainted teammate. If several have fainted, it opens a party menu so you can choose. [Battle items](../../runtime/mod/items.lua) · [Battle controls](controls.md#in-a-field-battle)
 
+In [Adventure Together](controls.md#catching-and-sharing-rewards), both players use their own battle items in wild and trainer fights. Your cooldown, quantities and last used item are yours alone. The game deducts consumables from your Bag when the two games confirm the result. Healing, cures and Revives carry over to your regular party, as do damage, fainting and any remaining major conditions.
+
 | Item | What happens |
 |---|---|
 | Potion, Super Potion, Hyper Potion, Max Potion | Restore up to 20, 50, 200 or all missing HP. Full Restore also clears applicable conditions. |

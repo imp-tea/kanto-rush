@@ -19,7 +19,8 @@ end
 
 local function changed(a, b)
   return not b or a.x~=b.x or a.y~=b.y or a.tx~=b.tx or a.ty~=b.ty
-    or a.face~=b.face or a.frames~=b.frames
+    or a.walk~=b.walk or a.visit~=b.visit or a.area~=b.area
+    or a.field~=b.field or a.face~=b.face or a.frames~=b.frames
 end
 
 local function approach(value, target, step)
@@ -94,6 +95,9 @@ return function(game,seat,code,allowDirect)
     net.mode="onlineLobby"
     net.tcpSocket:setoption("tcp-nodelay",true)
     function net:send(msg)
+      -- The native host leaves the plaza via its ordinary return warp.
+      -- Keep this private transport until the adventure itself ends.
+      if msg.type=="plaza_leave" and motion.away then return true end
       local ok,err=Net.send(self,msg)
       if msg.type=="kanto_inputs" or msg.type=="kanto_relay" then self:flushTCP(0) end
       return ok,err
@@ -117,9 +121,13 @@ return function(game,seat,code,allowDirect)
           if #motion.events>=16 then motion.status="failed"
           else motion.events[#motion.events+1]=msg.trade end
         elseif msg.type=="kanto_motion" then
-          remote=msg.pose
-          motion.receivedAt=love.timer.getTime()
-          motion.standing=remote.frames==0
+          if msg.pose.walk then
+            motion.fieldPose=msg.pose
+          else
+            remote=msg.pose
+            motion.receivedAt=love.timer.getTime()
+            motion.standing=remote.frames==0
+          end
         else
           normal[#normal+1]=msg
         end
@@ -143,14 +151,18 @@ return function(game,seat,code,allowDirect)
     return true
   end
 
-  function motion.update()
-    local p=pose()
+  motion.advance=advance
+  function motion.publish(p)
     if changed(p,last) then
       motion.serial=motion.serial+1
       p.serial=motion.serial
       Client.sendRaw({type="kanto_motion",pose=p})
       last=p
     end
+  end
+
+  function motion.update()
+    if not (motion.trade and motion.trade.walk) then motion.publish(pose()) end
     local v=Union.vobj(slot)
     local rec=Virtual.get(Union.vobjId(slot))
     if v and v.wander and rec and v.visible and not v.anim then

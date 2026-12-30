@@ -149,7 +149,7 @@ return function(K,Finishers,Loadout,nativeMove)
   f.vx,f.vy=0,0
  end
  local function touchesEye(w,f,b)
-  if not active(w,b) or not S.hostile(f.owner,b) or not S.castCanHit(b,f.cast.id)
+  if not active(w,b) or not S.canHarm(w,f.owner,b) or not S.castCanHit(b,f.cast.id)
    or b.toss or B.phaseAmount(b)>0 then return false end
   local dx,dy=b.x+b.hurtX-f.x,b.y+b.hurtY-f.y
   return dx*dx+dy*dy<=(f.radius+b.hurtRadius)^2 and not S.wallTime(w,f.x,f.y,dx,dy,0,-f.emitterY)

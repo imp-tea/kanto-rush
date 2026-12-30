@@ -200,6 +200,12 @@ end
 function M.hostile(a,b)
  return a and b and a.id~=b.id and (a.team or a.id)~=(b.team or b.id)
 end
+-- Hazards must check before triggering or spending a charge. Outside
+-- co-op they keep their original opponent-only trigger rules.
+function M.canHarm(world,a,b)
+ if not world.protectedTeams then return M.hostile(a,b) end
+ return a and b and a.id~=b.id and not B.friendlyFireBlocked(world,a,b)
+end
 function M.target(world,a)
  local chosen=world.actors[a.lockTarget or a.selectedTarget or 0]
  if M.hostile(a,chosen) and not chosen.withdrawn and B.trackable(chosen)then return chosen end
@@ -534,6 +540,7 @@ function M.finishRound(world)
  end
 end
 function M.periodicDamage(world,owner,target,amount,label)
+ if B.friendlyFireBlocked(world,owner,target) then return 0 end
  if world.winner or target.hp<=0 or (world.revivalProtected and world.revivalProtected(target)) then return 0 end
  if world.residualDamage then amount=world.residualDamage(target,amount) end
  if world.scaleDamage then amount=world.scaleDamage(amount) end
@@ -559,6 +566,7 @@ end
 -- A delayed impact can test contact now and confirm it at impact. Recheck
 -- defenses at both times, but roll accuracy and notify contact only once.
 function M.hitConnects(world,owner,target,recipe,attack,shot,contact)
+ if B.friendlyFireBlocked(world,owner,target) then return false end
  if not M.castCanHit(target,attack.id) then return false end
  if world.winner or target.withdrawn or target.hp<=0 or (target.invulnerable>0 and target.rapidCast~=attack) or B.phaseAmount(target)>=1 then return false end
  if world.revivalProtected and world.revivalProtected(target) then return false end
@@ -780,7 +788,7 @@ local function melee(world,a,attack,recipe)
   end)
  end
  for _,target in ipairs(targets)do
-  if target.id~=a.id and M.castCanHit(target,attack.id) and not attack.hit[target.id] and target.hp>0 then
+  if target.id~=a.id and not B.friendlyFireBlocked(world,a,target) and M.castCanHit(target,attack.id) and not attack.hit[target.id] and target.hp>0 then
    local t=M.circleSweep(x,y,dx,dy,target.x+target.hurtX,target.y+target.hurtY,target.hurtRadius+p.radius)
    local contact=t and (not wall or t<wall)
    if p.contact_half_angle then
@@ -818,7 +826,7 @@ local function melee(world,a,attack,recipe)
 end
 local function pullIntoGust(world,p,tune,dt,groundOffset)
  for _,foe in ipairs(world.actors) do
-  if M.castCanHit(foe,p.attack and p.attack.id) and M.hostile(p.caster or world.actors[p.owner],foe) and not foe.withdrawn and foe.hp>0 and B.phaseAmount(foe)<1
+  if M.castCanHit(foe,p.attack and p.attack.id) and M.canHarm(world,p.caster or world.actors[p.owner],foe) and not foe.withdrawn and foe.hp>0 and B.phaseAmount(foe)<1
       and not M.dodgeInvulnerable(world,foe) and not foe.statuses.protect then
    local dx,dy=p.x-foe.x-foe.hurtX,p.y-foe.y-foe.hurtY
    local distance=length(dx,dy)
@@ -898,7 +906,8 @@ local function shotContact(world,p,recipe,tune,dx,dy,groundOffset,preview)
  local hitTime,obstacle,victim
  if not tune.through_walls then hitTime,obstacle=M.wallTime(world,p.x,p.y,dx,dy,0,groundOffset)end
  for _,target in ipairs(world.actors)do
-  if target.id~=p.owner and M.castCanHit(target,p.attack and p.attack.id) and target.hp>0 and not target.withdrawn and B.phaseAmount(target)<1 and not (p.legHits and p.legHits[target]) then
+  if target.id~=p.owner and not B.friendlyFireBlocked(world,p.caster or world.actors[p.owner],target)
+    and M.castCanHit(target,p.attack and p.attack.id) and target.hp>0 and not target.withdrawn and B.phaseAmount(target)<1 and not (p.legHits and p.legHits[target]) then
    local t=M.circleSweep(p.x,p.y,dx,dy,target.x+target.hurtX,target.y+target.hurtY,(p.radius or tune.radius)+target.hurtRadius)
    if t and(not hitTime or t<hitTime)then
     if M.dodgeInvulnerable(world,target)then
@@ -910,7 +919,8 @@ local function shotContact(world,p,recipe,tune,dx,dy,groundOffset,preview)
  local decoy
  for _,actor in ipairs(world.actors) do
   local sub=actor.substitute
-  if sub and actor.id~=p.owner and M.castCanHit(actor,p.attack and p.attack.id) and actor.hp>0 and not actor.withdrawn and not (p.legHits and p.legHits[sub]) then
+  if sub and actor.id~=p.owner and not B.friendlyFireBlocked(world,p.caster or world.actors[p.owner],actor)
+    and M.castCanHit(actor,p.attack and p.attack.id) and actor.hp>0 and not actor.withdrawn and not (p.legHits and p.legHits[sub]) then
    local t=M.circleSweep(p.x,p.y,dx,dy,sub.x+sub.hurtX,sub.y+sub.hurtY,(p.radius or tune.radius)+sub.hurtRadius)
    if t and (not hitTime or t<hitTime or victim and t==hitTime) then hitTime,decoy,victim=t,sub,nil end
   end

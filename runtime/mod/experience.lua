@@ -2,7 +2,7 @@ local Experience=require("src.core.game3.battle.experience")
 local Pokemon=require("src.core.game3.pokemon")
 local TextIR=require("src.core.game3.scripting.text_ir")
 local function moveTutorial(s,pages)
-  if s.game.session.modData.kantoMoveTutorialSeen or s.moveTutorialPending or s.dojo then return end
+  if s.coop or s.game.session.modData.kantoMoveTutorialSeen or s.moveTutorialPending or s.dojo then return end
   local function split(text)return TextIR.splitPages(TextIR.toTextBox(TextIR.fromAscii(text),{maxWidth=208}))end
   local intro="Open SUMMARY, then KNOWN MOVES to assign battle moves."
   local pad,keys=split(intro),split(intro)
@@ -35,8 +35,9 @@ return function(s,lib,loadout)
     priorMoves[slot]=s.keepLoadouts[slot] or loadout.equipped(s.game.session,mon)
     known[slot]={};for _,key in ipairs(loadout.available(s.game.session,mon))do known[slot][key]=true end
   end
-  local battle={session=s.game.session,playerParty=party,player=player,wild=not s.trainerId,kantoField=true}
+  local battle={session=s.game.session,playerParty=party,player=player,wild=not s.trainerId,kantoField=true,coop=s.coop,trainerId=s.trainerId}
   local partyShare=(s.game.session.options or {}).kantoExpShare==true
+  if s.coop and s.partyShare~=nil then partyShare=s.partyShare end
   battle.partyShare=partyShare
   local awards=Experience.awardFoe(battle,{mon=s.foe,participants=sentIn},{partyShare=partyShare})
   local pages={}

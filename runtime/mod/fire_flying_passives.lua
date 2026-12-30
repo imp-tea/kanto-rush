@@ -102,7 +102,7 @@ return function(s, kernel, has)
           for _,a in ipairs(w.actors) do
             local mon=a.battler and a.battler.mon
             if a.hp>0 and not a.withdrawn and mon and not trail.touched[mon] and not a.toss and B.phaseAmount(a)==0
-              and kernel.sim.hostile(a,trail.owner)
+              and kernel.sim.canHarm(w,trail.owner,a)
               and (a.x-p.x)^2+(a.y-p.y)^2<=(a.r+3)^2 then
               if burn(trail.owner,a) then trail.touched[mon]=true end
             end

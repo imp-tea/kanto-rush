@@ -21,16 +21,84 @@ Once both trainers have the Pokédex and at least two Pokémon in their parties,
 1. One player chooses **Host a room** and selects a connection preference. Privately share the three groups of four characters. The invitation expires after ten minutes or when the host cancels.
 2. The other player chooses **Join with a code**. Type the 12 characters and press Enter. Backspace deletes a character. On a controller, move with the D-pad, press A to add a character, X to delete and Start to join. Esc or B goes back.
 3. After entering the code, choose a connection preference. **Use relay only** is selected first. Both players must choose **Allow direct P2P** for the clerk to try a direct connection. If either player requests relay or the direct check fails, **Cancel connection** is selected. Choose **Use slower relay** if you’re willing to play with extra delay. Both trainers must agree before the clerk lets you in.
-4. Once paired, both players follow the clerk’s save prompts. Face your friend and press A or Enter. Choose **Say hello**, **Trade Pokémon** or **Battle**.
+4. Once paired, both players follow the clerk’s save prompts. Face your friend and press A or Enter. Choose **Say hello**, **Trade Pokémon** or **Battle**. The host can also invite you to [Adventure Together](#adventure-together).
 5. Leave through the south door. If your friend disconnects, use the same door and host a new room to meet again.
 
-The game encrypts trainer names, avatar details, movement, trade offers and battle data before sending them through a public relay. Trading shares only the offered Pokémon. Accepting a battle shares the eligible party, including original trainer details, stats, held items and equipped moves. Your save file stays on your computer.
+The game encrypts trainer names, avatar details, movement, trade offers and battle data before sending them through a public relay. For a trade, the games exchange data about the offered Pokémon. For a battle, they exchange each eligible fighter’s original trainer details, stats, held item and equipped moves. Your save file stays on your computer.
 
 Direct play shares your local and public IP addresses with your partner and may contact a Google STUN server to find your public address. Relay only skips both steps for both players. The public relay can still see your IP address and connection timing. The choice resets every time you connect. The room uses the relay for invitations, walking and trades even with a direct battle connection.
 
 If a direct connection drops briefly, the games give it a chance to recover. If it stays down, the relay prompt appears again. A battle waits for both players to agree. Cancelling disconnects you and ends the battle without a result. Use the south door to leave.
 
 If a room cannot be found, check the code and make sure the host is still waiting. If the game cannot connect, rerun Setup online and check whether your network allows outbound connections to the relay on TCP port 8883.
+
+### Adventure Together
+
+As host, face your friend and choose **Adventure Together**. **Friendly fire** starts **OFF** on every new invitation. To change it, press **X** on the keyboard or controller before choosing **Invite**. The guest sees the setting and chooses **Accept** or **Decline**. Decline is selected first.
+
+**Each trainer keeps their own team, moves, Bag, PC storage and Pokédex.** The guest brings their whole Bag. Only the host advances the story.
+
+With **Friendly fire ON**, your partner can intercept your shot or trigger a trap such as Spikes. In both wild and trainer battles, your attacks can hurt your partner’s active Pokémon, inflict status conditions or cause it to faint. Lock-on and Poké Balls still target opponents. Opponents can’t hurt their own teammates. The setting lasts until the adventure ends.
+
+#### Exploring together
+
+The host leaves the clerk in their own Pokémon Center. The guest visits that world while their story player stays in the Union Room. You can start from different Centers, with different badges, starters, randomizers and story progress.
+
+- Walk independently with the usual field controls. The host leads through doors, map boundaries, ladders, teleporters, Fly and ferries. The guest travels with the host and can move on water while the host surfs. The host’s unlocks govern Cut, Strength, the bike and other field actions. The guest can press **Start** or **Esc** and choose **Regroup**. Beyond 28 tiles on either axis the guest rejoins automatically.
+- Both players can talk to ordinary NPCs, shop at Poké Marts, heal their own party at a Pokémon Center and use their own PC. Face the person, counter or PC and press **A** or **Enter**. Each player spends their own money and manages their own Pokémon and items. The guest saves personal changes after healing or closing the menu.
+- As a guest, press **Start** or **Esc** and choose **Pokémon**, or press **RB**. Rearrange your party, change held items or choose **Summary → [Known Moves](#known-moves)** to edit move slots. **LB**, **Y** or **M** opens the lead’s moves directly. Your partner can keep walking. If a battle starts, finish editing and close the menu to join with your updated team.
+- Choose **Bag** from the same menu. You can use medicine on your party, give items and open your TM Case or Berry Pouch. The host handles travel and items that change the field, including Repels.
+- Story and special dialogue appear on both screens. An ordinary conversation or a healing prompt on the guest’s screen closes automatically. The host advances the text and makes choices. If you’re managing Pokémon or items, close the menu to continue. The host also operates switches, gates, puzzles and minigames. Movies and special sequences such as the Safari Game and unidentified Tower ghosts play on the host’s screen.
+- Continue from [Cerulean](#pewter-to-cerulean) to the S.S. Anne, follow the [quest gates](quests.md), face Team Rocket and the rival, and take on the [League](bosses.md#lorelei). The host can also lead [Sevii travel](travel.md) and postgame rematches. Badges, unique gifts, pickups, keys, story choices, the Hall of Fame and travel permissions belong to the host. Wait for post-battle dialogue to finish before leaving. If you close the game during a reward prompt, Continue can restore your personal rewards, but the host may have to repeat the battle. Use the usual Save command for travel and story progress between battles.
+- To leave, the host presses **F6** or controller **Back** in the field. The guest presses **Esc** or **Start**. Choose **End adventure**. The host continues where they are. The guest returns to their own plaza and leaves through the south door. A disconnect has the same destinations. Finish any pending reward prompts before closing the game. Meet at the desk again to start another session.
+
+The two games exchange movement, visible map changes, time, dialogue and battle data through the private room connection. For battles the games exchange the eligible items and counts for each trainer. Wild encounters also check how many catches each player can store (up to two) and whether they’ve caught those species before. Each save stays on its own computer.
+
+#### Wild doubles
+
+Either player can draw a wild encounter. The host rolls encounters using the [local habitat, clock, Repel and wild shuffle](encounters.md). Expect pairs on land and water, including caves and fishing where the pool allows a second opponent. A Repel can screen out the second roll. Scripted and roaming encounters stay single. Only the host can catch a unique opponent. The mother Marowak in Pokémon Tower cannot be caught.
+
+- **Level Sync** temporarily caps the guest at the average level of the host’s three strongest eligible Pokémon, rounded up, plus two levels. If fewer qualify, use all eligible Pokémon. Lower levels stay the same. The guest keeps their species, moves and HP percentage. Stats and stamina use the temporary level.
+- When either player starts a fight, the partner runs over during the countdown. They can cross obstacles to arrive in time. This movement leaves your real positions and story triggers alone.
+- Each trainer controls one Pokémon. Use the [usual battle controls](#in-a-field-battle). Press **B** or **E** to cycle opponents. Your Pokémon is at bottom right and your current target is at top left. You can focus on the same opponent or split up.
+- **Start**, **P** or **Esc** pauses combat for both players. Browsing teammates or items also freezes the fight. Your partner sees who they’re waiting for. The player who paused can resume with Start, switch with **Y** or **Tab**, or use the selected item with **X**. Moving or attacking also leaves a selector pause. Either player can still run or concede for the team.
+- Switch from your own party. A faint brings in your selected healthy reserve. If your whole party faints, you can watch your partner finish. **If your partner wins, the Pokémon you sent out first gets back up with 1 HP.** This clears its status and costs no item. Your other fainted Pokémon stay down. Catch or defeat both wild Pokémon to win. Either trainer can hold **Back** or **R** for one second to run.
+- **Damage, healing, fainting and major conditions carry over** after a win, escape or defeat. A Pokémon still asleep, frozen, burned, poisoned or paralyzed at the end keeps that condition. Cures and Revives carry over too. Confusion, stat boosts and changes to held items end with the battle.
+- Level Sync converts changed HP back to the guest’s normal scale. Unchanged HP stays exact. If you escape or lose with no healthy Pokémon, use a Revive or visit a Pokémon Center before the next fight. A defeat follows the host’s usual blackout or scripted loss rules. The guest keeps their own location and money.
+
+#### Catching and sharing rewards
+
+In wild and trainer battles, use **D-pad up/down** or **Z/C** to browse [your own battle items](items.md#using-the-battle-bag), then **X** to use one. [Hold to Use Item](#in-a-field-battle) applies. Each trainer has a separate cooldown. Medicine helps your active Pokémon. A Revive brings back one of your own fainted Pokémon.
+
+If several teammates have fainted, choose one with **D-pad up/down** or **Z/C**. Use the same controls to confirm a Master Ball throw, which starts on **No**. Press **A** or **Space** to accept, **B** or **E** to cancel. Combat waits for your choice.
+
+In wild battles you can also throw a ball at your current target or use a Poké Doll or Fluffy Tail to escape together. Safari Balls stay in the Safari Game. With a full party, your catch goes to your PC. If both are full, you keep your ball.
+
+Combat pauses during a throw. If you both throw at the same target at once, only one throw goes through. The other trainer keeps their ball. A breakout costs the thrower a ball and releases the target. Each catch belongs to the thrower. To catch one each, keep your starting targets and throw before either Pokémon faints. After a catch, both trainers automatically target the remaining Pokémon.
+
+Both trainers earn **65% of normal EXP per defeated or caught opponent** and normal EVs. Your own participants, [Party EXP Share](battle.md#switching-rewards-and-evolution) and held items determine who benefits. Level Sync never changes the level you earn EXP toward. Resolve move and evolution prompts after the fight.
+
+Clearing a wild encounter pays each trainer **¥10 times the sum of the wild levels** plus any Pay Day coins you collected. Each trainer also has a one-in-four chance to find a Potion if there’s Bag space. If you run or lose, you still keep catches and EXP for opponents already cleared, and spent balls stay spent.
+
+**Party health, rewards and spent items save automatically** once the games agree on the result. Each player pays for their own consumables, even on a loss or escape. Finish the prompts and wait for your partner. If saving fails, retry before quitting. If interrupted after the first save, Continue finishes your pending rewards. If you disconnect before agreement, your party and Bag stay as they were before the fight. Neither trainer advances the other’s story.
+
+#### Co-op trainer battles
+
+Head north from Viridian City. Stay on the west side of Route 2 and enter the south gate. In **Viridian Forest**, head east, follow the path north, then loop west to the north gate. Cross the upper stretch of Route 2 to Pewter City. The Gym is northwest of the Pokémon Center.
+
+- Either player can step into a trainer’s line of sight or face them and press **A** or **Enter**. The host handles the dialogue before you both enter battle. The guest can alert ordinary sight trainers while the host is free. Only the host starts scripted challenges. Talk to Brock at the back of the Gym to challenge him.
+- The host’s defeated trainers and randomized teams apply during the adventure. A trainer the guest has beaten can still challenge you here. After a win, that trainer stays beaten in the host’s game.
+- Trainers send out two Pokémon when possible. When your target faints, you lock onto its replacement or the remaining opponent. A single opponent fights alone. Use **B** or **E** to cycle targets. Trainer Pokémon cannot be caught. Either player can hold **Back** or **R** to concede. Defeat or concession leaves the trainer available to retry.
+- Both players earn **80% of trainer EXP**, or **100% against Gym Leaders, Giovanni, the Elite Four and the Champion**. A victory pays the host the normal prize and the guest 75%. Trainer Tower has no trainer prize. Both keep their own EXP, EVs, money and Pickup items. Only the host receives badges, story items and TMs. If the host has no Bag space for a Gym TM, talk to the leader again after making room.
+- Finish the reward prompts before ending the adventure. The guest’s badges, trainer victories and story events stay as they were.
+
+#### Pewter to Cerulean
+
+1. Beat Brock for the **Boulder Badge** and **TM39 Rock Tomb**. Walk east out of Pewter and have the host accept the **Running Shoes**. Both players can then hold **B** on a controller or **X** on the keyboard to run where allowed. Follow Route 3 east, then north to Route 4 and Mt. Moon.
+2. Take the northwest ladder on 1F and follow the passage down to B2F. Beat Super Nerd Miguel, then have the host face a fossil and press **A** or **Enter** to choose **Dome** or **Helix**. The [first fossil choice](quests.md#getting-both-mt-moon-fossils) belongs to the host. Take the ladders to Route 4 and head east over the ledges.
+3. In **Cerulean City**, enter the Gym east of the Pokémon Center. Follow the right edge around the pool, cross the back and turn south toward [Misty](bosses.md#misty). Talk to her to battle for the **Cascade Badge** and **TM03 Water Pulse**.
+4. You can also go north before or after the Gym. Beat the rival for the **Fame Checker**, the five **Nugget Bridge** trainers and the Rocket recruiter for a **Nugget**. Follow Route 25 east to the Sea Cottage. The host talks to Bill to run the separator, then talks to him again for the **S.S. Ticket**.
+5. Back in Cerulean, enter the robbed house in the northeast. Step through the back wall and defeat the Rocket for **TM28 Dig**. Continue south through Route 5.
 
 ### Battling a friend
 

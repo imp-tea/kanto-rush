@@ -24,6 +24,8 @@ The original badge expert, Trainer Tips signs and other townspeople now describe
 
 ## Getting both Mt. Moon fossils
 
+In [Adventure Together](controls.md#pewter-to-cerulean) the host chooses the first fossil after Miguel. Continue the revival and second fossil quest together or in the host’s solo game. The guest keeps their own choice open if they have yet to reach Miguel.
+
 1. After fighting the Super Nerd on **Mt. Moon B2F**, choose either the Dome Fossil (Kabuto) or the Helix Fossil (Omanyte).
 2. Take your choice to the scientist in the **Cinnabar Pokémon Lab experiment room**. Return and collect the revived Pokémon. Handing over the fossil is only the first half of this step.
 3. Revisit the same Super Nerd. He gives you the opposite fossil once. If your Bag is full, make room and speak to him again.

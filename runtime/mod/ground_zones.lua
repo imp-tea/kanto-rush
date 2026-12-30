@@ -166,7 +166,7 @@ return function(K,Channel,Terrain)
     local pulse={x=a.x,y=a.y,radius=blast and tune.radius or tune.range}
     for i=#w.rosterSpikes,1,-1 do
      local p=w.rosterSpikes[i]
-     if S.hostile(p.owner,a) and visible(w,pulse,p) then
+     if S.canHarm(w,p.owner,a) and visible(w,pulse,p) then
       table.remove(w.rosterSpikes,i)
       if w.onSpikesLifted then w.onSpikesLifted(p) end
      end

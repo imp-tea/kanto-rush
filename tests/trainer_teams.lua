@@ -3,8 +3,8 @@ return function(game)
   assert(love.filesystem.getIdentity():match("^kanto%-rush%-verify%-"))
   io.stdout:setvbuf("no")
   love.math.setRandomSeed(92351)
-  local function module(name)
-    return assert(love.filesystem.load("mods/kanto_field/"..name..".lua"))()
+  local function module(name,...)
+    return assert(love.filesystem.load("mods/kanto_field/"..name..".lua"))(...)
   end
   local Trainers = require("src.core.game3.scripting.trainers")
   local Pokemon = require("src.core.game3.pokemon")
@@ -143,6 +143,52 @@ return function(game)
   Events.emit("save.created",{game=game,save=shuffled,randomTrainers=true})
   local plan = assert(shuffled.modData.kantoTrainerTeams)
   assert(advice()~=regularAdvice and advice():find(Types.name(plan.themes["415"]),1,true),advice())
+  do
+    -- Rebuild both kinds of host team while the local game has a different
+    -- plan. No local randomizer or flags should affect this encounter.
+    local T=module("union_trainers")
+    local api={leaders=leaders,trainerTeams=randomizer,
+      trainerMoves=function(s,mon) return loadout.enemy(mon,s.trainerId) end}
+    local area={}
+    local groups=module("encounters").trainers
+    local ids={}
+    for _,map in ipairs({"VIRIDIAN_FOREST","PEWTER_CITY_GYM","ROUTE_3","MT_MOON_1F","MT_MOON_B2F",
+        "CERULEAN_CITY","ROUTE_24","ROUTE_25","CERULEAN_CITY_GYM"}) do
+      for id in pairs(groups["FR_"..map]) do ids[#ids+1]=id end
+    end
+    assert(#ids==50)
+    for _,id in ipairs(ids) do
+      local walk={area=area,ticket=true,trainers={[id]={area=area}}}
+      if id==356 then
+        for _,tid in ipairs({110,123,92,122,144}) do walk.trainers[tid]={beaten=true} end
+      end
+      for _,host in ipairs({regular,{modData={kantoTrainerTeams=scarce}}}) do
+        local wire=T.encode(host,id)
+        local info=assert(T.decode(walk,wire))
+        local rows=T.roster(info,api,32)
+        local expected=scarce.teams[tostring(id)]
+        assert(#rows==#baseline[id])
+        for slot,row in ipairs(rows) do
+          local base=baseline[id][slot]
+          assert(row.species==(host==regular and base.species or expected[slot]))
+          assert(row.level==base.level+((id==414 or id==415 or rival(id) or #rows==1) and 2 or 1))
+          assert(row.maxHp>0 and row.hp==row.maxHp and #row.unionMoves>0)
+        end
+        assert(not T.decode(walk,wire:sub(1,3).."ff00000000"))
+        assert(not T.decode(walk,wire:sub(1,3).."0000010000"))
+        walk.trainers[id].beaten=true
+        assert(not T.decode(walk,wire))
+        walk.trainers[id].beaten=false
+        assert(not T.decode({area={},trainers=walk.trainers},wire))
+      end
+    end
+    for id=332,334 do
+      local walk={area=area,trainers={[id]={area=area}}}
+      local rows=T.roster(assert(T.decode(walk,T.encode(shuffled,id))),api,53)
+      assert(rows[4].species==Starters.rival(balls,baseline[id][4].species))
+    end
+    print("PASS co-op rosters through Misty, host shuffle, rival starters, levels and unavailable trainer rejection")
+  end
   local reroll = randomizer.roll(game,balls,plan.seed)
   for id,team in pairs(plan.teams) do
     assert(table.concat(team,",")==table.concat(reroll.teams[id],",") and plan.themes[id]==reroll.themes[id])
@@ -172,6 +218,100 @@ return function(game)
       checkMoves(row,slot,id)
     end
   end
+  -- Verify the reliable Full Story descriptor against each native and
+  -- randomized roster while the local profile has different trainer rolls.
+  local formation=module("union_formation",module("conditions"))
+  local coop=module("union_trainers")
+  local api={leaders=leaders,trainerMoves=function(s,mon)
+    if not mon.kantoTrainerKit and not mon.kantoOriginalStarter then
+      local list=leaders.moves(lib,s.trainerId,Pokemon.national(mon.species),mon.fieldTrainerSlot)
+      if list then return list end
+    end
+    return loadout.enemy(mon,s.trainerId,s.trainerTower)
+  end}
+  local walk={visit=4,index=1042,round=0,area={width=3,height=2,inside=function(x,y)return x<3 and y<2 end,
+    open=function()return true end,behaviorAt=function()return 8 end}}
+  do
+    local mon=Battle.makeFieldFoe({species=145,level=50},regular)
+    mon.isShiny,mon.hp,mon.status=true,12,"PAR"
+    local function wild(foe,rows,ghost)
+      return formation.decode(walk,formation.encode(walk,regular,{foe=foe},rows,ghost))
+    end
+    for _,foe in ipairs({{legendary=true},{roamer=true}}) do
+      local info=assert(wild(foe,{mon}))
+      assert(info.unique and info.legendary and not info.uncatchable and info[1].isShiny)
+      assert(info[1].personality==mon.personality and info[1].hp==12 and info[1].status=="PAR")
+      for stat,iv in pairs(mon.ivs) do assert(info[1].ivs[stat]==iv) end
+      assert(not wild(foe,{mon,mon}))
+    end
+    local ghost=assert(wild({wildScripted=true},{mon},"mother"))
+    assert(ghost.unique and not ghost.legendary and ghost.uncatchable)
+    local pair=assert(wild({wildPool={method="water"}},{mon,mon}))
+    assert(#pair==2 and pair.wet and not pair.unique and not pair.uncatchable)
+    print("PASS Full Story wild pairs, unique opponents, shininess, status, IVs and Tower restrictions")
+  end
+  local function verifyParty(id,party)
+    local wire=formation.encode(walk,regular,{trainerId=id,trainerTower=id==0},party)
+    local info=assert(formation.decode(walk,wire),id.." "..wire)
+    assert(not formation.decode(walk,wire:sub(1,-2)))
+    assert(not formation.decode(walk,"00000003"..wire:sub(9)))
+    assert(info.behaviorAt(1,1)==8)
+    local rows=coop.roster(info,api,53)
+    local again=coop.roster(info,api,53)
+    assert(#rows==#party and #again==#party)
+    for i,row in ipairs(rows) do
+      assert(row~=again[i] and row.species==party[i].species and row.level==again[i].level)
+      assert(row.level>=party[i].level and row.level<=100 and row.maxHp>0 and #row.unionMoves>0,id.."/"..i)
+    end
+  end
+  for id,party in pairs(baseline) do
+    verifyParty(id,party)
+    verifyParty(id,Trainers.foeFromId(id).party)
+  end
+  print(("PASS Full Story co-op formations for %d regular and shuffled rosters"):format(count))
+  do
+    -- A guest can enter even the maps they never unlocked. Loading their
+    -- art and applying a switch must not run a single arrival script.
+    local motion={advance=function() end}
+    local makeWalk=module("union_walk")(function()end,coop,nil,module("union_journey",module("union_visit")))
+    local visitor=makeWalk(game,2,"guest","RED",motion,"journey")
+    local keys={}
+    for key in pairs(game.data.maps) do keys[#keys+1]=key end
+    table.sort(keys)
+    local initial=game.session.map
+    local total,shops,nurses,talk=0,0,0,0
+    for i,key in ipairs(keys) do
+      if not key:find("UNION_ROOM") then
+        local p={area=999+i,walk="guest",visit=i,serial=i,field="0001001e000000000000107",
+          face="up",x=0,y=0,tx=0,ty=0}
+        motion.fieldPose=p
+        visitor.sync()
+        local a=visitor.area
+        assert(a and a.id==key and a.width<=160 and a.height<=160,key)
+        for _,service in ipairs(a.services) do
+          if service.nurse then nurses=nurses+1
+          elseif service.mart then
+            assert(#require("src.core.game3.marts").itemsFor(service.mart)>0,key)
+            shops=shops+1
+          elseif service.lines then talk=talk+1 end
+        end
+        for _,npc in ipairs(game.data.maps[key].objects or {}) do
+          local index=a.services.index(npc.scriptKey)
+          assert(index==0 or a.services[index],key)
+        end
+        assert(a.layout:midAt(0,0)==1 and a.layout:collAt(0,0)==7 and not a.open(0,0))
+        p.serial,p.field=i+1000,"0000001e00000"
+        visitor.sync()
+        assert(a.layout:midAt(0,0)==game.data.maps[key].midLayout:midAt(0,0))
+        assert(game.session.map==initial)
+        total=total+1
+      end
+    end
+    print(("Personal interactions: %d vendors, %d nurses and %d dialogue paths"):format(shops,nurses,talk))
+    assert(shops>=19 and nurses>=20 and talk>=300)
+    assert(total>=420)
+    print(("PASS mirrored %d field layouts and tile changes without moving the story player"):format(total))
+  end
   local function towerTeam(session,mode,floor,opponent)
     activate(session)
     Tower.setChallengeId(session,mode)
@@ -195,6 +335,8 @@ return function(game)
           assert(math.abs(bst(mon.species)-bst(before.party[slot].species))<=50)
           checkMoves(mon,slot,0,true)
         end
+        verifyParty(0,before.party)
+        verifyParty(0,after.party)
         towerCount = towerCount+1
       end
     end

@@ -29,8 +29,54 @@ return function(t,box,text)
   end
   local hint=t.pad and "D-pad  Choose     A  Select     B  Back" or "Arrows  Choose    Enter  Select    Esc  Back"
   if stage=="talk" then
-    text(t.name,18,41,"BLUE")
-    for i,label in ipairs({"Say hello","Trade Pokemon","Battle","Cancel"}) do option(label,i,13,39+i*23,246) end
+    text(t.name,18,30,"BLUE")
+    local options={"Say hello","Trade Pokemon","Battle"}
+    if t.host then options[4]="Adventure Together" end
+    options[#options+1]="Cancel"
+    for i,label in ipairs(options) do option(label,i,13,26+i*22,246) end
+  elseif t.adventure and not t.walk then
+    text("Adventure Together",16,31,"BLUE")
+    local question=t.host and "Invite "..t.name.." to your world?" or "Join "..t.name.."'s world?"
+    text(question,16,55)
+    box(14,85,244,27,.87,.92,.89)
+    text("Friendly fire",23,90)
+    text(t.friendlyFire and "ON" or "OFF",123,90,t.friendlyFire and "RED" or "BLUE")
+    if stage=="preview" then text("X  Toggle",202,91,"BLUE",true) end
+    if stage=="preview" or stage=="request" then
+      option(t.host and "Invite" or "Accept",1,14,133,118)
+      option(t.host and "Back" or "Decline",2,140,133,118)
+    else
+      text("Waiting for "..t.name.."...",16,133,"BLUE")
+      hint=t.pad and "B  Cancel" or "Esc  Cancel"
+    end
+  elseif stage=="scene" then
+    local story=t.scene
+    text(story[1],16,34,"BLUE")
+    text(story[2],16,57)
+    text(story[3],16,75)
+    if t.host then
+      option(story[4],1,13,106,246)
+      if story[5] then option(story[5],2,13,130,246) end
+    else
+      text(t.name.." is choosing...",16,124,"BLUE")
+      hint=t.pad and "B  End walk" or "Esc  End walk"
+    end
+  elseif stage=="trainer" then
+    local n=t.walk.trainer.npc
+    text(n.name,16,35,"BLUE")
+    text(n.lines[1],16,61)
+    text(n.lines[2],16,78)
+    text("Only the host advances the story.",16,104,nil,true)
+    if t.host then
+      option("Battle together",1,13,128,238)
+    else
+      text("Waiting for "..t.name.."...",16,132,"BLUE")
+      hint=t.pad and "B  Cancel" or "Esc  Cancel"
+    end
+  elseif stage=="settled" then
+    text("Waiting for "..t.name.."...",16,56,"BLUE")
+    text("Your friend is finishing the battle.",16,84,nil,true)
+    hint=t.pad and "B  End walk" or "Esc  End walk"
   elseif stage=="rules" or t.challenge and (stage=="request" or stage=="invite") then
     local edit=stage=="rules"
     text(edit and "Battle rules" or stage=="request" and t.name.." wants to battle!" or "Waiting for "..t.name,16,30,"BLUE")

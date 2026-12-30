@@ -844,7 +844,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       end,math.max(red.y,b.y)+1)
     end
     if ballVisible then
-      local red,b=s.safari and w.actors[1] or s.ground.trainer,ball.actor or w.actors[2]
+      local red,b=ball.origin or s.safari and w.actors[1] or s.ground.trainer,ball.actor or w.actors[2]
       local t=math.min(1,throwAge/.36)
       local bx=red.x+(b.x-red.x)*t
       local by=red.y-12+(b.y-red.y+9)*t-16*math.sin(t*math.pi)
@@ -1272,7 +1272,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       projection={width=2*math.ceil(width/(2*wide))+2,height=2*math.ceil(height/(2*wide))+2,zoom=zoom}
     end
     local x,y=cinematic.camera(s,vw,vh,ground)
-    if s.unionSeat then
+    if s.unionSeat and not s.coop then
       local function clamp(pos,size)
         if size>=400 then return (400-size)/2 end
         return math.max(0,math.min(400-size,pos))

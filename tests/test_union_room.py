@@ -131,6 +131,9 @@ class UnionRoomTests(unittest.TestCase):
 
     def test_rules_and_timing_tiers_are_bounded(self):
         from installer.union import valid_trade
+        for op in ("journey", "walk", "walk_yes"):
+            for flag in ("0", "1", "", "00", "2", "f", "1\n", 1):
+                self.assertEqual(valid_trade(dict(op=op, id="a"*64, data=flag)), flag in ("0", "1"))
         for op in ("challenge", "join"):
             for flags in ("010", "101", "111", "000", "001", "110", "100", "011"):
                 self.assertTrue(valid_trade(dict(op=op, id="a"*64, data=flags)))
@@ -273,6 +276,77 @@ class UnionRoomTests(unittest.TestCase):
                         dict(pose, extra="unrelated"), dict(pose, ty=19, frames=16)):
             self.assertFalse(valid_pose(invalid))
 
+    def test_walk_poses_are_scoped_and_bounded(self):
+        base = dict(self.clients[0].pose, walk="c"*64, visit=1, area=3, x=26, tx=26, y=27, ty=27)
+        self.assertTrue(valid_pose(base))
+        for update in (dict(walk=""), dict(walk=1), dict(visit=0), dict(visit=True),
+                       dict(area=[]), dict(area=2), dict(area=4), dict(area=5),
+                       dict(x=47, tx=48, face="right", frames=16), dict(y=40, ty=40)):
+            self.assertFalse(valid_pose(dict(base, **update)))
+        for area, width, height in ((5, 24, 80), (6, 15, 12), (7, 54, 69),
+                                    (8, 15, 12), (9, 48, 40), (10, 19, 18), (11, 84, 20), (12, 108, 20),
+                                    (13, 48, 40), (14, 49, 40), (15, 48, 40), (16, 48, 40),
+                                    (17, 17, 20), (18, 24, 40), (19, 72, 20), (20, 15, 11), (21, 10, 9)):
+            corner = dict(base, area=area, x=width-1, tx=width-1, y=height-1, ty=height-1)
+            self.assertTrue(valid_pose(corner))
+            self.assertFalse(valid_pose(dict(corner, x=width, tx=width)))
+            self.assertFalse(valid_pose(dict(corner, y=height, ty=height)))
+        for key in ("walk", "area", "visit"):
+            self.assertFalse(valid_pose({k: v for k, v in base.items() if k != key}))
+
+    def test_story_snapshot_and_formation(self):
+        host, guest = self.pair()
+        ident = "d"*64
+        pose = dict(host.pose, serial=2, walk=ident, visit=10, area=1425, x=143, tx=143, y=159, ty=159, field="0000001e00000")
+        self.assertTrue(valid_pose(pose))
+        for change in (dict(field="xyz"), dict(field="0"*4097), dict(field=None), dict(area=1512),
+                       dict(area=3), dict(y=160, ty=160), dict(save="private")):
+            self.assertFalse(valid_pose(dict(pose, **change)))
+        host.pose = pose
+        for op, data in (("journey", "1"), ("depart", ""), ("formation", "a"*240)):
+            event = dict(op=op, id=ident, data=data)
+            host.queue(event)
+            guest.receive(host.heartbeat())
+            self.assertEqual(guest.inbox.popleft(), event)
+            self.assertEqual(guest.remote, pose)
+            host.receive(guest.heartbeat())
+        for data in ("1", "0"*2049, "q"*40):
+            with self.assertRaises(ValueError):
+                host.queue(dict(op="formation", id=ident, data=data))
+
+    def test_walk_events_and_return_share_one_plaza_connection(self):
+        host, guest = self.pair()
+        ident = "c"*64
+        for sender, receiver, op in ((host, guest, "walk"), (guest, host, "walk_yes"),
+                                     (host, guest, "walk_start"), (guest, host, "rustle"),
+                                     (host, guest, "wild"), (guest, host, "spot"),
+                                     (host, guest, "trainer"), (host, guest, "scene"),
+                                     (host, guest, "chapter"), (guest, host, "walk_end")):
+            key = "0000000400000001"
+            data = {"walk": "0", "walk_yes": "0", "walk_start": "01"+"0"*14,
+                    "rustle": key+"0a09", "wild": key+"201020304100313040",
+                    "spot": key+"08e090d", "trainer": key+"10102030408e"+"0"*10,
+                    "scene": key+"02", "chapter": "03"+"0"*14}.get(op, "")
+            event = dict(id=ident, op=op, data=data)
+            with self.assertRaises(ValueError):
+                sender.queue(dict(event, data=data+"f"))
+            if data:
+                with self.assertRaises(ValueError):
+                    sender.queue(dict(event, data="z"*16))
+            sender.queue(event)
+            if op == "walk_start":
+                sender.pose.update(walk=ident, area=3, visit=3, x=26, tx=26, serial=2)
+            receiver.receive(sender.heartbeat())
+            receiver.receive(sender.heartbeat())
+            self.assertEqual(receiver.inbox.popleft(), event)
+            self.assertFalse(receiver.inbox)
+            self.assertEqual(receiver.remote, sender.pose)
+            sender.receive(receiver.heartbeat())
+        host.pose = dict(guest.pose, serial=3)
+        guest.receive(host.heartbeat())
+        self.assertEqual(guest.remote, host.pose)
+        self.assertNotIn("walk", guest.remote)
+
     def test_invites(self):
         code = new_code()
         self.assertRegex(code, "^[A-HJ-NP-Z2-9]{12}$")
@@ -280,6 +354,17 @@ class UnionRoomTests(unittest.TestCase):
         for bad in (None, "", "A"*11, "A"*13, "I"*12, "0"*12):
             with self.assertRaises(ValueError):
                 room_key(bad)
+
+    def test_coop_settlement_accepts_only_the_result_digest(self):
+        host, guest = self.pair()
+        event = dict(id="c"*64, op="settled", data="b"*64)
+        for data in ("", "0"*63, "f"*65, "g"*64, {"exp": 100}):
+            with self.assertRaises(ValueError):
+                host.queue(dict(event, data=data))
+        host.queue(event)
+        guest.receive(host.heartbeat())
+        guest.receive(host.heartbeat())
+        self.assertEqual(list(guest.inbox), [event])
 
     def test_no_save_fields_and_no_plaintext(self):
         a, b = self.pair()

@@ -31,17 +31,24 @@ return function(api)
   end
 
   return function(teams,seat,seed,shadow,rules)
+    local coop=rules.coop and api.coop
     local w=Sim.new(library)
     w.w,w.h,w.walls,w.rngState=368,304,{},seed
     w.solidBodies={}
     local stage={ox=16,oy=64,columns=23,rows=19,passable={},trainer={x=128,y=176}}
-    for i=0,stage.columns*stage.rows-1 do stage.passable[i]=true end
     local s={world=w,unionSeat=seat,ground=stage,game={session={map="FR_UNION_ROOM_PLAZA"}},
       team=teams[1],opponents=teams[2],dojoTeam=true,slot=1,enemySlot=1,
       mon=teams[1][1],foe=teams[2][1],fighters={},fieldBadges={badges={}},
       clock=api.clock.new(),age=0,intro=0,endAge=0,accumulator=0,hitLag=0,held={},healthNumbers={},
       keys={},walkSpeed=w.actors[1].speed,sides={},ax=1,ay=0,swapRemaining=0,
       lastCamera={x=stage.ox,y=stage.oy,width=w.w,height=w.h}}
+    if coop then
+      s.coop,s.levelCap=true,rules.cap
+      stage.behaviorAt=rules.behaviorAt
+      coop.stage(s,api,seed,rules)
+      s.lastCamera={x=stage.ox,y=stage.oy,width=w.w,height=w.h}
+    end
+    for i=0,stage.columns*stage.rows-1 do stage.passable[i]=true end
     if shadow then
       s.shadow=true
       -- State held by move hooks must also participate in a rewind.
@@ -55,6 +62,7 @@ return function(api)
       local old=w.actors[i]
       local a=old
       if not initial then
+        if coop then api.health.withdraw(side,old) end
         api.leave(s,old)
         old.withdrawn=true
         side.bench[side.slot]=old
@@ -66,10 +74,21 @@ return function(api)
       side.slot,side.selected=slot,nil
       selectReserve(side)
       if i==1 then s.slot,s.mon,s.fighters[slot]=slot,mon,a
-      else s.enemySlot,s.foe=slot,mon end
+      elseif not coop then s.enemySlot,s.foe=slot,mon end
+      if coop then
+        a.team=1
+        local flag=2^(slot-1)
+        if math.floor(side.participants/flag)%2==0 then side.participants=side.participants+flag end
+      end
       local name=api.bind(s,a,mon)
-      if i==1 then s.playerName=name else s.enemyName=name end
+      side.name=name
+      if i==1 then s.playerName=name elseif not coop then s.enemyName=name end
       a.x,a.y=i==1 and 124 or 244,120
+      if coop then
+        a.x,a.y=44,stage.lanes[i]
+        local left=(side.guardUntil or 0)-w.time
+        if left>0 then a.statuses.mist={fromBag=true,remaining=left,duration=10} end
+      end
       if initial then a.cooldowns={}
       else
         a.x,a.y=old.x,old.y
@@ -81,17 +100,24 @@ return function(api)
           side.bench[slot]=nil
         end
       end
-      a.lockTarget=3-i
+      if coop then coop.target(w,a,old.selectedTarget or i+2) else a.lockTarget=3-i end
       a.facing=Sim.facing(side.ax,0)
     end
     for i=1,2 do
-      s.sides[i]={team=teams[i],bench={},wait=0,ax=i==1 and 1 or -1,ay=0,concede=0}
-      if rules.trainer then
+      s.sides[i]={team=teams[i],bench={},wait=0,ax=(coop or i==1) and 1 or -1,ay=0,concede=0}
+      if coop then
+        local side=s.sides[i]
+        api.health.start(side)
+        side.bag,side.kit=rules.bags[i],rules.bags[i].kit
+        side.index,side.itemReady,side.participants=side.bag.index,0,0
+      elseif rules.trainer then
         local side=s.sides[i]
         side.kit={ID.ITEM_POTION,ID.ITEM_FULL_HEAL,ID.ITEM_ETHER}
         side.index,side.itemReady=1,0
       end
-      deploy(i,1,true)
+      local lead=1
+      while teams[i][lead].hp==0 do lead=lead+1 end
+      deploy(i,lead,true)
     end
     s.selectedSlot=s.sides[1].selected
     s.unionReserve=function(a)
@@ -118,7 +144,7 @@ return function(api)
       local side,a=s.sides[i],w.actors[i]
       side.wait=math.max(0,side.wait-step)
       for _,b in pairs(side.bench) do api.stamina.recover(b,step,true) end
-      side.concede=c.forfeit and side.concede+1 or 0
+      if coop and a.withdrawn then return {} end
       if edge and c.cycle~=0 then side.selected=reserve(side,c.cycle) end
       if edge and c.swap and side.wait<=0 and selectReserve(side) and not
           (a.attack or a.dodge or a.hurt>0 or a.sleep>0 or a.knockback or a.chargingHydro)
@@ -126,7 +152,8 @@ return function(api)
         deploy(i,side.selected)
         a=w.actors[i]
       end
-      if edge and c.item~=0 then trainerItem(s,side,a,c.item) end
+      if coop and edge and c.nextTarget then coop.target(w,a) end
+      if not coop and edge and c.item~=0 then trainerItem(s,side,a,c.item) end
       local input=steer(w,a,side,c,edge)
       if i==1 then
         s.ax,s.ay,s.held=side.ax,side.ay,c.held
@@ -150,7 +177,7 @@ return function(api)
       return s.hitLag>0 and s.hitFeedback and s.hitFeedback.clash
     end
     function s.predict(pending,first,last)
-      if clashFreeze() then return end
+      if s.pausedBy or s.ball or clashFreeze() then return end
       local active=w.actors[seat]
       if first>last or active.hp<=0 or active.knockback or active.toss or active.hurt>0 then return end
       local a,side=copy(active),copy(s.sides[seat])
@@ -163,9 +190,14 @@ return function(api)
       scratch.actors[seat]=a
       -- A predicted walk may reach the opponent, but it cannot push them.
       -- Keep the normal through-opponent behavior during a roll.
-      local foe=w.actors[3-seat]
-      local barriers=copy(w.solidBodies)
-      barriers[#barriers+1]=foe
+      local barriers,rolling=copy(w.solidBodies),copy(w.solidBodies)
+      for i,other in ipairs(w.actors) do
+        if i~=seat and other.hp>0 and not other.withdrawn then
+          local opponent=Sim.hostile(a,other)
+          if not opponent or not other.dodge then barriers[#barriers+1]=other end
+          if not opponent then rolling[#rolling+1]=other end
+        end
+      end
       function scratch.payAction(_,key)
         local cost=w.actionCost(a,key,api.cost(key))
         if a.stamina<cost then return false end
@@ -182,7 +214,7 @@ return function(api)
           a.dodgeCooldown=math.max(0,a.dodgeCooldown-step)
           a.dodgeRecovery=math.max(0,a.dodgeRecovery-step)
           a.moving,a.voluntaryMotion=false,false
-          scratch.solidBodies=(a.dodge or input.dodge or foe.dodge) and w.solidBodies or barriers
+          scratch.solidBodies=(a.dodge or input.dodge) and rolling or barriers
           Sim.stepControl(scratch,a,input,step)
           -- Hold the windup at release until both players agree on the cast.
           local cast=a.attack
@@ -193,13 +225,61 @@ return function(api)
       return a
     end
 
+    -- Keep exchanging inputs and checking results at the usual rate while
+    -- both battle clocks stand still. Only the owner navigates the selector.
+    local function paused(commands,edge)
+      if not edge then return s.pausedBy end
+      for i=1,2 do
+        local side,a,c=s.sides[i],w.actors[i],commands[i]
+        local team=c.cycle~=0 and reserve(side,c.cycle)
+        local item=(c.item==1 or c.item==2) and #side.kit>0
+        if s.pausedBy==i then
+          local stick=s.pauseStick
+          local moved=math.abs(c.mx-stick.mx)+math.abs(c.my-stick.my)+math.abs(c.ax-stick.ax)+math.abs(c.ay-stick.ay)>.35
+          if c.pause or c.swap or c.item==3 or s.pauseMode=="selector" and
+              (c.slot or c.dodge or c.lock or c.nextTarget or moved and (c.mx~=0 or c.my~=0 or c.ax~=0 or c.ay~=0) and not (team or item)) then
+            s.pausedBy,s.pauseMode,s.pauseStick=nil,nil,nil
+            return false
+          end
+        elseif not s.pausedBy and (c.pause or not a.withdrawn and (team or item)) then
+          s.pausedBy,s.pauseMode,s.pauseStick=i,c.pause and "pause" or "selector",
+            {mx=c.mx,my=c.my,ax=c.ax,ay=c.ay}
+        end
+        if s.pausedBy==i then
+          if team then side.selected=team end
+          if item then trainerItem(s,side,a,c.item) end
+          return true
+        end
+      end
+    end
+
     function s.tick(commands,edge)
+      if not s.ball and not clashFreeze() then
+        for i=1,2 do
+          local side=s.sides[i]
+          side.concede=commands[i].forfeit and side.concede+1 or 0
+        end
+        local left,right=s.sides[1].concede>=120,s.sides[2].concede>=120
+        if left or right then return (coop or left and right) and 0 or left and 2 or 1,"forfeit" end
+        if s.itemPrompt then
+          if edge then api.supplies.choose(s,api,commands) end
+          return
+        end
+        if coop and paused(commands,edge) then return end
+        if coop and edge then
+          if api.supplies.actions(s,api,commands) then return 0,"forfeit" end
+          if s.itemPrompt then return end
+        end
+      end
       s.age=s.age+step
       if clashFreeze() then api.consumeLag(s,step);return end
+      if coop and not s.coopTrainer then
+        local busy,winner,reason=coop.capture(s)
+        if busy then return winner,reason end
+      end
       local inputs={}
       for i=1,2 do inputs[i]=control(i,commands[i],edge) end
-      local left,right=s.sides[1].concede>=120,s.sides[2].concede>=120
-      if left or right then return left and right and 0 or left and 2 or 1,"forfeit" end
+      if coop then coop.inputs(s,api,inputs,step) end
       Sim.beginOutcome(w)
       Sim.step(w,step,inputs)
       Sim.endOutcome(w)
@@ -210,10 +290,14 @@ return function(api)
         side.team[side.slot].hp=a.hp
         lost[i]=a.hp<=0 and not selectReserve(side)
       end
-      if lost[1] or lost[2] then return lost[1] and lost[2] and 0 or lost[1] and 2 or 1,"knockout" end
+      if coop then
+        local result,reason=coop.resolve(s,lost,api)
+        if result then return result,reason end
+      elseif lost[1] or lost[2] then return lost[1] and lost[2] and 0 or lost[1] and 2 or 1,"knockout" end
       local knockout=w.winner~=nil
       w.winner=nil
-      for i,side in ipairs(s.sides) do
+      for i=1,2 do
+        local side=s.sides[i]
         local pass=side.pass
         side.pass=nil
         local faint=w.actors[i].hp<=0

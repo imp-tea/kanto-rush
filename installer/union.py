@@ -26,6 +26,9 @@ DIRECTIONS = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}
 # Reliable control events. Party data is only exchanged for accepted battles.
 # Preserve the canonical bytes for the trade and battle handshakes.
 TRADE_FIELDS = {
+    "journey": 1, "depart": 0, "formation": None,
+    "walk": 1, "walk_yes": 1, "walk_start": 16, "walk_end": 0,
+    "spot": 23, "trainer": 38, "rustle": 20, "wild": 34, "scene": 18, "chapter": 16, "settled": 64,
     "invite": 0, "accept": 0, "cancel": 0, "offer": None, "confirm": 64,
     "prepare": 128, "ready": 64, "commit": 64, "abort": 64, "saved": 64,
     "challenge": 3, "join": 3, "team": None, "start": 64, "check": 73, "result": 64,
@@ -39,8 +42,10 @@ def valid_trade(event):
     if (not isinstance(op, str) or op not in TRADE_FIELDS or not isinstance(data, str)
             or not isinstance(ident, str) or not re.fullmatch("[0-9a-f]{64}", ident)):
         return False
-    if op in ("challenge", "join"):
-        return bool(re.fullmatch("[01]{3}", data))
+    if op in ("journey", "walk", "walk_yes", "challenge", "join"):
+        return len(data) == TRADE_FIELDS[op] and not re.search("[^01]", data)
+    if op == "formation":
+        return bool(re.fullmatch("[0-9a-f]{32,2048}", data))
     if op == "check" and data[-1:] not in ("0", "1", "2", "3", "4", "5"):
         return False
     if op in ("offer", "team"):
@@ -84,16 +89,44 @@ def unpack_inputs(packet):
         return result
 
 
+# Numbered layouts only. Field coordinates must never become plaza positions.
+WALK_BOUNDS = {1: (15, 10), 2: (15, 10), 3: (48, 40), 4: (24, 40),
+               5: (24, 80), 6: (15, 12), 7: (54, 69), 8: (15, 12),
+               9: (48, 40), 10: (19, 18), 11: (84, 20), 12: (108, 20),
+               13: (48, 40), 14: (49, 40), 15: (48, 40), 16: (48, 40),
+               17: (17, 20), 18: (24, 40), 19: (72, 20), 20: (15, 11), 21: (10, 9)}
+
+
 def valid_pose(p):
-    if not isinstance(p, dict) or p.keys() != {"x", "y", "tx", "ty", "frames", "face", "serial"}:
+    if not isinstance(p, dict):
+        return False
+    keys = {"x", "y", "tx", "ty", "frames", "face", "serial"}
+    width = height = 25
+    if "walk" in p:
+        if (not isinstance(p["walk"], str) or not re.fullmatch("[0-9a-f]{64}", p["walk"])
+                or type(p.get("area")) is not int
+                or type(p.get("visit")) is not int or not 1 <= p["visit"] < 2**31):
+            return False
+        if 1000 <= p["area"] < 1512:
+            # The game also checks these coordinates against the local layout.
+            width = height = 160
+            if not isinstance(p.get("field"), str) or not re.fullmatch("[0-9a-f]{1,4096}", p["field"]):
+                return False
+            keys.add("field")
+        elif p["area"] in WALK_BOUNDS:
+            width, height = WALK_BOUNDS[p["area"]]
+        else:
+            return False
+        keys.update(("walk", "area", "visit"))
+    if p.keys() != keys:
         return False
     if not isinstance(p["face"], str) or p["face"] not in DIRECTIONS:
         return False
-    if any(type(p[k]) is not int for k in p.keys() - {"face"}):
+    if any(type(p[k]) is not int for k in p.keys() - {"face", "walk", "field"}):
         return False
     if not 1 <= p["serial"] <= 2**31 - 1:
         return False
-    if any(not 0 <= p[k] < 25 for k in ("x", "y", "tx", "ty")):
+    if not (0 <= p["x"] < width and 0 <= p["tx"] < width and 0 <= p["y"] < height and 0 <= p["ty"] < height):
         return False
     delta = p["tx"] - p["x"], p["ty"] - p["y"]
     if p["frames"] == 0:
@@ -424,7 +457,7 @@ def relay(conn, state, code, broker, timings):
     if sys.platform == "darwin" and not ssl.get_default_verify_paths().cafile:
         ctx.load_verify_locations("/etc/ssl/cert.pem")
     client.tls_set_context(ctx)
-    topic = f"kanto-rush/union/v8/{state.room}"
+    topic = f"kanto-rush/union/v18/{state.room}"
     def received(_, __, msg):
         before = state.received
         state.receive(msg.payload)

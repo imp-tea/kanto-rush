@@ -11,7 +11,7 @@ return function(Collision,MB)
  function T.sample(s,a)
   local x,y=s.ground.ox+a.x,s.ground.oy+a.y
   local cx,cy=math.floor(x/16),math.floor(y/16)
-  local behavior=Collision.worldBehavior(cx,cy)
+  local behavior=s.ground.behaviorAt and s.ground.behaviorAt(cx,cy) or Collision.worldBehavior(cx,cy)
   return {kind=T.classify(behavior),behavior=behavior,cellX=cx,cellY=cy,worldX=x,worldY=y}
  end
  -- Keep the native tile sampler independent of the temporary battle layer.

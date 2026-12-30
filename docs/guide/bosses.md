@@ -8,6 +8,19 @@ Read each row as one fighter’s complete field loadout. **Returning moves** als
 
 With [randomized starters](controls.md#new-game-options), the rival uses his lab pick in the starter slot. It evolves when the starter in the table would evolve and uses moves for its own species. For Pokémon with branching evolutions, the rival follows the first branch in FireRed’s evolution table.
 
+In [Adventure Together](controls.md#adventure-together), each trainer sends two Pokémon when possible and fills empty positions from the team below. Apply one adjustment per fight, up to Level 100.
+
+| Opponent | Extra levels | Extra HP |
+| --- | ---: | ---: |
+| Ordinary trainer with a team | 1 | 5% |
+| Ordinary trainer with one Pokémon | 2 | 50% |
+| Rival before the League | 2 | 15% |
+| Gym Leader or Giovanni | 2 | 25% |
+| Elite Four or Champion, including rematches | 3 | 25% |
+| Legendary or roamer | 2 | 75% |
+
+The legendary battle boost expires on capture. The host keeps the Pokémon at its encounter level.
+
 ## Randomized trainer teams
 
 Turn on **Randomize trainer teams?** in New Game to roll opponents for that save. The roster tables below show the default teams. A randomized team keeps the same party size, levels and held items as its Kanto Rush counterpart, including extra Gym and League members. Trainers draw from ordinary Kanto and Johto species within 50 base stat total points of each original Pokémon. Their field moves come from the replacement species. Bosses with larger move sets can use extra moves that species can learn.
@@ -23,6 +36,8 @@ Your rival keeps the starter he took from Oak even if you also randomized starte
 
 ## Brock
 
+In [Adventure Together](controls.md#co-op-trainer-battles), Brock opens with Geodude and Graveler, then sends in Onix when one faints. With randomized trainers, the host’s team draw applies. Only the host earns the badge and TM39.
+
 Graveler gives Brock a third fighter. Leave space to get around a Rock Tomb boulder, especially when Onix can follow with Bind or Dig. [How to break Rock Tomb](terrain.md#reading-the-ground)
 
 | Pokémon in roster order | Returning moves | Extra field moves |
@@ -32,6 +47,8 @@ Graveler gives Brock a third fighter. Leave space to get around a Rock Tomb boul
 | 3. **Onix** (Lv. 14) | [Bind](moves.md#move-bind), [Rock Tomb](moves.md#move-rock-tomb) | [Dig](moves.md#move-dig), [Iron Tail](moves.md#move-iron-tail), [Slam](moves.md#move-slam), [Screech](moves.md#move-screech), [Dragonbreath](moves.md#move-dragonbreath), [Harden](moves.md#move-harden) |
 
 ## Misty
+
+In [Adventure Together](controls.md#pewter-to-cerulean), Misty opens with Staryu and Poliwag. Starmie replaces the first to faint. Her team gets two extra levels and 25% more HP. The host’s trainer shuffle applies. Only the host earns the Cascade Badge and TM03 Water Pulse.
 
 Staryu and Starmie can both heal with Recover. Use the fight against Poliwag to recover stamina before the ace comes out, and sidestep Hypnosis. Against Starmie, a Water type still has to respect Thunderbolt.
 

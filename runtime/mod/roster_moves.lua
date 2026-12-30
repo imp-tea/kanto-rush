@@ -251,7 +251,7 @@ return function(K, stats)
           end
           for i=#w.rosterSpikes,1,-1 do
             local p=w.rosterSpikes[i]
-            if S.castCanHit(a,p.castId) and S.hostile(p.owner,a) and B.phaseAmount(a)<1 and (a.x-p.x)^2+(a.y-p.y)^2<=(8+a.r)^2 then
+            if S.castCanHit(a,p.castId) and S.canHarm(w,p.owner,a) and B.phaseAmount(a)<1 and (a.x-p.x)^2+(a.y-p.y)^2<=(8+a.r)^2 then
               table.remove(w.rosterSpikes,i)
               S.periodicDamage(w,p.owner,a,18,'Spikes')
             end

@@ -9,6 +9,7 @@ return function(game)
   local name, other = names[seat], 3-seat
   local single=os.getenv("KANTO_SINGLE")=="1"
   local phase=os.getenv("KANTO_TRADE_PHASE") or "trade"
+  local campaign=phase=="trainers" or phase=="misty" or phase=="journey"
   local host=single and seat==1
   local exchange=os.getenv("KANTO_TEST_EXCHANGE").."/"
   local slot=other+9
@@ -34,6 +35,11 @@ return function(game)
   local Message = require("src.ui.game3.message")
   local Choice = require("src.ui.game3.choice")
   local SaveMenu = require("src.ui.game3.save_menu")
+  local function checkBag(s)
+    local Bag=require("src.core.game3.bag")
+    local antidote=require("src.core.game3.constants.firered.items").byName.ITEM_ANTIDOTE
+    assert(Bag.get(s.bag,antidote)==seat*3,"Co-op changed the trainer's own Bag")
+  end
   local tick
   local function wait(n)
     for _=1,n do
@@ -49,7 +55,7 @@ return function(game)
     wait(5)
   end
   local function untilReady(label, ready, advance)
-    local deadline = love.timer.getTime() + (host and 620 or 45)
+    local deadline = love.timer.getTime() + (host and 620 or campaign and 130 or 45)
     while not ready() do
       if game.kantoUnion and game.kantoUnion.error then
         if not host then error(game.kantoUnion.error) end
@@ -91,7 +97,7 @@ return function(game)
     assert(session.dex.seen[received.species])
   end
   local existing=phase=="play" and game:_hasContinueSave()
-  if phase=="reload" or phase=="recover" or existing then
+  if phase=="reload" or phase=="recover" or phase=="walk_reload" or phase=="trainers_reload" or phase=="misty_reload" or phase=="journey_reload" or existing then
     game:_handleBootAction({action="continue"})
     game.driverSpeed=4
     print(name,"loaded map",game.session.map,game.phase)
@@ -100,6 +106,78 @@ return function(game)
     end,function() tap("b") end)
     wait(40)
     assert(game.session.name==name and Map.current~=Plaza.MAP_ID,"Unsafe continue location")
+    if phase=="trainers_reload" or phase=="misty_reload" or phase=="journey_reload" then
+      local s=game.session
+      untilReady("co-op trainer Continue",function()
+        return not s.modData.kantoCoopPending and s.modData.kantoCoopReceipt==read(name..".receipt")
+      end,function() tap("b") end)
+      wait(60)
+      local Flags=require("src.core.game3.scripting.flags")
+      local story=require("src.core.game3.constants.firered.flags").byName
+      local Bag=require("src.core.game3.bag")
+      assert(s.money==tonumber(read(name..".money")) and s.party[1].exp==tonumber(read(name..".exp")))
+      if phase=="journey_reload" then
+        checkBag(s)
+        local speed=require("src.core.game3.constants.firered.items").byName.ITEM_X_SPEED
+        assert(Bag.get(s.bag,speed)==1)
+        assert(Flags.hasBadge(s,3)==(seat==1))
+        assert(Flags.isTrainerDefeated(s,416)==(seat==1))
+        assert(Flags.getFlag(s,nil,story.FLAG_SYS_GAME_CLEAR)==(seat==1))
+        assert(#(s.hallOfFameTeams or {})==(seat==1 and 1 or 0))
+        assert(love.filesystem.write("journey_reload-verified","ok"))
+        print("PASS "..name.." Full Story Continue, personal EXP, money and host-only Thunder Badge and Hall of Fame")
+        love.event.quit(0)
+        return
+      end
+      if phase=="misty_reload" then
+        local check=assert(love.filesystem.load("misty_test.lua"))()
+        check.verify(s,seat)
+        assert(love.filesystem.write("misty_reload-verified","ok"))
+        print("PASS "..name.." Misty Continue, personal catch and host-only story")
+        love.event.quit(0)
+        return
+      end
+      assert(Bag.get(s.bag,327)==seat%2)
+      assert(Flags.isTrainerDefeated(s,103))
+      for _,id in ipairs({102,104,142,414}) do assert(Flags.isTrainerDefeated(s,id)==(seat==1)) end
+      for _,key in ipairs({"BADGE01_GET","DEFEATED_BROCK","GOT_TM39_FROM_BROCK","HIDE_PEWTER_CITY_GYM_GUIDE","WORLD_MAP_PEWTER_CITY"}) do
+        assert(Flags.getFlag(s,nil,story["FLAG_"..key])==(seat==1),key)
+      end
+      assert(Flags.getFlag(s,nil,story.FLAG_HIDE_PEWTER_CITY_RUNNING_SHOES_GUY)==(seat==2))
+      assert(Flags.getVar(s,nil,0x406c)==seat%2)
+      assert(love.filesystem.write("trainers_reload-verified","ok"))
+      print("PASS "..name.." trainer payouts, party growth and host-only flags after Continue")
+      love.event.quit(0)
+      return
+    end
+    if phase=="walk_reload" then
+      local session=game.session
+      local md=session.modData
+      untilReady("co-op Continue",function()
+        return not md.kantoCoopPending and md.kantoCoopReceipt==read(name..".receipt")
+      end,function() tap("b") end)
+      local Storage=require("src.core.game3.storage")
+      local Bag=require("src.core.game3.bag")
+      local caught=seat==1 and session.party[3] or Storage.getBoxMon(session.storage,1,1)
+      assert(caught and identity(caught)==read(name..".caught") and session.party[1].exp==tonumber(read(name..".exp")))
+      assert(session.money==tonumber(read(name..".money")) and Bag.get(session.bag,8)==1)
+      assert(#session.party==(seat==1 and 3 or 6) and Storage.countTotalMons(session.storage)==seat-1)
+      assert(session.party[1].hp==tonumber(read(name..".hp")))
+      if seat==2 then
+        assert(session.party[1].hp==1 and not session.party[1].status)
+        for slot=2,6 do assert(session.party[slot].hp==0) end
+      end
+      local rewards=assert(love.filesystem.load("mods/kanto_field/union_rewards.lua"))()({})
+      local seen=0
+      for i=1,2 do
+        rewards.start(game,{id=md.kantoCoopReceipt,foes={{}}},nil,function()seen=seen+1 end)
+      end
+      assert(seen==2 and session.money==tonumber(read(name..".money")) and Bag.get(session.bag,8)==1)
+      assert(love.filesystem.write("growth-verified","ok"))
+      print("PASS "..name.." personal rewards, Continue and replay protection")
+      love.event.quit(0)
+      return
+    end
     if phase=="reload" then
       local Saves=require("src.core.SaveData")
       local file=Saves.saveFilename(game.session.version)..".pretrade"
@@ -129,17 +207,40 @@ return function(game)
   assert(session.name == name)
   local Party = require("src.core.game3.party")
   if phase~="recover" and #session.party==0 then
-    Party.giveMon(session, 25, 12, "")
-    Party.giveMon(session, seat==1 and 64 or 16,seat==1 and 30 or 12,"")
+    if phase=="journey" then Party.giveMon(session,150,seat==1 and 95 or 100,"")
+    elseif campaign then Party.giveMon(session,9,phase=="misty" and 78 or seat==1 and 52 or 65,"")
+    else Party.giveMon(session, 25, phase=="walk" and seat==2 and 40 or 12, "") end
+    Party.giveMon(session, seat==1 and 64 or 16,phase=="journey" and 92 or seat==1 and 30 or 12,"")
     local offered=session.party[2]
     offered.nickname=seat==1 and "SPOON" or "GUST"
     if seat==2 then offered.item=139;offered.heldItem=139 end
+    if phase=="walk" then
+      local bag=require("src.core.game3.bag")
+      local item=require("src.core.game3.constants.firered.items").byName
+      session.modData.kantoLastBattleItem=8
+      assert(bag.add(session.bag,8,2))
+      assert(bag.add(session.bag,seat==1 and item.ITEM_MASTER_BALL or item.ITEM_REVIVE,1))
+      local lead=session.party[1]
+      if seat==1 then
+        lead.exp=require("src.core.game3.summary_data").expForLevel(lead.growthRate,13)-1
+      else
+        session.options.kantoExpShare=true
+        for i=3,6 do
+          Party.giveMon(session,1,5,"")
+        end
+      end
+    end
     if phase~="play" then
       write(name..".lead",identity(session.party[1]))
       write(name..".id",identity(offered))
       local md=session.modData
       md.kantoLoadouts={[identity(offered)]={false,seat==1 and "064:MOVE_CONFUSION" or "016:MOVE_GUST",false,false}}
       md.kantoExplicitLoadouts={[identity(offered)]=true}
+      if campaign then
+        local lead=identity(session.party[1])
+        md.kantoLoadouts[lead]={phase=="journey" and "150:MOVE_SWIFT" or "009:MOVE_WATER_GUN",false,false,false}
+        md.kantoExplicitLoadouts[lead]=true
+      end
     end
   end
   local Flags = require("src.core.game3.scripting.flags")
@@ -182,7 +283,20 @@ return function(game)
       assert(not offer.read(wire.canonical(data),recipient))
     end
     local packed=team.pack(session)
-    assert(#team.read(packed,{held=true})==2)
+    local guests=team.read(packed,{held=true})
+    assert(#guests==2)
+    local lead,reserve=guests[1],guests[2]
+    local leadMax=lead.maxHp
+    reserve.hp=math.ceil(reserve.maxHp*.55)
+    reserve.evs.atk=60
+    local ratio=reserve.hp/reserve.maxHp
+    assert(team.sync({{level=2},{level=22},{level=24},{level=19}},guests)==24)
+    assert(lead.level==12 and lead.maxHp==leadMax)
+    assert(reserve.level==24 and reserve.evs.atk==48 and reserve.hp==math.floor(ratio*reserve.maxHp+.5))
+    assert(team.sync({{level=100}},guests)==100 and reserve.level==24)
+    reserve.hp=1
+    assert(team.sync({{level=3}},guests)==5 and reserve.hp==1)
+    assert(team.pack(session)==packed)
     local rows=json.decode(packed)
     rows[1]=rows[2]
     assert(not pcall(team.read,wire.canonical(rows),{}))
@@ -190,6 +304,23 @@ return function(game)
     rows[1].moves[1]="064:MOVE_CONFUSION"
     assert(not pcall(team.read,wire.canonical(rows),{}))
     print("PASS offer and battle record validation")
+  end
+  if phase=="journey" then
+    local Bag=require("src.core.game3.bag")
+    assert(Bag.add(session.bag,8,12))
+    local items=require("src.core.game3.constants.firered.items").byName
+    assert(Bag.add(session.bag,items.ITEM_POTION,2))
+    assert(Bag.add(session.bag,items.ITEM_X_SPEED,seat+1))
+    session.modData.kantoLastBattleItem=items.ITEM_X_SPEED
+    local antidote=require("src.core.game3.constants.firered.items").byName.ITEM_ANTIDOTE
+    assert(Bag.add(session.bag,antidote,seat*3))
+    checkBag(session)
+    if seat==1 then Flags.setBadge(Space.store,1,true);Flags.setBadge(Space.store,2,true) end
+  elseif phase=="trainers" then
+    Flags.setTrainerDefeated(Space.store,nil,seat==1 and 102 or 103,true)
+    assert(require("src.core.game3.bag").add(session.bag,8,2))
+  elseif phase=="misty" then
+    assert(love.filesystem.load("misty_test.lua"))().prepare(session,seat)
   end
   local ids = require("src.ui.game3.screens").flags(session).IDS
   Flags.setFlag(Space.store, nil, assert(ids.SYS_POKEDEX_GET), true)
@@ -454,6 +585,493 @@ return function(game)
       end
       return t.stage==expected
     end)
+  end
+  if phase=="walk" or campaign then
+    local Saves=require("src.core.SaveData")
+    local function snapshot()
+      return assert(Saves.persistenceFs().read(Saves.saveFilename(session.version)))
+    end
+    local saved=snapshot()
+    local x,y=Player.cellX,Player.cellY
+    local function isolated()
+      assert(game.session==session and Map.current==Plaza.MAP_ID)
+      assert(Player.cellX==x and Player.cellY==y and snapshot()==saved,"Walk changed story state")
+    end
+    local function both(label)
+      write(name..label,"yes")
+      untilReady(label,function() return read(names[other]..label) end)
+    end
+    local function invite(decline)
+      local friendlyFire=decline or phase=="trainers"
+      if seat==1 then
+        tap();stage("talk");assert(t.host)
+        tap("dpdown");tap("dpdown");tap("dpdown");tap();stage("preview")
+        assert(t.friendlyFire==false,"Friendly fire carried over to a new invitation")
+        if decline then tap("x")
+        elseif friendlyFire then game:keypressed("x");game:keyreleased("x") end
+        assert(t.journey and t.cursor==1)
+        tap("dpright");assert(t.journey and t.cursor==2)
+        tap("dpleft");assert(t.journey and t.cursor==1)
+        -- Exercise the old chapter in isolated tests only.
+        if phase~="journey" then t.journey=false end
+      else
+        stage("request");assert(t.adventure and not t.host and t.cursor==2)
+        tap("x") -- The guest cannot change the host's rules.
+        if not decline then tap("dpup") end
+      end
+      assert(t.friendlyFire==friendlyFire and t.journey==(phase=="journey"))
+      if (phase=="walk" and decline) or (phase=="journey" and not decline) then
+        game.capturePath=love.filesystem.getSaveDirectory().."/invitation.png"
+        untilReady("adventure invitation",function() return love.filesystem.getInfo("invitation.png") end)
+      end
+      tap()
+      if decline then
+        stage("notice");assert(t.message=="Invitation cancelled.")
+        tap();wait(20);both("declined walk")
+      else
+        stage("walking")
+        assert(t.walk.friendlyFire==friendlyFire)
+      end
+    end
+    local function area(i)
+      untilReady("walking area "..i,function()
+        assert(t.walk,t.message)
+        return t.walk.index==i and t.walk.ready
+      end)
+      if campaign then t.walk.grace=10000 end
+      isolated()
+    end
+    local function go(dir,axis,n)
+      game:keypressed(dir)
+      local frames=0
+      untilReady(dir.." to "..n,function()
+        local a=t.walk.me
+        if frames>620 then error(("stuck walking at %d,%d facing %s"):format(a.x,a.y,a.face)) end
+        return a[axis]==n
+      end,function()
+        frames=frames+1
+        -- Background focus changes release held keys, as in the plaza.
+        if not game.input:isDown(dir) and frames%15==0 then
+          game:keyreleased(dir)
+          game:keypressed(dir)
+        end
+        wait(1)
+      end)
+      game:keyreleased(dir)
+      wait(18)
+    end
+    local function exit(dir,i)
+      game:keypressed(dir)
+      untilReady("crossed "..dir,function() return t.walk.index==i end,function()
+        if not game.input:isDown(dir) then game:keypressed(dir) end
+        wait(1)
+      end)
+      game:keyreleased(dir)
+    end
+    local function capture(file)
+      local sprites=require("src.core.game3.ow_sprites")
+      local draw=sprites.draw
+      local drawn={}
+      function sprites.draw(id,...)
+        local ok=draw(id,...)
+        if ok then drawn[id]=true end
+        return ok
+      end
+      game.capturePath=love.filesystem.getSaveDirectory().."/"..file
+      untilReady(file,function() return love.filesystem.getInfo(file) end)
+      sprites.draw=draw
+      for gender=0,1 do
+        assert(drawn[sprites.playerGraphicsId({session={gender=gender}}, {})],"Missing trainer sprite")
+      end
+    end
+    wait(35);both("walking test")
+    invite(true)
+    invite(false)
+    if phase=="journey" then
+      checkBag(session)
+      return assert(love.filesystem.load("journey_test.lua"))()(game,seat,t,session,
+        {tap=tap,wait=wait,stage=stage,both=both,untilReady=untilReady,isolated=isolated,save=snapshot,write=write,name=name})
+    end
+    area(1)
+    local w=t.walk
+    assert(game:saveGame()==false)
+    game:keypressed("f1");game:keyreleased("f1")
+    game:keypressed("f2");game:keyreleased("f2")
+    if seat==2 then
+      go("down","ty",6);go("left","tx",2)
+      game:keypressed("left");wait(20);game:keyreleased("left")
+      assert(w.index==1 and w.me.x==2 and w.notice)
+    else
+      untilReady("saw guest at stairs",function() return w.peer.x==2 and w.peer.y==6 end)
+    end
+    both("guest cannot lead")
+    if seat==1 then go("down","ty",6);go("left","tx",2);exit("left",2) end
+    area(2)
+    if seat==1 then go("right","tx",7);go("down","ty",7);exit("down",3) end
+    area(3)
+    if campaign then
+      local trainerTest=assert(love.filesystem.load("trainer_test.lua"))()
+      trainerTest(game,seat,t,session,{misty=phase=="misty",area=area,go=go,exit=exit,tap=tap,wait=wait,stage=stage,both=both,
+        untilReady=untilReady,write=write,save=function() saved=snapshot();isolated();return saved end})
+      return
+    end
+    if seat==2 then
+      go("right","tx",31)
+      both("guest at 31")
+      tap("start");assert(w.menu==1)
+      tap("dpdown");tap()
+      assert(not w.menu and w.me.x==27 and w.me.y==27)
+    else
+      untilReady("guest moved independently",function() return w.peer.x==31 end)
+      both("guest at 31")
+      untilReady("guest regrouped",function() return w.peer.x==27 end)
+    end
+    wait(20);capture("city.png");both("city view")
+    if seat==1 then
+      go("left","tx",22);go("down","ty",39);exit("down",4)
+    end
+    area(4)
+    if seat==1 then go("down","ty",3)
+    else untilReady("followed to route",function() return w.peer.y==3 end) end
+    capture("route.png");both("route view")
+    -- The guest reaches the northern grass around the east end of the ledge.
+    local function partyBytes()
+      local wire=require("src.link.Protocol")
+      return wire.canonical({wire.packMon3(session.party[1]),wire.packMon3(session.party[2])})
+    end
+    local before=partyBytes()
+    local money,exp=session.money,session.party[1].exp
+    local Dex=require("src.core.game3.dex")
+    local partnerSpecies=seat==1 and 19 or 16
+    local ownedBefore=Dex.isCaught(session.dex,partnerSpecies)
+    local function finishRewards()
+      untilReady("back from battle",function()
+        assert(t.walk==w,t.message)
+        return t.stage=="walking"
+      end,function()
+        if t.stage=="rewards" then tap("b") else wait(1) end
+      end)
+    end
+    local function checkSave()
+      saved=snapshot()
+      local save=assert(Saves.decode(saved))
+      assert(save.map~=Plaza.MAP_ID and save.map~="FR_ROUTE_1" and save.money==session.money)
+      assert(save.party[1].exp==session.party[1].exp and not save.modData.kantoCoopPending)
+      assert(save.modData.kantoCoopReceipt==session.modData.kantoCoopReceipt)
+      return save
+    end
+    if seat==2 then
+      -- Joining the Union Room can heal the party. Set up the fainted
+      -- reserves after joining, just before the guest enters the grass.
+      session.party[5].hp,session.party[6].hp=0,0
+      go("down","ty",3);go("right","tx",16);go("down","ty",6)
+    end
+    untilReady("co-op battle",function()
+      assert(t.walk and (t.stage~="walking" or not w.notice or not w.notice:match("failed")),w.notice or t.message)
+      return t.stage=="battle"
+    end)
+    local m=t.match
+    local state=m.state
+    local actors=state.world.actors
+    assert(m.seat==seat and state.coop and #actors==4)
+    assert(state.world.protectedTeams[1] and m.display.world.protectedTeams[1])
+    assert(actors[1].team==1 and actors[2].team==1 and actors[3].team==2 and actors[4].team==2)
+    assert(actors[3].species==16 and actors[4].species==19)
+    local field=state.ground
+    for y=0,field.rows-1 do
+      for x=0,field.columns-1 do
+        assert(w.area.open(field.ox/16+x,field.oy/16+y),"Obstacle in Route 1 battle area")
+      end
+    end
+    assert(state.sides[2].team[5].hp==0 and state.sides[2].team[6].hp==0)
+    assert(state.levelCap==23 and state.sides[2].team[1].level==23)
+    assert(actors[1].lockTarget==3 and actors[2].lockTarget==4)
+    assert(not m.hud.trainerId and m.hud.foe.species==(seat==1 and 16 or 19))
+    assert(m.hud.mon.species==25 and #m.hud.world.actors==2)
+    assert(game:saveGame()==false)
+    isolated()
+    untilReady("countdown",function() assert(t.match==m,w.notice);return m.tick>365 end)
+    local started,visibleAt=love.timer.getTime()
+    if seat==1 then
+      game:gamepadpressed(nil,"b");wait(1);game:gamepadreleased(nil,"b")
+    end
+    untilReady("focused Rattata",function()
+      assert(t.match==m,w.notice)
+      if not visibleAt and m.hud.foe.species==19 then visibleAt=love.timer.getTime() end
+      return actors[1].lockTarget==4 and actors[2].lockTarget==4 and m.hud.foe.species==19
+    end)
+    if seat==1 then
+      print(("Co-op target change %.1f ms on screen, %.1f ms confirmed"):format(
+        (visibleAt-started)*1000,(love.timer.getTime()-started)*1000))
+    end
+    both("focus")
+    if seat==1 then game:keypressed("e");wait(2);game:keyreleased("e") end
+    untilReady("separate targets",function()
+      assert(t.match==m,w.notice)
+      return actors[1].lockTarget==3 and actors[2].lockTarget==4
+    end)
+    tap("y")
+    untilReady("co-op switches",function()
+      assert(t.match==m,w.notice)
+      return actors[1].species==64 and actors[2].species==16
+    end)
+    wait(12)
+    assert(m.hud.mon.species==(seat==1 and 64 or 16))
+    assert(m.hud.foe.species==(seat==1 and 16 or 19))
+    game.capturePath=love.filesystem.getSaveDirectory().."/wild.png"
+    untilReady("wild HUD",function() return love.filesystem.getInfo("wild.png") end)
+    local function pause(owner,button,mode,resume)
+      if seat==owner then tap(button) end
+      untilReady(mode.." owned by "..owner,function()
+        assert(t.match==m,w.notice)
+        return state.pausedBy==owner and state.pauseMode==mode and
+          (seat==owner and m.hud.clock.rates[mode]==0 or seat~=owner and m.hud.notice=="Waiting for "..m.names[owner].."...")
+      end)
+      local before,tick=state.world.time,m.tick
+      if seat~=owner then tap("start") end
+      wait(30)
+      assert(state.world.time==before and m.tick>tick and state.pausedBy==owner)
+      both("frozen "..button)
+      if seat==owner then tap(resume) end
+      untilReady("resumed "..button,function()return not state.pausedBy and state.world.time>before end)
+      both("resumed "..button)
+    end
+    assert(w.approach.lead==2)
+    local shot=w.battleView({ground=state.ground,fieldCanvas={width=320,height=240}},{},132).approach
+    assert(shot[2].x==w.approach[2].x and shot[2].y==w.approach[2].y)
+    assert(math.abs(shot[2].x-shot[1].x)+math.abs(shot[2].y-shot[1].y)==16)
+    pause(1,"start","pause","start")
+    pause(2,"dpright","selector","start")
+    pause(1,"dpdown","selector","start")
+    do
+      local item=require("src.core.game3.constants.firered.items").byName
+      local function prompt(owner,kind)
+        if seat==owner then tap("x") end
+        untilReady(kind.." prompt",function()
+          assert(t.match==m,w.notice)
+          return state.pausedBy==owner and state.itemPrompt and state.itemPrompt.kind==kind and
+            (seat==owner and m.hud.clock.rates.selector==0 or seat~=owner and m.hud.notice=="Waiting for "..m.names[owner].."...")
+        end)
+        local time=state.world.time
+        if seat~=owner then tap("a") end
+        wait(15)
+        assert(state.world.time==time and state.itemPrompt.index==1)
+        both("choosing "..kind)
+      end
+      if seat==1 then assert(m.hud.item==item.ITEM_MASTER_BALL) end
+      prompt(1,"master")
+      if seat==1 then tap("a") end -- defaults to No
+      untilReady("cancelled throw",function()return not state.pausedBy end)
+      assert(not state.ball and not next(state.sides[1].bag.used))
+      both("kept Master Ball")
+      if seat==2 then
+        tap("dpdown")
+        untilReady("select Revive",function()return m.hud.item==item.ITEM_REVIVE end)
+      end
+      prompt(2,"revive")
+      if seat==2 then tap("dpdown");tap("a") end
+      untilReady("revived last reserve",function()return state.sides[2].bag.used[item.ITEM_REVIVE]==1 end)
+      local team=state.sides[2].team
+      assert(team[5].hp==0 and team[6].hp==math.floor(team[6].maxHp/2))
+      if seat==2 then assert(session.party[6].hp==0) end
+      print("PASS shared Master Ball and Revive prompts",seat)
+    end
+    local aimed=false
+    untilReady("shared result",function() return t.stage~="battle" end,function()
+      local a=actors[seat]
+      local b=actors[a.selectedTarget]
+      if (actors[3].hp<=0)~=(actors[4].hp<=0) then
+        assert(b.hp>0,"Target did not advance after a knockout")
+        aimed=true
+      end
+      local dx,dy=b.x-a.x,b.y-a.y
+      local dir=math.abs(dx)>math.abs(dy) and (dx>0 and "right" or "left") or (dy>0 and "down" or "up")
+      if dx*dx+dy*dy>24*24 then game:keypressed(dir) end
+      if dx*dx+dy*dy<50*50 then tap("rightshoulder") else wait(5) end
+      game:keyreleased(dir)
+    end)
+    print(name,"wild result",m.winner,m.reason,w.notice,m.tick,aimed,m.hud.route,m.hud.quality)
+    assert(m.winner==1 and m.reason=="knockout" and not m.failed and m.result==m.peerResult,w.notice)
+    assert(actors[3].hp<=0 and actors[4].hp<=0)
+    finishRewards()
+    assert(t.stage=="walking" and t.walk==w and w.index==4 and w.round==1 and not t.match)
+    assert(w.me.x==(seat==1 and 10 or 16) and w.me.y==(seat==1 and 3 or 6))
+    print(name,"co-op rewards",session.money-money,session.party[1].exp-exp,session.party[1].level)
+    assert(money+70==session.money and session.party[1].exp>exp)
+    assert(session.party[1].level==(seat==1 and 13 or 40))
+    assert(session.party[1].evs.spe>=2 and session.party[2].evs.spe>=2)
+    assert(before~=partyBytes())
+    local won=checkSave()
+    if seat==2 then
+      assert(won.party[5].hp==0 and won.party[6].hp>0 and won.party[6].hp<won.party[6].maxHp)
+    end
+    isolated()
+    local item=require("src.core.game3.constants.firered.items").byName
+    local bag=require("src.core.game3.bag")
+    assert(bag.get(session.bag,item.ITEM_MASTER_BALL)==(seat==1 and 1 or 0))
+    assert(bag.get(session.bag,item.ITEM_REVIVE)==0)
+    local lead=session.party[1]
+    lead.hp,lead.status=math.floor(lead.maxHp/2),"BRN"
+    assert(bag.add(session.bag,item.ITEM_FULL_RESTORE,1))
+    session.modData.kantoLastBattleItem=item.ITEM_FULL_RESTORE
+    both("wild victory")
+    -- Twelve safe steps, then the host enters grass. Rebuild the parties,
+    -- start a distinct match on the same walk, and let the guest run.
+    if seat==1 then
+      go("right","tx",20);go("down","ty",5)
+      assert(t.stage=="walking" and w.grace==0)
+      go("down","ty",6)
+    end
+    untilReady("second wild battle",function()
+      assert(t.walk==w,t.message)
+      return t.stage=="battle" and t.match.tick>360
+    end)
+    local again=t.match
+    assert(w.round==2 and again.digest~=m.digest and again.state.sides[seat].slot==1)
+    assert(again.hud.item==item.ITEM_FULL_RESTORE)
+    tap("x")
+    untilReady("both restored",function()
+      return again.state.sides[1].bag.used[item.ITEM_FULL_RESTORE] and again.state.sides[2].bag.used[item.ITEM_FULL_RESTORE]
+    end)
+    assert(lead.status=="BRN" and lead.hp==math.floor(lead.maxHp/2))
+    if seat==2 then game:keypressed("r") end
+    untilReady("escape",function() return t.stage~="battle" end)
+    if seat==2 then game:keyreleased("r") end
+    finishRewards()
+    assert(again.reason=="forfeit" and again.result==again.peerResult and not again.failed)
+    assert(t.stage=="walking" and w.notice=="Got away safely!")
+    local ran=checkSave()
+    assert(lead.hp>math.floor(lead.maxHp/2) and not lead.status)
+    assert(ran.party[1].hp==lead.hp and not ran.party[1].status and bag.get(ran.bag,item.ITEM_FULL_RESTORE)==0)
+    print("PASS co-op healing, status cure and save on escape",seat)
+    isolated()
+    both("shared escape")
+    -- Start a fight with two injured parties in these disposable profiles.
+    -- Let the AI handle all knockouts, including the automatic replacements.
+    local hp={}
+    for i,mon in ipairs(session.party) do hp[i]=mon.hp;mon.hp=i<=2 and 1 or 0 end
+    both("injured leads")
+    if seat==1 then
+      go("up","ty",3);go("left","tx",16);go("right","tx",20);go("down","ty",6)
+    end
+    stage("battle")
+    local last=t.match
+    assert(w.round==3 and last.state.levelCap==24)
+    untilReady("shared defeat",function() return t.stage~="battle" end)
+    finishRewards()
+    assert(last.winner==2 and last.reason=="knockout" and last.result==last.peerResult and not last.failed)
+    assert(last.state.sides[1].slot==2 and last.state.sides[2].slot==2)
+    assert(t.stage=="walking" and w.notice=="Your team fainted.")
+    local defeated=checkSave()
+    for i,mon in ipairs(session.party) do
+      assert(mon.hp==0 and defeated.party[i].hp==0)
+      mon.hp=hp[i]
+    end
+    session.modData.kantoLastBattleItem=8
+    local guestExp=lead.exp
+    if seat==2 then
+      -- Catch the first opponent, then faint before the host wins.
+      for slot=2,6 do session.party[slot].hp=0 end
+      lead.hp,lead.status=2,"PSN"
+    end
+    print("PASS shared defeat saved every faint before the next encounter",seat)
+    isolated()
+    both("original parties")
+    if seat==1 then
+      go("up","ty",3);go("left","tx",16);go("right","tx",20);go("down","ty",6)
+    end
+    stage("battle")
+    local catch=t.match
+    local Bag=require("src.core.game3.bag")
+    assert(catch.hud.item==8 and Bag.get(session.bag,8)==2)
+    untilReady("catch countdown",function() return catch.tick>365 end)
+    if seat==2 then tap("x") end
+    untilReady("guest throw",function() return catch.state.ball end)
+    untilReady("ball in flight",function()
+      local display=catch.display or catch.state
+      return display.ball and display.age-display.ball.start>.16
+    end)
+    game.capturePath=love.filesystem.getSaveDirectory().."/catch.png"
+    untilReady("throw view",function() return love.filesystem.getInfo("catch.png") end)
+    untilReady("guest caught Rattata",function() return #catch.state.cleared==1 end)
+    assert(catch.state.cleared[1].owner==2 and catch.state.world.actors[2].selectedTarget==3)
+    assert(Bag.get(session.bag,8)==2 and session.money==money+70)
+    isolated()
+    untilReady("guest out of Pokemon",function()return catch.state.world.actors[2].withdrawn end)
+    both("capture pending")
+    -- Fail each save once before any destructive file operation. The retry
+    -- must only repeat that write. Preserve the committed intent for a crash.
+    local fs=Saves.persistenceFs()
+    local file=Saves.saveFilename(session.version)
+    local writeFile=fs.write
+    local attempts,pending=0,nil
+    fs.write=function(path,data,...)
+      if path==file..".tmp" then
+        attempts=attempts+1
+        if attempts==1 or attempts==3 then return false,"simulated interrupted save" end
+        if attempts==2 then pending=data end
+      end
+      return writeFile(path,data,...)
+    end
+    if seat==1 then game:keypressed("x");wait(2);game:keyreleased("x") end
+    untilReady("two catches",function() return t.stage~="battle" end)
+    assert(catch.result==catch.peerResult and catch.winner==1 and catch.state.cleared[2].owner==1,w.notice)
+    finishRewards()
+    fs.write=writeFile
+    assert(attempts==4 and Saves.decode(pending).modData.kantoCoopPending)
+    local save=checkSave()
+    if seat==2 then
+      assert(Saves.decode(pending).modData.kantoCoopPending.reviveSlot==1)
+      assert(save.party[1].hp==1 and save.party[1].exp==guestExp and not save.party[1].status)
+      for slot=2,6 do assert(save.party[slot].hp==0) end
+      print("PASS Level Sync guest lead revived at 1 HP after host catch")
+    else
+      assert(not Saves.decode(pending).modData.kantoCoopPending.reviveSlot)
+    end
+    local caught=seat==1 and save.party[3] or require("src.core.game3.storage").getBoxMon(save.storage,1,1)
+    assert(caught and caught.species==(seat==1 and 16 or 19) and caught.otName==name and caught.pokeball==8)
+    assert(caught.metLevel==(seat==1 and 3 or 4) and caught.metLocationName=="ROUTE 1")
+    assert(Bag.get(session.bag,8)==1 and session.money==money+140)
+    assert(Dex.isCaught(session.dex,caught.species))
+    assert(Dex.isCaught(session.dex,partnerSpecies)==ownedBefore)
+    write(name..".receipt",session.modData.kantoCoopReceipt)
+    write(name..".caught",identity(caught))
+    write(name..".hp",tostring(session.party[1].hp))
+    write(name..".exp",tostring(session.party[1].exp))
+    write(name..".money",tostring(session.money))
+    both("personal catches")
+    if seat==1 then
+      go("up","ty",3);go("left","tx",10);go("up","ty",0);exit("up",3)
+    end
+    area(3)
+    assert(w.visit==5)
+    both("back in city")
+    if seat==1 then
+      go("up","ty",10)
+      untilReady("saw automatic regroup",function() return w.peer.y==10 end)
+    else
+      untilReady("returned to host",function() return w.me.y==10 end)
+      assert(w.notice=="Regrouped with RIVER.")
+    end
+    both("automatic regroup")
+    if seat==2 then tap("start");tap("dpup");tap() end
+    stage("notice");assert(t.message=="Walk ended." and not t.walk and not t.fieldViewOptions)
+    isolated()
+    tap();wait(35);both("back in plaza")
+    invite(false);area(1)
+    assert(t.walk~=w and t.walk.visit==1)
+    both("second walk")
+    if seat==2 then Client.disconnect() end
+    stage("notice")
+    assert(desk.lost and not t.walk and not t.fieldViewOptions)
+    isolated()
+    -- Reopen the guest at the exact point after journal write and before
+    -- applying the catch. Reopen the host after both writes completed.
+    if seat==2 then assert(writeFile(file,pending)) end
+    print("PASS "..name.." shared rewards, personal catches, retry and disconnect")
+    assert(love.filesystem.write("walk-verified","ok"))
+    love.event.quit(0)
+    return
   end
   local function request()
     if seat==1 then

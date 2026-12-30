@@ -81,7 +81,7 @@ return function(s,kernel,has)
         for _,foe in ipairs(w.actors) do
           local dx,dy=foe.x-cloud.x,foe.y-cloud.y
           local inside=foe.hp>0 and not foe.withdrawn and not foe.toss and B.phaseAmount(foe)==0
-            and S.hostile(cloud.owner,foe) and dx*dx+dy*dy<=(cloud.radius+foe.r)^2
+            and S.canHarm(w,cloud.owner,foe) and dx*dx+dy*dy<=(cloud.radius+foe.r)^2
             and not S.wallTime(w,cloud.x,cloud.y,dx,dy,0)
           if inside and not cloud.inside[foe] then
             B.status(foe,{status="sand_wake",status_duration=4,status_multiplier=.8},w,cloud.owner)

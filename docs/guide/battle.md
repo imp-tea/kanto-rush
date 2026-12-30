@@ -402,6 +402,8 @@ A miss, a blocked blow or a strike that only breaks [terrain](terrain.md) gives 
 
 ## Your first catch and your first group
 
+Playing with a friend in Adventure Together? See [co-op catches and shared rewards](controls.md#catching-and-sharing-rewards) for ball ownership, EXP and automatic saves.
+
 On Route 1, walk through grass once you have Poké Balls. Weaken a wild opponent, then select a ball with D-pad up/down or Z/C and use it with X while in range of Red. Regular wild fights throw at the **selected living opponent**. A Dive Ball also checks whether that opponent is in water. The Safari Zone gives Red a separate aimed throw. [Battle items](items.md) · [Safari Zone](safari.md)
 
 If you enabled **Shuffle wild encounters**, some hard-to-catch species are [easier to catch at low levels](encounters.md#catching-low-level-pokémon).

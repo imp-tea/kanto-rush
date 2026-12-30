@@ -666,7 +666,7 @@ return function(kernel,ground,Terrain)
       for i=#spikes,1,-1 do
         local p=spikes[i]
         local dx,dy=p.x-a.x,p.y-a.y
-        if S.hostile(p.owner,a) and inSmash(dx,dy) and not S.wallTime(self.w,a.x,a.y,dx,dy,0) then
+        if S.canHarm(self.w,p.owner,a) and inSmash(dx,dy) and not S.wallTime(self.w,a.x,a.y,dx,dy,0) then
           table.remove(spikes,i)
           if self.w.onSpikesLifted then self.w.onSpikesLifted(p) end
         end

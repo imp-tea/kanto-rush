@@ -168,6 +168,8 @@ See [quest gates and tickets](quests.md) for the ferry and both fossils. For cat
 
 ## Why the odds change
 
+In [Adventure Together](controls.md#adventure-together), either player can trigger a pair. The host’s game makes the regular encounter check and rolls a second opponent from the same pool where possible. Scripted opponents and roamers stay single. Only the host can catch them. The Safari Game stays with the host.
+
 Ordinary random checks that FireRed accepts have a further 50% admission roll. Within a map, each eligible species that you miss gains a relative weight multiplier of 1.08 per miss. Seeing the species clears its streak. Switching rods changes which species can accrue misses. A species in more than one habitat on that map shares its history. These are relative weights, so doubling a weight would not automatically double the final percentage.
 
 An ordinary group can contain two or three wild Pokémon. The game compares your first healthy non-Egg Pokémon with the highest wild level available for that encounter method and time of day. The odds rise gradually for the first five levels above that maximum, then climb faster until both reach their caps at 20 levels above it.

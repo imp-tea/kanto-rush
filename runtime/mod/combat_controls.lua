@@ -174,8 +174,14 @@ return function(K,Loadout,Items,Style,bindings,hold)
   local middle=math.floor((height-C.footer)/2)
   local short=middle<110 or width<290
   local first,second={"Paused   Selecting"}
-  if s.clock.rates.pause then
-   local function key(id) return icons.action(id,s.keyboard,true) end
+  local function key(id) return icons.action(id,s.keyboard,true) end
+  if s.itemPrompt then
+   local p=s.itemPrompt
+   local choice=p.choices[p.index]
+   if p.kind=="master" then first={"Use Master Ball?   ",choice and "YES" or "NO"}
+   else first={"Revive  "..Pokemon.displayMonName(s.team[choice]).."  ("..p.index.."/"..#p.choices..")"} end
+   second={key("dpup"),key("dpdown")," Choose  ",key("a")," OK  ",key("b")," Cancel"}
+  elseif s.clock.rates.pause then
    local resume=icons.action("start",s.keyboard)
    first={"Paused  ",resume.w>32 and key("start") or resume," Resume"}
    if not s.safari then
@@ -192,7 +198,8 @@ return function(K,Loadout,Items,Style,bindings,hold)
   local x,y=math.floor((width-w)/2),middle-8
   -- The open portraits nearly meet in the middle at 320x200. Use the
   -- space between the move wheel and the player's nameplate instead.
-  if second then x,y=width-w-4,math.max(33,middle-h-2)
+  if s.itemPrompt then y=middle-15
+  elseif second then x,y=width-w-4,math.max(33,middle-h-2)
   elseif not s.clock.rates.pause then x,y=width-w-4,math.min(51,middle-h-1) end
   s.hud:mark(x,y,w,h)
   g.setColor(.08,.12,.14,.94)
@@ -253,8 +260,13 @@ return function(K,Loadout,Items,Style,bindings,hold)
   end
   if s.unionSeat and not s.kitLabel then
    ix=boxes[2].x+6
-   text('Trainer items off',ix,y+1,iw-12)
-   icons.line({"Hold ",icons.action("back",s.keyboard,true)," Concede"},ix,y+13)
+   if s.coop then
+    icons.line({icons.action("b",s.keyboard,true)," Next target"},ix,y+1)
+    icons.line({"Hold ",icons.action("back",s.keyboard,true),s.coopTrainer and " Concede" or " Run"},ix,y+13)
+   else
+    text('Trainer items off',ix,y+1,iw-12)
+    icons.line({"Hold ",icons.action("back",s.keyboard,true)," Concede"},ix,y+13)
+   end
   else
    if s.item then s.selectorHud.itemIcon=BagChrome.drawItemIcon(s.item,boxes[2].x+5,y+4)end
    if s.itemHold then

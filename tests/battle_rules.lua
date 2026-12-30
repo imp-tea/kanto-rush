@@ -6,6 +6,29 @@ return function(game)
   local function module(name,...)
     return assert(love.filesystem.load("mods/kanto_field/"..name..".lua"))(...)
   end
+  do
+    -- The rival's Fire starter may resize its flame canvas between an
+    -- input prediction and a late correction. The canvas is display state.
+    local shadow={world={library={},rules={},metronomePool={},mistyStats={},oContactMoves={}},
+      ground={passable={}},hud={},surfaces={rng=love.math.newRandomGenerator(3)},vfx={},ticks=0,
+      flameFields={{frame=love.graphics.newCanvas(8,8)}}}
+    function shadow.tick() shadow.ticks=shadow.ticks+1 end
+    local m={seat=1,window=4,state={ticks=2}}
+    local rollback=module("union_rollback")(m,shadow,{decode=function()return {}end},function(s)return s.ticks end)
+    rollback.predict(180,181,{[181]={}},{})
+    local field=shadow.flameFields[1]
+    field.frame:release()
+    field.frame=love.graphics.newCanvas(16,16)
+    assert(rollback.confirm(181,"807f7f7f0000",{}))
+    assert(rollback.count==1 and field.frame:getWidth()==16)
+    rollback.predict(181,182,{[182]={}},{})
+    field.frame:release()
+    shadow.flameFields=nil
+    m.state.ticks=4
+    assert(rollback.confirm(182,"7f7f7f7f0000",{}))
+    assert(rollback.count==2 and not shadow.flameFields)
+    print("PASS late Union inputs preserve resized and retired flame canvases")
+  end
   local S,ground,damage=module("kernel").sim,module("ground"),module("damage")
   local Pokemon=require("src.core.game3.pokemon")
   local State=require("src.core.game3.battle.state")
@@ -15,6 +38,188 @@ return function(game)
       personality=personality or 25,ivs={spe=iv or 15},evs={spe=ev or 0}},"player").mon
   end
   local stamina=module("stamina")
+  do
+    local conditions=module("conditions")
+    local health=module("union_health",conditions)
+    local side={slot=1,team={{hp=15,maxHp=30},{hp=1,maxHp=30},{hp=0,maxHp=30},{hp=30,maxHp=30}}}
+    local actor={hp=15,sleep=0,statuses={confuse={}}}
+    health.start(side)
+    assert(#health.changes(side,actor)==0)
+    actor.statuses.poison={}
+    health.withdraw(side,actor)
+    side.slot=2
+    actor.hp,actor.statuses=0,{}
+    side.team[3].hp=15
+    local real={{hp=51,maxHp=101},{hp=3,maxHp=101},{hp=0,maxHp=101},{hp=99,maxHp=101}}
+    local delta=health.changes(side,actor)
+    assert(#delta==3)
+    health.apply(real,delta)
+    assert(real[1].hp==51 and real[1].status=="PSN" and real[2].hp==0)
+    assert(real[3].hp==51 and real[4].hp==99)
+    for key,code in pairs({burn="BRN",toxic="TOX",numb="PAR",paralyze="PAR",freeze="FRZ",sleep="SLP"}) do
+      actor.statuses,actor.sleep={[key]={}},key=="sleep" and 1.2 or 0
+      local _,status,sleep=health.read(side,actor,2)
+      assert(status==code and (code~="SLP" or sleep==2))
+    end
+    side.slot=1
+    health.start(side)
+    actor.hp,actor.statuses,actor.sleep=1,{},0
+    health.apply(real,health.changes(side,actor))
+    assert(real[1].hp==3 and not real[1].status and real[1].sleep==0)
+    print("PASS co-op major conditions, cure, bench, KO, Revive and unchanged Level Sync rounding")
+
+    -- The opening lead may be neither the first party slot nor the last
+    -- fighter. A living reserve or a non-winning result prevents recovery.
+    side={slot=2,team={{hp=0,maxHp=30},{hp=15,maxHp=30},{hp=30,maxHp=30}}}
+    health.start(side)
+    actor.hp=0
+    local _,revive=health.changes(side,actor,true)
+    assert(not revive)
+    health.withdraw(side,actor)
+    side.slot=3
+    local changes,lead=health.changes(side,actor,true)
+    assert(lead==2 and #changes==2 and changes[1].hp==0 and changes[2].hp==0)
+    assert(not select(2,health.changes(side,actor,false)))
+    actor.hp=1
+    assert(not select(2,health.changes(side,actor,true)))
+    print("PASS only a full wipe on a shared win recovers the opening lead")
+  end
+  do
+    local wild=module("union_wild")
+    local items=module("items")(module("kernel").behaviors,module("conditions"))
+    local supplies=module("union_items",items)
+    local api={coop=wild,kernel={behaviors={random=function() return .9999 end}},
+      conditions=module("conditions"),items=items}
+    local function fight(id)
+      local a,b=individual(16,3),individual(19,4)
+      local s={age=1,ground={trainer={x=16}},world={time=1,actors={}},opponents={a,b},
+        throws={},cleared={},throwPriority=2,sides={},playerName="Lead",game={session={}}}
+      for i=1,4 do
+        s.world.actors[i]={id=i,hp=10,maxHP=30,selectedTarget=3,sleep=0,statuses={},battler={mon={}}}
+        s.sides[i]={kit={id},index=1,itemReady=0,participants=1,
+          bag={count={[id]=2},used={},free=1,dex={},effects={}}}
+      end
+      return s
+    end
+    local both={{item=3},{item=3}}
+    local function capture(s,edge)
+      if edge then supplies.actions(s,api,both) end
+      return wild.capture(s)
+    end
+    local s=fight(4)
+    assert(capture(s,true) and s.ball.owner==2 and #s.throws==1)
+    assert(not s.ball.caught and s.sides[2].bag.used[4]==1 and not s.sides[1].bag.used[4])
+    s.age=6
+    assert(capture(s,false) and not s.ball and #s.cleared==0)
+    assert(s.world.actors[3].hp==10 and s.sides[2].bag.free==1)
+    s.sides[1].bag.free=0
+    assert(not capture(s,true) and not s.sides[1].bag.used[4]) -- other seat on cooldown
+    s=fight(8)
+    s.world.actors[2].selectedTarget=4
+    assert(capture(s,true) and #s.throws==2)
+    for i=1,2 do
+      assert(capture(s,false))
+      s.age=s.age+4
+      local busy,winner=capture(s,false)
+      assert(busy and winner==(i==2 and 1 or nil))
+    end
+    assert(s.cleared[1].owner==2 and s.cleared[2].owner==1)
+    assert(s.sides[1].bag.free==0 and s.sides[2].bag.free==0)
+    s=fight(8)
+    s.unique=true
+    s.uncatchable=true
+    assert(not capture(s,true))
+    assert(not next(s.sides[1].bag.used) and not next(s.sides[2].bag.used))
+    s.uncatchable=false
+    assert(capture(s,true) and s.ball.owner==1 and #s.throws==1)
+    assert(not next(s.sides[2].bag.used))
+    print("PASS host-only unique throws and uncatchable story opponent")
+    print("PASS contested throw, failed capture, full storage and simultaneous catches")
+
+    local ID=require("src.core.game3.constants.firered.items").byName
+    local potion,revive,master=ID.ITEM_POTION,ID.ITEM_REVIVE,ID.ITEM_MASTER_BALL
+    local trainer={encounter={}}
+    local bag=supplies.read({1,0,0,revive,potion,2,revive,1},trainer)
+    assert(bag.index==2 and bag.count[potion]==2)
+    for _,bad in ipairs({{potion,0},{potion,-1},{potion,1,potion,2},{potion,1.5},{master,1},
+        {ID.ITEM_POKE_DOLL,1},{ID.ITEM_SAFARI_BALL,1},{0,1}}) do
+      assert(not pcall(supplies.read,{1,0,0,0,unpack(bad)},trainer))
+    end
+    local first={{item=3},{item=0}}
+    s=fight(potion)
+    local host,guest=s.sides[1],s.sides[2]
+    supplies.actions(s,api,first)
+    assert(s.world.actors[1].hp==30 and s.world.actors[2].hp==10)
+    assert(host.bag.count[potion]==1 and guest.bag.count[potion]==2)
+    s.world.actors[1].hp=9
+    supplies.actions(s,api,first)
+    assert(s.world.actors[1].hp==9)
+    s.world.time=5
+    s.world.actors[1].hp=30
+    supplies.actions(s,api,first)
+    assert(host.bag.used[potion]==1 and host.itemReady<5)
+    s.world.actors[1].hp=10
+    supplies.actions(s,api,first)
+    assert(#host.kit==0 and host.bag.used[potion]==2)
+    s=fight(ID.ITEM_ETHER)
+    local lead=s.world.actors[1]
+    lead.stamina,lead.maxStamina=5,100
+    supplies.actions(s,api,first)
+    assert(lead.stamina==30 and s.sides[1].bag.used[ID.ITEM_ETHER]==1)
+    s=fight(ID.ITEM_BLUE_FLUTE)
+    s.world.actors[1].sleep,s.world.actors[2].sleep=3,3
+    supplies.actions(s,api,first)
+    assert(s.world.actors[1].sleep==0 and s.world.actors[2].sleep==3)
+    assert(not next(s.sides[1].bag.used) and s.sides[1].itemReady>s.world.time)
+    s=fight(ID.ITEM_GUARD_SPEC)
+    s.sides[1].slot=1
+    supplies.actions(s,api,first)
+    assert(s.sides[1].guardUntil==11 and not s.sides[2].guardUntil)
+    assert(s.sides[1].bag.effects[1][2]==1 and #s.sides[2].bag.effects==0)
+    s=fight(revive)
+    local team={individual(16,6),individual(19,4),individual(11,5)}
+    team[2].hp,team[3].hp=0,0
+    s.sides[2].team=team
+    local second={{item=0},{item=3}}
+    supplies.actions(s,api,second)
+    assert(s.pausedBy==2 and s.itemPrompt.kind=="revive")
+    supplies.choose(s,api,{{dodge=true},{cycle=0}})
+    assert(s.pausedBy==2 and team[2].hp==0)
+    supplies.choose(s,api,{{},{item=2}})
+    supplies.choose(s,api,{{},{dodge=true}})
+    assert(not s.pausedBy and team[2].hp==0 and team[3].hp==math.floor(team[3].maxHp/2))
+    assert(s.sides[2].bag.used[revive]==1 and not s.sides[1].bag.used[revive])
+    s=fight(master)
+    supplies.actions(s,api,second)
+    assert(s.itemPrompt.kind=="master" and s.pausedBy==2)
+    supplies.choose(s,api,{{},{dodge=true}})
+    assert(not s.itemPrompt and not next(s.sides[2].bag.used))
+    supplies.actions(s,api,second)
+    supplies.choose(s,api,{{},{item=2}})
+    supplies.choose(s,api,{{},{dodge=true}})
+    assert(not s.pausedBy and s.throws[1].caught and s.sides[2].bag.used[master]==1)
+    s=fight(ID.ITEM_POKE_DOLL)
+    assert(supplies.actions(s,api,first) and s.sides[1].bag.used[ID.ITEM_POKE_DOLL]==1)
+    print("PASS personal co-op items, cooldown, Revive selection, Master Ball confirmation and escape")
+
+    -- Cale can lose both leads on the same step. Both locks were cleared
+    -- with the old actors, but each trainer is still targeting their slot.
+    local replacements={kernel={sim={new=function()return {actors={{},{}}}end,move=function()end}},
+      leave=function()end,bind=function(_,a) a.hp=10;return "Reserve" end,wild={new=function()return {}end}}
+    for _,target in ipairs({3,4}) do
+      s=fight(4)
+      s.coopTrainer,s.opponentSeed,s.deployed=110,25,2
+      s.opponents[3],s.opponents[4]=individual(11,10),individual(14,10)
+      local actors=s.world.actors
+      actors[2].selectedTarget=target
+      actors[3].hp,actors[4].hp,s.world.winner=0,0,1
+      assert(not wild.resolve(s,{false,false,true,true},replacements))
+      assert(s.deployed==4 and #s.cleared==2 and not s.world.winner)
+      assert(actors[1].lockTarget==3 and actors[2].lockTarget==target)
+      assert(actors[3].hp==10 and actors[4].hp==10)
+    end
+    print("PASS Cale double knockout restores split and shared target locks")
+  end
   for id=1,251 do
     local mon=individual(id,1)
     local base,rate=stamina.stats(mon)
@@ -481,6 +686,43 @@ return function(game)
   s.rewardFlow.afterRewards(function()end)
   assert(a.maxStamina==oldMax+2 and a.stamina==a.maxStamina-30)
   assert(s.walkSpeed>before and s.walkSpeed==pace(s.mon) and a.walkSpeed==s.walkSpeed)
+  -- Fire through the other player's lane. The invitation changes who
+  -- intercepts Water Gun, while lock-on must always select a wild opponent.
+  do
+    local B,wild=module("kernel").behaviors,module("union_wild")
+    local api={library=w.library,kernel={sim=S},bind=function() return "Wild" end,
+      enemyMoves=function() return {} end,wild={new=function() return {} end}}
+    for _,enabled in ipairs({false,true}) do
+      local arena=S.new(w.library)
+      local fight={world=arena,sides={{},{}},game={session={}},ground={}}
+      wild.stage(fight,api,7,{map="FR_ROUTE_1",friendlyFire=enabled or nil,
+        wild={{species=16,level=3},{species=19,level=4}}})
+      local host,guest,foe,other=unpack(arena.actors)
+      host.team,guest.team=1,1
+      arena.walls={}
+      for i,actor in ipairs(arena.actors) do
+        actor.x,actor.y,actor.hp=i*32,64,20
+      end
+      S.setSpecies(arena,host,8)
+      assert(S.toggleLock(arena,host) and host.lockTarget==3 and not S.hostile(host,guest))
+      assert(S.attack(arena,host,"008:MOVE_WATER_GUN",nil,nil,{}))
+      for _=1,120 do S.step(arena,1/120,{}) end
+      assert((guest.hp<20)==enabled and (foe.hp<20)~=enabled)
+      assert(not B.friendlyFireBlocked(arena,host,host))
+      assert(S.periodicDamage(arena,foe,other,2,"flames")==0 and other.hp==20)
+      assert(B.status(host,{status="burn",status_duration=5},arena,guest)==enabled)
+      -- Crossing a partner's Spikes cannot consume the trap unless opted in.
+      module("roster_moves")(module("kernel")).attach(fight)
+      arena.rosterSpikes[1]={owner=guest,x=host.x,y=host.y}
+      arena.stepRevisions(1/120)
+      assert((#arena.rosterSpikes==0)==enabled and (host.hp<20)==enabled)
+      local remaining=host.hp
+      assert(S.periodicDamage(arena,guest,host,20,"flames")==(enabled and remaining or 0))
+      assert(not wild.resolve(fight,{host.hp==0,guest.hp==0,foe.hp==0,false}))
+      assert(#fight.cleared==0 and not arena.winner)
+    end
+    print("PASS co-op friendly fire, projectile interception, Spikes, status, partner KO and enemy protection")
+  end
   -- Measure one second of unobstructed walking, then apply the Thunder Badge.
   local track=S.new(w.library)
   track.walls={}

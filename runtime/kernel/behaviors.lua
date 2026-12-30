@@ -74,8 +74,15 @@ function B.effectiveSlow(a,scale)
  if a.controlLossScale and scale<1 then return 1-(1-scale)*a.controlLossScale end
  return scale
 end
+-- Keep self-inflicted effects and unowned hazards. An attack can outlive
+-- its caster's time on the field, so compare seats rather than identity.
+function B.friendlyFireBlocked(world,owner,target)
+ return world and world.protectedTeams and owner and world.protectedTeams[owner.team]
+   and owner.team==target.team and owner.id~=target.id
+end
 local function primaryStatus(a,tune,world,owner,noFreeze)
  local status=tune.status;if not status or a.hp<=0 then return false end
+ if harmful[status] and B.friendlyFireBlocked(world,owner,a) then return false end
  if status=='confuse' and a.statuses.confuse then return false end
  if world and world.heldStatusBlocked and world.heldStatusBlocked(a,status) then return false end
  if status=='freeze' and noFreeze then return false end

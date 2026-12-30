@@ -23,13 +23,15 @@ return function(K)
   local function collect(w,coin)
     local a = w.actors[coin.owner.id]
     if not a or a.hp<=0 or a.withdrawn or (a.x-coin.x)^2+(a.y-coin.y)^2>100 then return false end
-    if a.id==1 then w.coinBank = w.coinBank + coin.value end
+    if w.coinsCollected and w.coinsCollected[a.id] then
+      w.coinsCollected[a.id]=w.coinsCollected[a.id]+coin.value
+    elseif a.id==1 then w.coinBank = w.coinBank + coin.value end
     Sim.event(w,'pickup',a,'Coin +'..coin.value)
     return true
   end
 
   local function dropCoin(w,a,b)
-    local side = a.team or a.id
+    local side = w.coinsCollected and a.id or a.team or a.id
     if (w.coinDrops[side] or 0)>=3 then return end
     w.coinDrops[side] = (w.coinDrops[side] or 0)+1
     local coin = {x=b.x,y=b.y,age=0,owner=a,value=2*a.battler.mon.level}
@@ -67,7 +69,7 @@ return function(K)
         for _,foe in ipairs(w.actors) do
           local x,y=s.ground.ox+foe.x+foe.hurtX,s.ground.oy+foe.y+foe.hurtY
           local radius=foe.hurtRadius
-          if Sim.hostile(a,foe) and foe.hp>0 and not foe.withdrawn and cam
+          if Sim.canHarm(w,a,foe) and foe.hp>0 and not foe.withdrawn and cam
             and x+radius>=cam.x and x-radius<cam.x+cam.width and y+radius>=cam.y and y-radius<cam.y+cam.height then
             -- The burst reaches across cover and through dodge invulnerability.
             local duration=math.max(t.status_duration,foe.statuses.stun and foe.statuses.stun.remaining or 0)

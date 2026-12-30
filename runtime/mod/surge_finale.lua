@@ -134,7 +134,7 @@ return function(K,flow,impact)
   end
 
   local function touchesSeam(w,f,b)
-    return active(w,b) and S.hostile(f.owner,b) and not b.toss and B.phaseAmount(b)==0
+    return active(w,b) and S.canHarm(w,f.owner,b) and not b.toss and B.phaseAmount(b)==0
       and S.circleSweep(f.x,f.y,f.dx*f.length,f.dy*f.length,b.x,b.y,b.r+f.radius)
       and not S.wallTime(w,f.x,f.y,b.x-f.x,b.y-f.y,0)
   end

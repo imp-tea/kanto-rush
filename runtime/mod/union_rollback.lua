@@ -5,6 +5,9 @@ local function snapshot(s)
   local w=s.world
   local seen={[w.library]=true,[w.rules]=true,[w.metronomePool]=true,
     [s.hud]=true,[s.ground.passable]=true,[w.mistyStats]=true,[w.oContactMoves]=true}
+  -- A flame layer owns GPU canvases that the renderer resizes, recycles
+  -- and releases. Replaying a cast must never restore a retired canvas.
+  if s.flameFields then seen[s.flameFields]=true end
   local rows={}
   local function visit(t)
     if type(t)~="table" or seen[t] then return end
@@ -21,11 +24,13 @@ local function snapshot(s)
   local terrain=s.surfaces.rng:getState()
   local visuals=s.vfx.rng and s.vfx.rng:getState()
   return function()
+    local liveFlames=s.flameFields
     for _,row in ipairs(rows) do
       local t,old=row[1],row[2]
       for k in pairs(t) do if old[k]==nil then t[k]=nil end end
       for k,v in pairs(old) do t[k]=v end
     end
+    s.flameFields=liveFlames
     s.surfaces.rng:setState(terrain)
     if visuals then s.vfx.rng:setState(visuals) end
   end
@@ -41,7 +46,9 @@ end
 -- predicted forfeit cannot end a match until the received samples agree.
 local function hold(keys)
   local held=math.floor(tonumber(keys:sub(11),16)/32)%2==1
-  return keys:sub(1,8).."0"..keys:sub(10,10)..(held and "20" or "00")
+  local axes=keys:sub(1,8)
+  if axes:sub(1,2)=="ff" then axes="7f7f"..axes:sub(5) end
+  return axes.."0"..keys:sub(10,10)..(held and "20" or "00")
 end
 
 return function(m,shadow,Controls,checkpoint)

@@ -44,6 +44,12 @@ def install_trainer(stack, source, seat, keep):
 
 
 def run_seat(seat, broker, folder, executable, output, interactive, exchange, single, phase):
+    if phase == "journey":
+        shutil.copyfile(ROOT / "tests/union_journey.lua", folder / "journey_test.lua")
+    if phase == "misty":
+        shutil.copyfile(ROOT / "tests/union_misty.lua", folder / "misty_test.lua")
+    if phase in ("trainers", "misty"):
+        shutil.copyfile(ROOT / "tests/union_trainers.lua", folder / "trainer_test.lua")
     timings = None if interactive else {"send": {}, "draw": {}}
     with private_bridge(broker, timings) as env:
         if not env:
@@ -54,14 +60,33 @@ def run_seat(seat, broker, folder, executable, output, interactive, exchange, si
         if not interactive:
             env["POKEPORT_BACKGROUND"] = "1"
         run_love(executable, folder / ENGINE, folder.name, "story",
-                 timeout=None if interactive else 160,
+                 timeout=None if interactive else 580 if phase in ("misty", "journey") else 420 if phase == "trainers" else 260 if phase == "walk" else 160,
                  POKEPORT_DRIVER_PACED="1", KANTO_SEAT=str(seat),
                  KANTO_TRADE_PHASE=phase, KANTO_TEST_EXCHANGE=str(exchange), KANTO_SINGLE="1" if single else "0",
                  POKEPORT_DRIVER=str(ROOT / "tests/union_room.lua"), **env)
     if phase == "reload" and not (folder / "trade-verified").is_file():
         raise RuntimeError("No cold Continue verification")
+    if phase == "walk_reload" and not (folder / "growth-verified").is_file():
+        raise RuntimeError("No co-op Continue verification")
     if phase == "decline" and not (exchange / f"{NAMES[seat]}.declined").is_file():
         raise RuntimeError("Missing relay refusal check")
+    if phase in ("trainers", "trainers_reload", "misty", "misty_reload", "journey", "journey_reload"):
+        if not (folder / f"{phase}-verified").is_file():
+            raise RuntimeError("No co-op trainer verification")
+        if phase == "journey":
+            for filename in ("invitation.png", "league.png"):
+                shutil.copyfile(folder / filename, output / f"{NAMES[seat]}-{filename}")
+        if phase == "misty":
+            for filename in ("fossils.png", "misty.png"):
+                shutil.copyfile(folder / filename, output / f"{NAMES[seat]}-{filename}")
+        if phase == "trainers":
+            for filename in ("brock.png", "gym.png", "forest.png"):
+                shutil.copyfile(folder / filename, output / f"{NAMES[seat]}-{filename}")
+    if phase == "walk":
+        if not (folder / "walk-verified").is_file():
+            raise RuntimeError("No walking verification")
+        for filename in ("invitation.png", "city.png", "route.png", "wild.png", "catch.png"):
+            shutil.copyfile(folder / filename, output / f"{NAMES[seat]}-{filename}")
     if interactive or phase != "trade":
         return
     if seat == 1:
@@ -123,11 +148,17 @@ def main():
     parser.add_argument("--relay-only", action="store_true", help="Skip direct address exchange and ICE")
     parser.add_argument("--jitter", action="store_true", help="Inject late and skipped battle packets in the automatic test")
     parser.add_argument("--interactive", action="store_true", help="Walk freely after entering the plaza")
+    single.add_argument("--trainers", action="store_true", help="Play Adventure Together through Brock and check both saves")
+    single.add_argument("--journey", action="store_true", help="Check Full Story co-op in two disposable games")
+    single.add_argument("--misty", action="store_true", help="Check co-op wild doubles and story events from Pewter through Misty")
+    single.add_argument("--walk", action="store_true", help="Check Adventure Together walking, wild doubles and save isolation")
     single.add_argument("--interrupt", action="store_true", help="Drop the commit, reconnect and recover")
     single.add_argument("--drop-direct", action="store_true", help="Drop the direct route in the first countdown and opt in to relay")
     single.add_argument("--decline", action="store_true", help="One trainer accepts relay and the other cancels at the desk")
     single.add_argument("--abort", action="store_true", help="Disconnect before the host swaps, then recover")
     args = parser.parse_args()
+    if (args.walk or args.trainers or args.misty or args.journey) and (args.interactive or args.jitter):
+        parser.error("--walk, --trainers, --journey or --misty requires the automated two-game test without battle jitter")
     if args.drop_direct and (args.interactive or args.relay_only or os.environ.get("KANTO_UNION_RELAY_ONLY") == "1"):
         parser.error("--drop-direct needs automated direct play")
     if args.decline and (args.interactive or args.jitter):
@@ -149,6 +180,14 @@ def main():
     phases = ["trade", "reload"]
     if interactive:
         phases = ["play"]
+    elif args.journey:
+        phases = ["journey", "journey_reload"]
+    elif args.misty:
+        phases = ["misty", "misty_reload"]
+    elif args.trainers:
+        phases = ["trainers", "trainers_reload"]
+    elif args.walk:
+        phases = ["walk", "walk_reload"]
     elif args.decline:
         phases = ["decline"]
     elif args.interrupt or args.abort:

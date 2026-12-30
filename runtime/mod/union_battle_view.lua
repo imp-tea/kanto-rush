@@ -10,23 +10,30 @@ return function(view,Cinematic,Meters,Portraits,memory,Controls)
     local own,peer=s.sides[seat],s.sides[3-seat]
     local actors=s.world.actors
     local field=setmetatable({staticCamera=game.session.options.kantoBattleCamera=="static",focusX=184,focusY=120,blackout=0},{__index=s})
+    -- Start each shared battle looking at its own arena. The plaza is
+    -- substantially wider than a field encounter.
+    if s.coop then field.focusX,field.focusY=s.world.w/2,s.world.h/2 end
     local hud=setmetatable({world=setmetatable({actors={},winner=false},{__index=s.world}),
-      team=own.team,opponents=peer.team,fighters={},blackout=0,trainerId=true,
+      team=own.team,opponents=s.coop and s.opponents or peer.team,fighters={},blackout=0,trainerId=s.coopTrainer or not s.coop,
       holdToUse=m.holdToUse,
-      game={session={gender=game.session.gender}},canConcede=true,unionOpponent=m.names[3-seat]},
+      game={session={gender=game.session.gender,dex=game.session.dex}},canConcede=not s.coop or s.coopTrainer~=nil,unionOpponent=m.names[3-seat]},
       {__index=s})
-    for _,member in ipairs(Client.plaza().members) do
-      if member.slot==12-m.roomSeat then
+    for _,member in ipairs(not s.coop and Client.plaza().members or {}) do
+      if not s.coop and member.slot==12-m.roomSeat then
         hud.trainerPic=member.avatar.gender==1 and Pics.TRAINER_PIC_LEAF or Pics.TRAINER_PIC_RED
       end
     end
     local function sync()
       local a,b=actors[seat],actors[3-seat]
+      if s.coop then
+        field.watchedAlly=a.hp<=0 and b or nil
+        b=actors[(field.watchedAlly or a).selectedTarget]
+        peer=s.sides[b.id]
+      end
       hud.world.actors[1],hud.world.actors[2]=a,b
       hud.mon,hud.foe=own.team[own.slot],peer.team[peer.slot]
-      hud.slot,hud.enemySlot=own.slot,peer.slot
-      hud.playerName=seat==1 and s.playerName or s.enemyName
-      hud.enemyName=seat==1 and s.enemyName or s.playerName
+      hud.slot,hud.enemySlot=own.slot,peer.rosterIndex or peer.slot
+      hud.playerName,hud.enemyName=own.name,peer.name
       hud.fighters[own.slot]=a
       hud.selectedSlot,hud.swapRemaining=m.preview and m.preview.previewAim.selected or own.selected,own.wait
       hud.held,hud.keyboard=(m.preview or a).unionHeld or {},not m.pad
@@ -35,23 +42,54 @@ return function(view,Cinematic,Meters,Portraits,memory,Controls)
         hud.itemHold=m.itemHold
         hud.item,hud.itemReady=own.kit[own.index],own.itemReady
         hud.kitLabel=hud.item and Items.displayName(hud.item) or "Empty"
+        if own.bag then
+          hud.kitLabel=hud.item and hud.kitLabel.." x"..own.bag.count[hud.item] or nil
+          hud.ball=false -- Keep the two local panels visible during a throw.
+        end
       end
       local link=m.link
       local ping=link and link.rtt and link.rtt>=0 and link.rtt.."ms" or "--"
       hud.route=link and link.direct and "P2P" or "Relay"
       hud.quality=ping.."  "..(link and link.loss or 0).."% loss"
       hud.notice=m.tick<360 and ("Battle starts in "..math.ceil((360-m.tick)/120)) or nil
-      hud.noticeUntil=1
+      if s.coop and field.watchedAlly then hud.notice="Watching "..m.names[3-seat] end
+      hud.noticeUntil=field.watchedAlly and math.huge or 1
+      if s.replacement and s.age<s.replacement.untilAge then
+        hud.notice,hud.noticeUntil=s.replacement.text,math.huge
+      end
+      if s.ball then
+        local ball=s.ball
+        local who=ball.owner==seat and "You" or m.names[ball.owner]
+        local name=s.sides[ball.actor.id].name
+        hud.notice=not ball.revealed and (who.." threw a ball at "..name.."!") or
+          ball.caught and (who.." caught "..name.."!") or (name.." broke free!")
+        hud.noticeUntil=math.huge
+      elseif own.notice and s.age<own.untilAge then
+        hud.notice,hud.noticeUntil=own.notice,own.untilAge
+      end
+      if s.coop then
+        hud.clock={rates={},shade=s.pausedBy and 1 or 0}
+        if s.pausedBy==seat then
+          hud.clock.rates[s.itemPrompt and "selector" or s.pauseMode]=0
+          hud.notice=nil
+        elseif s.pausedBy then
+          hud.notice,hud.noticeUntil="Waiting for "..m.names[s.pausedBy].."...",math.huge
+          m.itemHold=nil
+        end
+      end
     end
     sync()
     hud.meters=Meters.new(hud)
     hud.portraits=Portraits.new(hud,memory)
     m.hud=hud
     function m.pressed(slot) Controls.pressed(hud,slot) end
-    function m.draw(v) view.hud(hud,v) end
+    function m.draw(v)
+      if not (m.walk and m.walk.approach and m.tick<192) then view.hud(hud,v) end
+    end
     local remote=Union.vobjId(12-m.roomSeat)
     function m.fieldViewOptions(width,height)
       local options=view.field(field,width,height)
+      if m.walk then return m.walk.battleView(field,options,m.tick) end
       local t=math.min(1,m.tick/108)
       options.cameraBlend=t*t*(3-2*t)
       local collect=options.collectActors
@@ -84,7 +122,7 @@ return function(view,Cinematic,Meters,Portraits,memory,Controls)
     return function(dt)
       sync()
       field.preview=m.preview
-      Cinematic.follow(field,dt)
+      if not s.coop or m.tick>=360 then Cinematic.follow(field,dt) end
       hud.meters:update(dt)
       hud.portraits:update(dt)
     end

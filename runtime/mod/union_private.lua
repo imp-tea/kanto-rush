@@ -16,8 +16,10 @@ local errors={
 }
 
 local function draw(s,v)
-  if not s.fallback and s.motion and s.motion.trade and s.motion.trade.stage=="battle" then
-    return s.motion.trade.match.draw(v)
+  local t=s.motion and s.motion.trade
+  if not s.fallback and t then
+    if t.stage=="walking" then return t.walk.draw(v) end
+    if t.stage=="battle" then return t.match.draw(v) end
   end
   local fit=math.min(v.width/284,v.height/194)
   local scale=fit>=1 and math.floor(fit) or fit
@@ -122,9 +124,33 @@ local function draw(s,v)
   g.pop()
 end
 
-return function(mod,connect,trade)
+return function(mod,connect,trade,rewards)
   local game,s
   mod.events:on("game.ready",function(ev) game=ev.game end)
+
+  -- The guest's real map is still the plaza. Permit party healing
+  -- moves, but leave field actions such as Fly and Cut to the host.
+  mod.hooks:wrap("party.field_moves",function(next,session,mon,moves)
+    local list=next(session,mon,moves)
+    local t=s and s.motion and s.motion.trade
+    if not (t and t.journey and not t.host and t.walk and t.walk.service and session==s.session) then return list end
+    local field=require("src.core.game3.field_moves")
+    local ids=require("src.core.game3.constants.firered.moves").byName
+    local personal={}
+    for _,move in ipairs(list) do
+      local id=field.normalizeMoveId(move)
+      if id==ids.MOVE_SOFTBOILED or id==ids.MOVE_MILK_DRINK then personal[#personal+1]=move end
+    end
+    return personal
+  end,2000)
+
+  mod.hooks:wrap("save.write",function(next,gam)
+    local t=s and s.motion and s.motion.trade
+    if not rewards.writing and (rewards.active or t and t.walk and not t.walk.writing and not (t.host and t.journey and t.stage=="walking")) then
+      return false
+    end
+    return next(gam)
+  end,1000)
 
   local function close()
     s.fallback=nil
@@ -242,13 +268,19 @@ return function(mod,connect,trade)
   end
   for _,device in ipairs({"key","gamepad"}) do
     mod.hooks:wrap("input."..device,function(next,gam,event)
+      if rewards.active then
+        if event.key=="f1" or event.key=="f2" then return true end
+        return next(gam,event)
+      end
       if s and s.fallback then
         if event.phase=="pressed" then press(event.key or event.button,device=="gamepad") end
         return true
       end
       local t=s and s.motion and s.motion.trade
       if t and t.stage then
-        if t.stage=="battle" then
+        if t.stage=="walking" then
+          if t.walk.input(event,device=="gamepad") then return next(gam,event) end
+        elseif t.stage=="battle" then
           t.match.input(event,device=="gamepad")
         elseif event.phase=="pressed" then t.press(event.key or event.button,device=="gamepad") end
         return true
@@ -260,7 +292,16 @@ return function(mod,connect,trade)
   end
   mod.hooks:wrap("core.update",function(next,gam,dt)
     local result=next(gam,dt)
-    if not s then return result end
+    if not s then
+      -- A saved, agreed result survives a restart during move selection,
+      -- evolution or the final write. Resolve it before the next outing.
+      local md=gam.session and gam.session.modData
+      if md and md.kantoCoopPending and not rewards.active and gam.phase=="field"
+          and not Warp.isBusy() and not require("src.ui.game3.hud").busy() then
+        rewards.start(gam,md.kantoCoopPending,nil,function()end)
+      end
+      return result
+    end
     local m=s.motion
     if gam.session~=s.session then clear()
     elseif s.stage=="recovery" then
@@ -280,7 +321,7 @@ return function(mod,connect,trade)
       elseif s.stage=="connecting" and love.timer.getTime()-s.started>15 then fail(errors.failed)
       elseif m.status=="waiting" then s.stage="waiting";s.code=m.code end
     elseif not modal() then
-      if Union.onUnionRoomMap() and Union.isActive() then
+      if m.away or Union.onUnionRoomMap() and Union.isActive() then
         s.stage="inside"
         if not m.trade then m.trade=trade(game,s) end
         if not s.lost then
@@ -288,17 +329,19 @@ return function(mod,connect,trade)
             drop()
           elseif (not m.trade.stage or m.trade.challenge) and fallback(m) then
             return result
-          elseif Union.state=="main" or m.serial>0 then
+          elseif not m.away and (Union.state=="main" or m.serial>0) then
             m.record,m.display=m.update()
           end
         end
         m.trade.pump(dt)
+        if m.away and not m.trade.stage then clear() end
       elseif not Warp.isBusy() and (s.stage=="inside" or not s.vm:isRunning()) then clear() end
     end
     return result
   end,1000)
   mod.hooks:wrap("render.hud",function(next,gam,v)
     next(gam,v)
+    if rewards.active then return end
     if not s and gam.session and gam.session.modData and gam.session.modData.kantoPendingTrade and
         gam.phase=="field" then
       g.push("all");g.origin();g.setColor(.08,.16,.24,.9);g.rectangle("fill",0,0,v.width,20)

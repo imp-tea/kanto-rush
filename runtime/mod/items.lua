@@ -43,13 +43,8 @@ local function eligible(id,s,info)
   if Catching.isBall(id) then return not s.trainerId and not s.towerGhost end
   return not (s.trainerId and escapeItems[id])
 end
-function ItemsBar.select(s,delta)
-  if s.lab then
-    local index=1
-    for i,id in ipairs(labItems) do if id==s.item then index=(i-1+delta)%#labItems+1;break end end
-    s.item=labItems[index]
-    return
-  end
+ItemsBar.eligible=eligible
+function ItemsBar.list(s)
   local list,seen={},{}
   for _,pocket in ipairs(pockets) do
     for _,row in ipairs(Bag.listPocket(s.game.session.bag,pocket)) do
@@ -67,11 +62,16 @@ function ItemsBar.select(s,delta)
     if a.rank~=b.rank then return a.rank<b.rank end
     return a.id<b.id
   end)
-  local index=delta<0 and #list or 1
-  for i,row in ipairs(list) do
-    if row.id==s.item then index=(i-1+delta)%#list+1;break end
+  for i,row in ipairs(list) do list[i]=row.id end
+  return list
+end
+function ItemsBar.select(s,delta)
+  local list=s.lab and labItems or ItemsBar.list(s)
+  local index=not s.lab and delta<0 and #list or 1
+  for i,id in ipairs(list) do
+    if id==s.item then index=(i-1+delta)%#list+1;break end
   end
-  s.item=list[index] and list[index].id
+  s.item=list[index]
 end
 function ItemsBar.remember(s,id)
   local session=s.game.session
@@ -96,6 +96,9 @@ local function cured(a,keys)
   end
   if changed then Behaviors.cleanse(a,keys);Conditions.sync(a) end
   return changed
+end
+function ItemsBar.affectsFriendship(id)
+  return boostStats[id] or boostStatuses[id] or ItemUse.BITTER_MEDICINE_FRIENDSHIP[id]
 end
 function ItemsBar.afterUse(s,id,mon)
   local session=s.game.session
