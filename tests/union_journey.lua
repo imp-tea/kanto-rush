@@ -4,6 +4,18 @@ return function(game,seat,t,session,d)
   local Map=require("src.core.game3.map")
   local Player=require("src.core.game3.player")
   local w=t.walk
+  -- Background LÖVE mutes the output, so check the game's song selection.
+  local Audio=require("src.core.game3.audio")
+  local play,lighting=Audio.playSong,game.fieldLighting
+  local song,lit
+  function Audio.playSong(id,...)
+    song=id
+    return play(id,...)
+  end
+  function game.fieldLighting(source,map,...)
+    if t.stage=="battle" and w.area.id=="FR_ROUTE_6" then lit=source end
+    return lighting(source,map,...)
+  end
   assert(w.journey)
   local function visit(map)
     d.untilReady(map,function()
@@ -134,10 +146,14 @@ return function(game,seat,t,session,d)
     session.party[1].hp=10
     stand(7,4,"up")
     d.tap()
-    assert(w.heal,"guest nurse")
+    local Choice=require("src.ui.game3.choice")
+    assert(w.heal and Message.isOpen(),"guest nurse")
+    d.untilReady("nurse prompt",function()return Choice.active end)
     d.tap()
-    assert(session.party[1].hp==session.party[1].maxHp and not w.heal)
-    d.tap()
+    assert(w.heal=="machine")
+    d.untilReady("guest healing sequence",function() return not w.heal end)
+    assert(session.party[1].hp==session.party[1].maxHp and Message.isOpen())
+    d.tap("b")
     assert(not w.pages and not w.savePersonal)
     stand(11,2,"up")
     local PC=require("src.ui.game3.pc_menu")
@@ -171,7 +187,7 @@ return function(game,seat,t,session,d)
   end
   d.both("personal text private")
   if seat==1 then
-    -- A story prompt reusing the same words must still take priority.
+    -- A story prompt reusing the same words waits for the local page.
     local obj=game.data.maps[session.map].objects[4]
     local key="test:storyprompt"
     Space.bundle.scripts[key]={{op="lockall"},Space.bundle.scripts[obj.scriptKey][1],
@@ -182,7 +198,11 @@ return function(game,seat,t,session,d)
       return Choice.active and w.storyPage and w.ack==w.storyPage
     end,function() if not Choice.active then d.tap() else d.wait(1) end end)
   else
-    d.untilReady("guest dialogue interrupted",function()return w.storyPage>0 and w.dialogue end)
+    d.untilReady("story queued behind guest dialogue",function()return w.storyPage>0 and w.dialogue end)
+    d.wait(24)
+    assert(w.pages and Message.isOpen() and not w.showingStory)
+    d.tap("b")
+    d.untilReady("guest sees story",function()return w.showingStory and Message.isOpen() end)
     assert(not w.pages and not w.menu)
     d.tap()
     d.untilReady("host choice visible",function() return w.dialogue and w.dialogue:find("> ") end)
@@ -221,7 +241,7 @@ return function(game,seat,t,session,d)
   local guestSave=seat==2 and d.save()
   d.both("guest purchase")
   if seat==1 then assert(session.money==before and not Shop.isOpen()) end
-  print("PASS independent chatter, healing, PC, shop and forced dialogue",seat)
+  print("PASS native dialogue, healing, PC, shop and queued host choice",seat)
   local function battle(id,count,unique,cap)
     cap=cap or 96
     local n=0
@@ -238,6 +258,17 @@ return function(game,seat,t,session,d)
     print("FIGHT",seat,s.coopTrainer,#s.opponents,s.opponents[1].species,s.opponents[1].level)
     assert(s.coopTrainer==id and #s.opponents==count)
     assert(w.approach.lead==1)
+    if not id and not unique then
+      assert(song==(Audio.role("battleWild") or require("src.core.game3.song_ids").MUS_VS_WILD))
+    end
+    local localPose=w.approach[seat]
+    local start=w.battleView({ground=s.ground,fieldCanvas={width=320,height=240}},{},0).approach
+    assert(start.cx==localPose.x+8-160 and start.cy==localPose.y+8-120)
+    assert(start[seat].face==localPose.face and not start[1].running)
+    if not id then
+      local open=w.battleView({ground=s.ground,fieldCanvas={width=320,height=240}},{},359).positions
+      assert(open[1].x==start[1].x and open[1].y==start[1].y)
+    end
     local scene=w.battleView({ground=s.ground,fieldCanvas={width=320,height=240}},{},132).approach
     assert(scene[1].x==w.approach[1].x and scene[1].y==w.approach[1].y)
     assert(math.abs(scene[2].x-scene[1].x)+math.abs(scene[2].y-scene[1].y)==16)
@@ -272,7 +303,7 @@ return function(game,seat,t,session,d)
       assert(not next(s.sides[2].bag.used))
     end
     d.untilReady("finish battle",function()return t.stage~="battle" end,function()
-      if m.tick<365 or m.result then d.wait(1);return end
+      if m.tick<365 or m.result or s.knockouts or s.announcement then d.wait(1);return end
       local a=s.world.actors[seat]
       local b=s.world.actors[a.selectedTarget]
       local dx,dy=b.x-a.x,b.y-a.y
@@ -331,13 +362,29 @@ return function(game,seat,t,session,d)
   assert(Flags.hasBadge(Space.store,3)==(seat==1))
   d.both("verified")
   load("FR_ROUTE_6",5,10,"down")
+  local fieldSong=song
+  if seat==2 then
+    assert(w.musicArea=="FR_ROUTE_6" and fieldSong)
+    d.tap("start")
+    assert(w.menu)
+  end
+  d.both("guest menu open")
   if seat==1 then
     local E=require("src.core.game3.encounters")
     local roll=assert(E.rollSweetScent(session.map,"land"))
     assert(require("src.core.game3.battle_bridge").startWild(nil,game,roll,{}))
+    d.wait(12)
+    assert(t.stage=="sync" and not t.match)
+  else
+    d.untilReady("battle waits for guest",function()return w.menu and w.battlePending end)
+    d.wait(36)
+    d.tap("b")
   end
   battle(nil,2)
   finish()
+  assert(lit==(seat==1 and session or w.light) or seat==2 and lit and lit.modData.kantoTime)
+  if seat==2 then assert(song==fieldSong) end
+  print("PASS guest menu before wild intro, map theme restoration and field lighting",seat)
   assert(Bag.get(session.bag,item.ITEM_X_SPEED)==1)
   session.modData.kantoLastBattleItem=8
   load("FR_POWER_PLANT",6,9,"up")
@@ -387,6 +434,7 @@ return function(game,seat,t,session,d)
   d.write(d.name..".receipt",session.modData.kantoCoopReceipt)
   if seat==2 then d.tap("start");d.tap("dpup");d.tap() end
   d.stage("notice")
+  Audio.playSong,game.fieldLighting=play,lighting
   d.both("end")
   d.tap()
   assert(love.filesystem.write("journey-verified","ok"))

@@ -58,12 +58,22 @@ local function loadArea(game,index,id,label,mirror)
   local def=game.data.maps[id]
   local l=Map.ensureMidLayout(game,id,def)
   local area={trainers={},links=links[index] or {},id=id,label=label,layout=l,width=l.trueWidth or l.width,height=l.trueHeight or l.height}
-  if mirror then
+  if not index then
     area.connections=require("src.core.game3.connections").each(def)
     for _,link in ipairs(area.connections) do
       link.def=game.data.maps[link.map]
-      if link.def then Map.ensureMidLayout(game,link.map,link.def) end
+      if link.def then
+        local layout=Map.ensureMidLayout(game,link.map,link.def)
+        local dir=link.dir
+        link.ox=dir=="west" and -(layout.trueWidth or layout.width) or dir=="east" and area.width or link.offset
+        link.oy=dir=="north" and -(layout.trueHeight or layout.height) or dir=="south" and area.height or link.offset
+      end
     end
+    function area.link(key)
+      for _,n in ipairs(area.connections) do if n.map==key and n.def then return n end end
+    end
+  end
+  if mirror then
     -- Override only these reads. Neither the guest layout cache nor the
     -- active plaza collision grid should retain the host's puzzle state.
     local base=l
@@ -110,7 +120,26 @@ local function loadArea(game,index,id,label,mirror)
     local _,_,faces=Collision.battleTerrainOn(id,def,x,y)
     return faces and faces[dir]
   end
-  if not index then return area end
+  if not index then
+    -- Keep both avatars in the host's coordinate system, including the
+    -- walkable strip across a connected edge. Doors never connect here.
+    function area.locate(x,y)
+      if area.inside(x,y) then return area,x,y end
+      local n,tx,ty=require("src.core.game3.connections").atPos(area.connections,x,y,area.width,area.height)
+      if not n then return end
+      if not n.area then n.area=loadArea(game,0,n.map,n.map:gsub("^FR_",""):gsub("_"," ")) end
+      if n.area.inside(tx,ty) then
+        n.area.surfing=area.surfing
+        return n.area,tx,ty
+      end
+    end
+    function area.walkable(x,y)
+      local a,tx,ty=area.locate(x,y)
+      return a and a.open(tx,ty) and not area.trainerAt(x,y)
+    end
+    return area
+  end
+  if index==0 then return area end
   function area.wild(x,y)
     if not area.open(x,y) then return false end
     if index>=13 and index<=15 then return area.behaviorAt(x,y)==8 end

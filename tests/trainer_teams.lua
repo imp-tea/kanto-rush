@@ -310,6 +310,41 @@ return function(game)
     print(("Personal interactions: %d vendors, %d nurses and %d dialogue paths"):format(shops,nurses,talk))
     assert(shops>=19 and nurses>=20 and talk>=300)
     assert(total>=420)
+    local indices={}
+    for i,key in ipairs(keys) do indices[key]=999+i end
+    local sent
+    function motion.publish(p) sent=p end
+    local function pose(map,x,y,visit,field)
+      local p={area=indices[map],visit=visit,walk="guest",serial=motion.fieldPose.serial+1,frames=0,
+        x=x,y=y,tx=x,ty=y,face="down",field=field or "0000001e00000"}
+      motion.fieldPose=p
+      visitor.sync()
+      assert(visitor.lastHost==p)
+    end
+    local city,route="FR_VIRIDIAN_CITY","FR_ROUTE_1"
+    pose(city,19,39,900,"0000011e00000".."242401400014010")
+    local npc=visitor.area.trainers[1]
+    assert(npc.px==64 and npc.tx==80)
+    visitor.update(1/60)
+    assert(npc.px>64 and npc.px<80)
+    for i=1,22 do visitor.update(1/60) end
+    assert(npc.px==80)
+    -- Same identity, now correcting in the opposite direction. There is
+    -- no walk past the last announced target when packets stop.
+    pose(city,19,39,900,"0000011e00000".."252401300013010")
+    visitor.update(1/60)
+    assert(visitor.area.trainers[1].px<80 and visitor.area.trainers[1].px>64)
+    local n=assert(visitor.area.link(route))
+    local x,y=n.ox+7,n.oy-2
+    while x<n.ox+17 and not visitor.area.walkable(x,y) do x=x+1 end
+    assert(visitor.area.walkable(x,y))
+    visitor.me={x=x,y=y,tx=x,ty=y,px=x*16,py=y*16,face="up",frames=0}
+    pose(route,19-n.ox,0,901)
+    visitor.update(1/60)
+    assert(sent.area==indices[city] and sent.x==x and sent.y==y and sent.visit==901)
+    assert(visitor.me.py==-32 and visitor.localArea.id==city and visitor.area.id==route)
+    assert(game.session.map==initial)
+    print("PASS predicted NPC steps, correction and independent walking across connected maps")
     print(("PASS mirrored %d field layouts and tile changes without moving the story player"):format(total))
   end
   local function towerTeam(session,mode,floor,opponent)

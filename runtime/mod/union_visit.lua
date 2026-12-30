@@ -16,6 +16,7 @@ local Summary=require("src.ui.game3.summary_menu")
 local Stack=require("src.ui.game3.stack")
 local Message=require("src.ui.game3.message")
 local Choice=require("src.ui.game3.choice")
+local Heal=require("src.core.game3.pokecenter_heal")
 local V={}
 
 -- Give each safe interaction a small, map-local index on both computers.
@@ -92,7 +93,7 @@ function V.catalog(def)
 end
 
 -- Shared pages are acknowledged before the host can skip to the next one.
--- A personal text box can disappear immediately. A PC transfer cannot.
+-- Personal activities finish first, including private conversations.
 function V.shared(w)
   local key=Space.vm and Space.vm._scriptKey
   if key and (w.area.services.index(key)>0 or key==Space.scriptKey("EventScript_PC")) then return "" end
@@ -127,17 +128,59 @@ end
 
 function V.guest(game,w,delta,notice)
   local input=game.input
+  function w.personal()
+    return w.service or w.pages or w.menu or w.savePersonal
+  end
   local function close()
-    w.pages,w.page,w.heal=nil,nil,nil
+    if w.pages or w.showingStory then Message.reset() end
+    if w.heal and Choice.active then Choice.reset() end
+    w.pages,w.page,w.heal,w.showingStory=nil,nil,nil,nil
     input:reset()
   end
   function w.interrupt()
-    if w.pages or w.menu then close();w.menu=nil end
+    if w.personal() then return end
+    close()
     w.notice,w.jump=nil,nil
   end
   local function show(pages,heal)
     w.pages,w.page,w.heal=pages,1,heal
     w.notice=nil
+    Message.show(pages[1],{session=game.session})
+  end
+  -- The visitor's native text window is private until the page has been
+  -- dismissed. Acknowledge the host's page only once it actually opens.
+  function w.updateText()
+    if w.pages then
+      if w.heal=="machine" then
+        Heal.step()
+        if not Heal.isActive() then
+          Party.healAll(game.session.party)
+          w.savePersonal=true
+          show({"Your Pokémon are fighting fit!"})
+        end
+      elseif w.heal=="prompt" and Message.isWaiting() then
+        w.heal="choice"
+        Choice.yesNo(function(yes)
+          if not yes then return close() end
+          Message.reset()
+          w.heal="machine"
+          Heal.start()
+        end)
+      else Message.tick() end
+    elseif not w.personal() and w.showingStory~=w.dialogue then
+      close()
+      if w.dialogue then
+        w.showingStory=w.dialogue
+        Message.show(w.dialogue,{session=game.session,speed=0})
+      end
+    end
+  end
+  function w.drawHeal(width,height)
+    if w.heal~="machine" then return end
+    love.graphics.push("all")
+    love.graphics.translate(math.floor(width/2)-120,math.floor(height/2)-80)
+    Heal.draw()
+    love.graphics.pop()
   end
   -- The visitor is still on a link map, which normally disables Use.
   -- Restore personal actions without running field scripts on the plaza.
@@ -206,8 +249,7 @@ function V.guest(game,w,delta,notice)
     local service=npc and area.services[npc.service]
     if not service then return false end
     if service.nurse then
-      local keys=w.pad and "A  Yes     B  No" or "Enter  Yes     X  No"
-      show({"Would you like me to heal your Pokemon?   "..keys},true)
+      show({"Would you like me to heal your Pokémon?"},"prompt")
     elseif service.mart then
       local items=Marts.itemsFor(service.mart)
       if not items or #items==0 then notice("The shop is closed.") else open(Shop,items) end
@@ -222,13 +264,20 @@ function V.guest(game,w,delta,notice)
     return true
   end
   function w.readPage()
-    if input:wasPressed("b") then close()
-    elseif input:wasPressed("a") then
-      if w.heal then
-        Party.healAll(game.session.party)
-        w.savePersonal=true
-        show({"Your Pokemon are fighting fit!"})
-      elseif w.page<#w.pages then w.page=w.page+1
+    local a,b=input:wasPressed("a"),input:wasPressed("b")
+    if w.heal=="machine" then return end
+    if w.heal=="choice" then
+      if input:wasPressed("up") then Choice.move(-1,0)
+      elseif input:wasPressed("down") then Choice.move(1,0)
+      elseif a then Choice.confirm()
+      elseif b then Choice.cancel() end
+    elseif b then close()
+    elseif a then
+      if not Message.isWaiting() then Message.skipReveal()
+      elseif w.heal then return
+      elseif w.page<#w.pages then
+        w.page=w.page+1
+        Message.show(w.pages[w.page],{session=game.session})
       else close() end
     end
   end

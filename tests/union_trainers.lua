@@ -86,7 +86,10 @@ return function(game,seat,t,session,d)
       assert(s.opponents[1].level==11)
       untilReady("host out of Pokemon",function()return s.world.actors[1].withdrawn end)
     end
+    local sawFaint,sawSend
     untilReady("defeated "..id,function() return t.stage~="battle" end,function()
+      if s.knockouts then sawFaint=true;wait(1);return end
+      if s.announcement then sawSend=true;wait(1);return end
       if m.result then wait(1);return end
       local a=s.world.actors[seat]
       local b=s.world.actors[a.selectedTarget]
@@ -99,6 +102,7 @@ return function(game,seat,t,session,d)
     end)
     assert(m.result==m.peerResult and not m.failed and m.winner==1,w.notice)
     assert(m.rollback==replaying,"Lost rollback during trainer "..id)
+    assert(sawFaint and (count<=2 or sawSend),"Missing knockout or replacement announcement")
     assert(#s.cleared==count and s.deployed==count)
     local slots={}
     for _,row in ipairs(s.cleared) do assert(not slots[row.slot]);slots[row.slot]=true end

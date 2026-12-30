@@ -19,6 +19,12 @@ local function draw(s,v)
   local t=s.motion and s.motion.trade
   if not s.fallback and t then
     if t.stage=="walking" then return t.walk.draw(v) end
+    if t.walk and (t.stage=="sync" or t.stage=="settled" and t.match) then
+      if t.match and t.match.returning then return end
+      if love.timer.getTime()-t.since>.6 then t.walk.waitingForPeer(v) end
+      return
+    end
+    if t.stage=="rewards" then return end
     if t.stage=="battle" then return t.match.draw(v) end
   end
   local fit=math.min(v.width/284,v.height/194)

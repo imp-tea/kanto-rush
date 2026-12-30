@@ -3,6 +3,7 @@
 local Client=require("src.online.Client")
 local Connections=require("src.core.game3.connections")
 local Tiles=require("src.core.game3.tileset_native")
+local Objects=require("src.core.game3.objects")
 local Sprites=require("src.core.game3.ow_sprites")
 local Font=require("src.ui.game3.frlg_font")
 local g=love.graphics
@@ -51,6 +52,7 @@ return function(w,game,seat)
     if battle then cx,cy=math.floor(options.cameraX),math.floor(options.cameraY) end
     local area=w.area
     local opening=battle and options.approach
+    local back=battle and options.returning or 0
     if opening then cx,cy=opening.cx,opening.cy end
     local ts=Tiles.get(area.layout.pair)
     local link=cy<0 and area.links.north or cy+height>area.height*16 and area.links.south
@@ -63,9 +65,9 @@ return function(w,game,seat)
       for y=math.floor(cy/16),math.floor((cy+height-1)/16) do
         for x=math.floor(cx/16),math.floor((cx+width-1)/16) do
           local atlas,l,tx,ty=ts,area.layout,x,y
-          if battle and not opening and battle.ground.floorTile then tx,ty=battle.ground.floorTile(tx,ty) end
-          if not battle and area.connections and not area.inside(x,y) then
-            local n,sx,sy=Connections.atPos(area.connections,x,y,area.width,area.height)
+          if battle and not opening and back<.5 and battle.ground.floorTile then tx,ty=battle.ground.floorTile(tx,ty) end
+          if area.connections and not area.inside(tx,ty) then
+            local n,sx,sy=Connections.atPos(area.connections,tx,ty,area.width,area.height)
             if n and n.def.midLayout then
               l,tx,ty=n.def.midLayout,sx,sy
               atlas=Tiles.get(l.pair)
@@ -83,13 +85,28 @@ return function(w,game,seat)
       end
     end
     local function light()
-      if w.light and game.fieldLighting then
-        game.fieldLighting(w.light,game.data.maps[area.id],width,height,false)
+      local session=w.host and game.session or w.light
+      if session and game.fieldLighting then
+        game.fieldLighting(session,game.data.maps[area.id],width,height,false)
       end
     end
+    local function drawNpc(n)
+      local px,py=n.px or n.x*16,n.py or n.y*16
+      local stride=(px+py)%16
+      Sprites.draw(n.sprite,math.floor(px+.5),math.floor(py+.5),cx,cy,n.face,stride>=4 and stride<=12 and 1 or 0,n.flip)
+    end
     plane(false)
+    if opening or back>=.5 or not battle and w.host and w.journey then
+      if w.journey and w.host then
+        for _,o in ipairs(Objects.forDraw()) do
+          if tonumber(o.graphicsId) then drawNpc({sprite=tonumber(o.graphicsId),x=o.cellX,y=o.cellY,
+            px=o.px,py=o.py,face=o.facing,flip=o.stepFlip}) end
+        end
+      else
+        for _,n in ipairs(area.trainers) do drawNpc(n) end
+      end
+    end
     if opening then
-      for _,n in ipairs(area.trainers) do Sprites.draw(n.sprite,n.x*16,n.y*16,cx,cy,n.face,0,false) end
       for i=1,2 do
         local p=opening[i]
         Sprites.draw(i==seat and own or other,p.x,p.y,cx,cy,p.face,p.phase,p.flip,{running=p.phase})
@@ -111,18 +128,21 @@ return function(w,game,seat)
       local stage=battle.ground
       for i=1,2 do
         local sprite=i==seat and own or other
-        Sprites.draw(sprite,stage.ox+stage.trainer.x-8,stage.oy+stage.lanes[i]-8,cx,cy,"right",0,false)
+        local p=options.positions[i]
+        Sprites.draw(sprite,p.x,p.y,cx,cy,p.face,p.phase,p.flip,p.running and {running=p.phase} or nil)
       end
-      if w.trainer then
+      if w.trainer and back<.5 then
         Sprites.draw(w.trainer.npc.sprite,stage.ox+battle.world.w-24,stage.oy+battle.world.h/2-8,cx,cy,"left",0,false)
       end
-      for _,row in ipairs(list) do row.draw(row,cx,cy) end
+      if back<.44 then
+        for _,row in ipairs(list) do row.draw(row,cx,cy) end
+      end
       plane(true)
       light()
       return
     end
-    for _,n in ipairs(area.trainers) do
-      Sprites.draw(n.sprite,n.x*16,n.y*16,cx,cy,n.face,0,false)
+    if not (w.host and w.journey) then
+      for _,n in ipairs(area.trainers) do drawNpc(n) end
     end
     if w.ready and b.py<=a.py then trainer(b,cx,cy) end
     trainer(a,cx,cy)
@@ -130,6 +150,7 @@ return function(w,game,seat)
     plane(true)
     light()
     if not w.ready then return end
+    if w.drawHeal then w.drawHeal(width,height) end
     -- Pin the partner label to the edge when the cameras separate.
     local size=labelWidth(w.name)
     local x,y=b.px+8-cx,b.py-10-cy
@@ -158,52 +179,97 @@ return function(w,game,seat)
   end
   -- Only move draw records. The partner can cross scenery during the
   -- countdown, without triggering a warp, switch, or another encounter.
-  local function arrive(stage,tick,width,height)
+  local function ease(t)
+    t=math.max(0,math.min(1,t))
+    return t*t*(3-2*t)
+  end
+  local function mix(x,y,t) return math.floor(x+(y-x)*t+.5) end
+  local function facing(dx,dy)
+    return math.abs(dx)>math.abs(dy) and (dx>0 and "right" or "left") or (dy>0 and "down" or "up")
+  end
+  local function arrive(stage,tick,width,height,back)
     local start=w.approach
     local lead,other=start.lead,3-start.lead
     local a,b=start[lead],start[other]
-    local dir=lead==1 and 1 or -1
-    local tx,ty=a.x,a.y+16*dir
-    if not w.area.open(tx/16,ty/16) then
-      for _,d in ipairs({{-1,0},{1,0},{0,-dir}}) do
-        if w.area.open(a.x/16+d[1],a.y/16+d[2]) then tx,ty=a.x+d[1]*16,a.y+d[2]*16;break end
+    if not start.stop then
+      local dir=lead==1 and 1 or -1
+      local open=w.area.walkable or w.area.open
+      start.stop={a.x,a.y+16*dir}
+      for _,d in ipairs({{0,dir},{-1,0},{1,0},{0,-dir}}) do
+        if open(a.x/16+d[1],a.y/16+d[2]) then
+          start.stop={a.x+16*d[1],a.y+16*d[2]}
+          break
+        end
       end
     end
+    local tx,ty=unpack(start.stop)
     local dx,dy=tx-b.x,ty-b.y
     local distance=math.sqrt(dx*dx+dy*dy)
     local run=math.min(1,tick/math.min(126,math.max(28,distance*.72)))
-    local enter=math.min(1,math.max(0,(tick-138)/54))
-    enter=enter*enter*(3-2*enter)
+    local enter=ease((tick-138)/96)
     local shot={}
     for i=1,2 do
       local x,y=a.x,a.y
-      local face,steps="right",0
+      local face=start[i].face or "down"
+      local moving=false
       if i==other then
         x,y=b.x+dx*run,b.y+dy*run
         if run<1 and distance>0 then
-          face=math.abs(dx)>math.abs(dy) and (dx>0 and "right" or "left") or (dy>0 and "down" or "up")
-          steps=tick
-        end
+          face,moving=facing(dx,dy),true
+        elseif tick<138 then face=facing(a.x-x,a.y-y) end
       end
-      local ex,ey=stage.ox+stage.trainer.x-8,stage.oy+stage.lanes[i]-8
-      if enter>0 then steps=tick end
-      shot[i]={x=math.floor(x+(ex-x)*enter),y=math.floor(y+(ey-y)*enter),
-        face=face,phase=math.floor(steps/7)%2,flip=math.floor(steps/14)%2==1}
+      -- Wild encounters leave the trainers where they met. In a challenge
+      -- they walk to their lanes only after the second trainer arrives.
+      if enter>0 then
+        if w.trainer then
+          local ex,ey=stage.ox+stage.trainer.x-8,stage.oy+stage.lanes[i]-8
+          moving=enter<1 and (x~=ex or y~=ey)
+          face=moving and facing(ex-x,ey-y) or "right"
+          x,y=mix(x,ex,enter),mix(y,ey,enter)
+        else face=facing(stage.ox+148-x,stage.oy+stage.lanes[i]-y) end
+      end
+      if back>0 then
+        local home=i==seat and w.me or w.peer
+        local ex,ey=home.px,home.py
+        moving=back<1 and (x~=ex or y~=ey)
+        face=moving and facing(ex-x,ey-y) or home.face or home.facing or face
+        x,y=mix(x,ex,back),mix(y,ey,back)
+      end
+      local stride=moving and (back>0 and back*110 or tick) or 0
+      shot[i]={x=math.floor(x+.5),y=math.floor(y+.5),face=face,running=moving,
+        phase=math.floor(stride/7)%2,flip=math.floor(stride/14)%2==1}
     end
-    local function origin(pos,peer,span,center)
-      local offset=math.min(span*.34,math.max(-span*.34,(peer-pos)*.5))
-      return math.floor((pos+8+offset)*(1-enter)+center*enter-span/2)
-    end
-    shot.cx=origin(a.x,b.x+dx*run,width,stage.ox+stage.columns*8)
-    shot.cy=origin(a.y,b.y+dy*run,height,stage.oy+stage.rows*8)
+    -- Begin on each player's own field camera. Follow the runner in, then
+    -- pan to the same opponent that the solo introduction would frame.
+    local p=shot[seat]
+    local pan=ease((tick-128)/106)
+    shot.cx=mix(p.x+8,stage.ox+148,pan)-math.floor(width/2)
+    shot.cy=mix(p.y+8,stage.oy+(#(w.wild or {})==1 and stage.rows*8 or stage.lanes[1])-10,pan)-math.floor(height/2)
     return shot
   end
   function w.battleView(field,options,tick)
-    if w.approach and tick<192 then
-      options.approach=arrive(field.ground,tick,field.fieldCanvas.width,field.fieldCanvas.height)
+    local pan=field.returnPan
+    local back=pan and ease(pan.age/pan.duration) or 0
+    local shot=arrive(field.ground,tick,field.fieldCanvas.width,field.fieldCanvas.height,back)
+    if tick<234 then options.approach=shot end
+    options.positions,options.returning=shot,back
+    field.throwFrom=nil
+    if field.ball then
+      local owner=shot[field.ball.owner]
+      field.throwFrom={x=owner.x+8-field.ground.ox,y=owner.y+8-field.ground.oy}
     end
+    field.coopOpacity=math.min(ease((tick-234)/30),1-ease(back/.44))
     options.drawWorld=function(game,width,height) drawWorld(game,width,height,field,options) end
     return options
+  end
+  function w.waitingForPeer(v)
+    g.push("all");g.origin()
+    local scale=math.max(1,math.floor(math.min(v.width/260,v.height/180)))
+    g.scale(scale)
+    local label="Waiting for "..w.name.."..."
+    panel(4,4,labelWidth(label),18)
+    text(label,10,5)
+    g.pop()
   end
   function w.fieldViewOptions() return {drawWorld=drawWorld} end
   function w.draw(v)
@@ -220,7 +286,7 @@ return function(w,game,seat)
       g.pop()
       return
     end
-    local area=w.area and w.area.label or "Traveling"
+    local area=w.localArea and w.localArea.label or w.area and w.area.label or "Traveling"
     local role=w.host and "   HOST" or "   GUEST"
     local hint=w.pad and "Start  Menu" or "Esc  Menu"
     if w.journey and w.host then hint=w.pad and "Back  Co-op" or "F6  Co-op" end
@@ -246,16 +312,7 @@ return function(w,game,seat)
       local message
       if not w.ready then message="Waiting for "..w.name.."..."
       elseif w.pages or w.dialogue then
-        local lines,line={},""
-        local page=w.pages and w.pages[w.page] or w.dialogue
-        for word in page:gmatch("%S+") do
-          if labelWidth(line..word)>width-30 then lines[#lines+1]=line;line="" end
-          line=line..word.." "
-        end
-        lines[#lines+1]=line
-        local y=height-12-15*#lines
-        panel(5,y,width-10,8+15*#lines)
-        for i,row in ipairs(lines) do text(row,12,y+2+(i-1)*15) end
+        -- Native Message and Choice windows draw in the field UI pass.
       elseif w.notice and love.timer.getTime()<w.untilTime then message=w.notice
       elseif not w.journey and #w.area.trainers>0 and w.me.frames==0 then
         for _,n in ipairs(w.area.trainers) do

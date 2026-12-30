@@ -4,6 +4,11 @@ local Pokemon=require("src.core.game3.pokemon")
 local Catching=require("src.core.game3.battle.catching")
 local Wild={}
 local otherWild={[3]=4,[4]=3}
+function Wild.announce(s,name)
+  s.reinforcements=s.reinforcements or {}
+  s.reinforcements[#s.reinforcements+1]=name
+end
+
 local function sendOut(s,api,i,slot)
   local w,mon=s.world,s.opponents[slot]
   local old=w.actors[i]
@@ -24,7 +29,7 @@ local function sendOut(s,api,i,slot)
   s.deployed=slot
   if old then
     api.kernel.sim.move(w,a,0,0)
-    s.replacement={text=name.." joined the battle!",untilAge=s.age+1.8}
+    Wild.announce(s,name)
   end
   if i==3 then s.foe,s.enemyName=mon,name end
 end

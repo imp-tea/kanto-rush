@@ -215,10 +215,11 @@ return function(game)
       actors[3].hp,actors[4].hp,s.world.winner=0,0,1
       assert(not wild.resolve(s,{false,false,true,true},replacements))
       assert(s.deployed==4 and #s.cleared==2 and not s.world.winner)
+      assert(table.concat(s.reinforcements,",")=="Reserve,Reserve")
       assert(actors[1].lockTarget==3 and actors[2].lockTarget==target)
       assert(actors[3].hp==10 and actors[4].hp==10)
     end
-    print("PASS Cale double knockout restores split and shared target locks")
+    print("PASS Cale double knockout announces both reserves and restores split and shared target locks")
   end
   for id=1,251 do
     local mon=individual(id,1)

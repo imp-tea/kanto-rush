@@ -12,7 +12,13 @@ local ailments={"SLP","PSN","BRN","FRZ","PAR","TOX"}
 
 -- Largest clear rectangle near the encounter, capped at a normal court.
 -- Narrow ships, bridges and cave corridors use the walk's floor expansion.
-local function court(area)
+local function court(area,lead,trainer)
+  local ax,ay=lead and lead.x/16 or Player.cellX,lead and lead.y/16 or Player.cellY
+  if lead and not trainer then
+    -- Wild encounters unfold at the grass or water that rolled the encounter.
+    local width,height=math.min(12,area.width),math.min(9,area.height)
+    return {math.max(0,math.min(ax,area.width-width)),math.max(0,math.min(ay-4,area.height-height)),width,height}
+  end
   local heights,score,best={},-math.huge
   for y=0,area.height-1 do
     for x=0,area.width-1 do
@@ -22,7 +28,7 @@ local function court(area)
         h=math.min(h,heights[i])
         if h==0 then break end
         local width=x-i+1
-        local value=width*h-math.abs(i+width/2-Player.cellX)*.35-math.abs(y-h/2-Player.cellY)*.35
+        local value=width*h-5*(math.abs(i-ax)+math.abs(y-(h-1)/2-ay))
         if value>score then score,best=value,{i,y-h+1,width,h} end
       end
     end
@@ -36,7 +42,7 @@ function F.encode(w,session,enc,rows,ghost)
   local unique=not tid and (enc.singleWild or enc.foe.roamer or enc.foe.legendary or enc.foe.wildScripted)
   local kind=tid and (enc.trainerTower and 3 or enc.fieldPair and 2 or 1) or
     ghost=="mother" and 6 or unique and (enc.foe.legendary or enc.foe.roamer) and 5 or unique and 4 or 0
-  local x,y,width,height=unpack(court(w.area))
+  local x,y,width,height=unpack(court(w.area,w.approach and w.approach[w.approach.lead],tid))
   local wet=Player.surfing or enc.foe and enc.foe.wildPool and enc.foe.wildPool.method=="water"
   local options=(session.modData.kantoWildShuffle and 1 or 0)+(wet and 2 or 0)
   local out={("%08x%03x%08x%x%03x%02x%x%02x%02x%02x%x"):format(w.visit,w.index,w.round+1,kind,

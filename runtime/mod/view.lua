@@ -557,6 +557,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         local material=moving and transfer.pose(moving)
         local alpha=s.cut and actor==(s.cut.actor or w.actors[2])and cinematic.enemyAlpha(s.cut)or 1
         if actor.id==1 then alpha=1-cinematic.returnProgress(s.cut) end
+        if s.coopOpacity then alpha=alpha*s.coopOpacity end
         if fx and not material and actor.statuses.camouflage and not actor.statuses.scented then alpha=alpha*.66 end
         if actor.id==2 and s.ghostOpacity then
           towerGhost.draw(s,x,y)
@@ -844,7 +845,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       end,math.max(red.y,b.y)+1)
     end
     if ballVisible then
-      local red,b=ball.origin or s.safari and w.actors[1] or s.ground.trainer,ball.actor or w.actors[2]
+      local red,b=s.throwFrom or ball.origin or s.safari and w.actors[1] or s.ground.trainer,ball.actor or w.actors[2]
       local t=math.min(1,throwAge/.36)
       local bx=red.x+(b.x-red.x)*t
       local by=red.y-12+(b.y-red.y+9)*t-16*math.sin(t*math.pi)
@@ -1294,7 +1295,8 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       return {cameraX=x,cameraY=y,cameraBlend=blend,collectActors=function(list) actors(s,list) end}
     end
     local dx,dy=impact.screen(s)
-    if s.vfx and s.vfx.enabled then local vx,vy=s.vfx:camera();dx,dy=dx+vx,dy+vy end
+    local cameraFx=s.cameraFx or s.vfx
+    if cameraFx and cameraFx.enabled then local vx,vy=cameraFx:camera();dx,dy=dx+vx,dy+vy end
     s.audioCamera={x=s.lastCamera.x+dx,width=vw}
     return confusionView(s,{projection=projection,cameraX=x+dx,cameraY=y+dy,cameraBlend=blend,
       worldReach=s.ground.region and s.ground.region.reach,

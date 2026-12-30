@@ -177,7 +177,7 @@ return function(api)
       return s.hitLag>0 and s.hitFeedback and s.hitFeedback.clash
     end
     function s.predict(pending,first,last)
-      if s.pausedBy or s.ball or clashFreeze() then return end
+      if s.pausedBy or s.ball or s.knockouts or s.announcement or clashFreeze() then return end
       local active=w.actors[seat]
       if first>last or active.hp<=0 or active.knockback or active.toss or active.hurt>0 then return end
       local a,side=copy(active),copy(s.sides[seat])
@@ -253,7 +253,48 @@ return function(api)
       end
     end
 
+    local function resolve(lost)
+      if coop then
+        local result,reason=coop.resolve(s,lost,api)
+        if result then return result,reason end
+      elseif lost[1] or lost[2] then return lost[1] and lost[2] and 0 or lost[1] and 2 or 1,"knockout" end
+      local knockout=w.winner~=nil
+      w.winner=nil
+      for i=1,2 do
+        local side=s.sides[i]
+        local pass=side.pass
+        side.pass=nil
+        local faint=w.actors[i].hp<=0
+        if (faint or pass) and selectReserve(side) then
+          deploy(i,side.selected)
+          if coop and faint then coop.announce(s,side.name) end
+          if pass and not faint then pass(w.actors[i]) end
+        end
+        if knockout then w.actors[i].lockTarget=3-i end
+      end
+      if s.reinforcements then
+        s.announcement={text=table.concat(s.reinforcements," and ").." entered the battle!",ticks=102}
+        s.reinforcements=nil
+      end
+    end
+
     function s.tick(commands,edge)
+      local k=s.knockouts
+      if k then
+        k.ticks=k.ticks+1
+        local actor=w.actors[k.ids[k.at]]
+        actor.age=math.min(.24,k.ticks/300)
+        if k.ticks<174 then return end
+        k.at,k.ticks=k.at+1,0
+        if k.ids[k.at] then return end
+        s.knockouts=nil
+        return resolve(k.lost)
+      end
+      if s.announcement then
+        s.announcement.ticks=s.announcement.ticks-1
+        if s.announcement.ticks<=0 then s.announcement=nil end
+        return
+      end
       if not s.ball and not clashFreeze() then
         for i=1,2 do
           local side=s.sides[i]
@@ -291,22 +332,19 @@ return function(api)
         lost[i]=a.hp<=0 and not selectReserve(side)
       end
       if coop then
-        local result,reason=coop.resolve(s,lost,api)
-        if result then return result,reason end
-      elseif lost[1] or lost[2] then return lost[1] and lost[2] and 0 or lost[1] and 2 or 1,"knockout" end
-      local knockout=w.winner~=nil
-      w.winner=nil
-      for i=1,2 do
-        local side=s.sides[i]
-        local pass=side.pass
-        side.pass=nil
-        local faint=w.actors[i].hp<=0
-        if (faint or pass) and selectReserve(side) then
-          deploy(i,side.selected)
-          if pass and not faint then pass(w.actors[i]) end
+        local fallen={}
+        for i,a in ipairs(w.actors) do
+          if a.hp<=0 and not a.withdrawn then fallen[#fallen+1]=i end
         end
-        if knockout then w.actors[i].lockTarget=3-i end
+        if #fallen>0 then
+          -- The presentation runs on the same fixed clock on both peers.
+          -- Keep the actual actors until the last shot, including a double KO.
+          s.knockouts={ids=fallen,lost=lost,at=1,ticks=0}
+          s.hitLag,s.hitFeedback=0,nil
+          return
+        end
       end
+      return resolve(lost)
     end
     return s
   end

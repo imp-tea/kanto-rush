@@ -12,6 +12,7 @@ return function(view,Cinematic,Meters,Portraits,memory,Controls)
     local field=setmetatable({staticCamera=game.session.options.kantoBattleCamera=="static",focusX=184,focusY=120,blackout=0},{__index=s})
     -- Start each shared battle looking at its own arena. The plaza is
     -- substantially wider than a field encounter.
+    field.cameraFx=m.state.vfx
     if s.coop then field.focusX,field.focusY=s.world.w/2,s.world.h/2 end
     local hud=setmetatable({world=setmetatable({actors={},winner=false},{__index=s.world}),
       team=own.team,opponents=s.coop and s.opponents or peer.team,fighters={},blackout=0,trainerId=s.coopTrainer or not s.coop,
@@ -51,11 +52,28 @@ return function(view,Cinematic,Meters,Portraits,memory,Controls)
       local ping=link and link.rtt and link.rtt>=0 and link.rtt.."ms" or "--"
       hud.route=link and link.direct and "P2P" or "Relay"
       hud.quality=ping.."  "..(link and link.loss or 0).."% loss"
-      hud.notice=m.tick<360 and ("Battle starts in "..math.ceil((360-m.tick)/120)) or nil
+      hud.notice=not s.coop and m.tick<360 and ("Battle starts in "..math.ceil((360-m.tick)/120)) or nil
       if s.coop and field.watchedAlly then hud.notice="Watching "..m.names[3-seat] end
       hud.noticeUntil=field.watchedAlly and math.huge or 1
-      if s.replacement and s.age<s.replacement.untilAge then
-        hud.notice,hud.noticeUntil=s.replacement.text,math.huge
+      if s.coop then
+        field.cut,hud.cut,hud.introPrompt=nil,nil,nil
+        local k=s.knockouts
+        if m.tick>=234 and m.tick<360 then
+          local foes=s.sides[3].name..(s.sides[4] and " and "..s.sides[4].name or "")
+          hud.introPrompt=true
+          hud.introText=s.coopTrainer and m.walk.trainer.npc.name.." sent out "..foes.."!" or "Wild "..foes.." appeared!"
+        elseif k then
+          local id=k.ids[k.at]
+          local back=k.ticks>=121
+          local cut={actor=actors[id],brief=true,static=field.staticCamera,
+            phase=back and "pullBack" or "faint",time=back and (k.ticks-121)/120 or math.min(.24,k.ticks/300)}
+          field.cut,hud.cut=cut,cut
+          if k.ticks>=34 then
+            hud.introPrompt,hud.introText=true,s.sides[id].name.." fainted!"
+          end
+        elseif s.announcement then
+          hud.introPrompt,hud.introText=true,s.announcement.text
+        end
       end
       if s.ball then
         local ball=s.ball
@@ -84,7 +102,17 @@ return function(view,Cinematic,Meters,Portraits,memory,Controls)
     m.hud=hud
     function m.pressed(slot) Controls.pressed(hud,slot) end
     function m.draw(v)
-      if not (m.walk and m.walk.approach and m.tick<192) then view.hud(hud,v) end
+      if not (m.walk and m.walk.approach and m.tick<234) then view.hud(hud,v) end
+    end
+    function m.returnStep(dt)
+      if not field.returnPan then
+        local p=m.walk.me
+        field.returnPan={age=0,duration=.85,from=field.lastCamera,toX=p.px+8,toY=p.py+8}
+        m.returning=true
+      end
+      local pan=field.returnPan
+      pan.age=math.min(pan.duration,pan.age+math.min(dt,.1))
+      return pan.age>=pan.duration
     end
     local remote=Union.vobjId(12-m.roomSeat)
     function m.fieldViewOptions(width,height)
@@ -122,7 +150,14 @@ return function(view,Cinematic,Meters,Portraits,memory,Controls)
     return function(dt)
       sync()
       field.preview=m.preview
-      if not s.coop or m.tick>=360 then Cinematic.follow(field,dt) end
+      if s.coop and m.tick<360 then
+        local b=actors[3]
+        if m.tick<=264 then
+          field.focusX,field.focusY=b.x,b.y-10
+        else
+          Cinematic.follow(field,dt)
+        end
+      elseif not field.cut then Cinematic.follow(field,dt) end
       hud.meters:update(dt)
       hud.portraits:update(dt)
     end

@@ -139,7 +139,7 @@ return function(api)
         seed=seed*48271%2147483647
         return math.floor(seed*65536/2147483647)
       end
-      if not r.trainer and roll()%4==0 and Bag.add(session.bag,api.potion,1) then say("You found a Potion!") end
+      if not r.trainer and roll()%4==0 and Bag.add(session.bag,api.potion,1) then say("Wild battle bonus! You found a Potion.") end
       for _,pick in ipairs(Prize.pickup(s.team,roll)) do
         say(Pokemon.displayMonName(s.team[pick.slot]).." picked up "..Items.displayName(pick.item).."!")
       end

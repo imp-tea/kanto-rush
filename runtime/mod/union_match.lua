@@ -11,6 +11,8 @@ local function checkpoint(s,tick)
   local fields={tick,w.rngState,w.nextAttack,#w.projectiles}
   if s.coop then
     fields[#fields+1]=(s.pausedBy or 0)..(s.pauseMode or "")
+    if s.knockouts then fields[#fields+1]=Protocol.canonical(s.knockouts.ids).."/"..s.knockouts.at.."/"..s.knockouts.ticks end
+    if s.announcement then fields[#fields+1]="send/"..s.announcement.ticks end
     if s.itemPrompt then fields[#fields+1]=Protocol.canonical(s.itemPrompt) end
     fields[#fields+1]=Protocol.canonical(s.cleared)
     for _,throw in ipairs(s.throws) do
@@ -261,7 +263,10 @@ return function(Team,Controls,newBattle,rollback,render)
       end
       present(dt)
       local shown=m.display or s
-      if shown.vfx then shown.vfx:present(dt) end
+      -- Camera impulses age on the wall clock. Do not let a speculative
+      -- impact or a rewind restart the shake on the local player's screen.
+      if s.vfx then s.vfx:present(dt) end
+      if shown~=s and shown.vfx then shown.vfx:present(dt) end
       s.audio:update(dt)
       if m.result and m.peerResult and m.result~=m.peerResult then m.failed=true end
       if m.failed then return "Battle out of sync.","No result. Your party is unchanged." end
@@ -276,11 +281,19 @@ return function(Team,Controls,newBattle,rollback,render)
           m.reason=="forfeit" and "Match conceded. Party unchanged." or "Battle over. Party unchanged."
       end
     end
-    function m.close()
-      if m.display then m.display.hud:close() end
+    function m.stop()
+      if m.stopped then return end
+      m.stopped=true
       s.audio:close()
-      s.hud:close()
       Client.sendRaw({type="kanto_inputs"})
+    end
+    function m.hold(dt)
+      if s.vfx then s.vfx:present(dt) end
+    end
+    function m.close()
+      m.stop()
+      if m.display then m.display.hud:close() end
+      s.hud:close()
     end
     return m
   end

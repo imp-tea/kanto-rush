@@ -356,8 +356,9 @@ function C.zoom(s,width,height,pixels)
     zoom=peak+(hold-peak)*pull
   elseif c then
     local push,pull=shot(c)
+    local baseZoom=zoom
     zoom=zoom+(peak-zoom)*push
-    zoom=zoom+(1-zoom)*pull
+    zoom=zoom+((c.brief and s.coop and baseZoom or 1)-zoom)*pull
   end
   if s.returnPan then zoom=zoom+(1-zoom)*ease(s.returnPan.age/s.returnPan.duration) end
   return 1+zoomStrength*(zoom-1),1+zoomStrength*(wide-1)
@@ -385,6 +386,7 @@ function C.camera(s,width,height,ground)
     local ex=math.floor(stage.ox+(red.startX or red.x)-width/2)
     local ey=math.floor(stage.oy+(red.startY or red.y)-height/2)
     if p.toActor then ex,ey=ax,ay end
+    if p.toX then ex,ey=math.floor(p.toX-width/2),math.floor(p.toY-height/2) end
     local t=ease(p.age/p.duration)
     return math.floor(sx+(ex-sx)*t+.5),math.floor(sy+(ey-sy)*t+.5)
   end
@@ -453,6 +455,7 @@ function C.camera(s,width,height,ground)
   return ax+(bx-ax)*t,ay+(by-ay)*t
 end
 function C.message(s)
+  if s.coop and s.introPrompt then return s.introText end
   if s.transfer or s.cut and s.cut.brief then return end
   if s.page then return s.pages[s.page] end
   if s.introPrompt then return s.introText end

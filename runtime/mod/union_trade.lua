@@ -28,6 +28,9 @@ return function(Offer,draw,Match,Walk,Rewards,Trainers)
       game.input:reset()
       if stage=="walking" and host and t.journey then Stack.pop(layer)
       elseif not Stack.has(layer) then Stack.push(layer,t,{isMenu=true}) end
+      if Stack.has(layer) and Stack.top().mod==t then
+        Stack.top().hideBelow=not (stage=="walking" and t.journey and not host)
+      end
       t.stage,t.cursor,t.error=stage,cursor or 1,nil
       t.since=love.timer.getTime()
     end
@@ -92,9 +95,10 @@ return function(Offer,draw,Match,Walk,Rewards,Trainers)
           walk.result,walk.foe=result,foe
         end
       end
-      t.match.close()
-      t.match,t.challenge=nil,nil
-      t.fieldViewOptions=t.walk.fieldViewOptions
+      -- Keep the agreed scene underneath reward, move and evolution UI.
+      -- Stop publishing controls immediately, even if a partner reads slowly.
+      t.match.stop()
+      t.challenge=nil
       tx.proof,tx.title=record.proof,title
       show("rewards")
       Rewards.start(game,record,t.fieldViewOptions,function()
@@ -173,12 +177,18 @@ return function(Offer,draw,Match,Walk,Rewards,Trainers)
     local function approach(w,data,initiator)
       if host then
         local a,b=w.me,w.peer
-        data=("%x%02x%02x%02x%02x"):format(initiator or 1,a.tx,a.ty,b.x or a.tx,b.y or a.ty)
+        local bias=w.journey and 32 or 0
+        data=("%x%02x%02x%02x%02x"):format(initiator or 1,a.tx,a.ty,(b.x or a.tx)+bias,(b.y or a.ty)+bias)
       end
       local function n(i) return tonumber(data:sub(i,i+1),16) end
       local lead=tonumber(data:sub(1,1))
-      if #data<9 or (lead~=1 and lead~=2) or not w.area.inside(n(2),n(4)) or not w.area.inside(n(6),n(8)) then return end
-      w.approach={lead=lead,{x=n(2)*16,y=n(4)*16},{x=n(6)*16,y=n(8)*16}}
+      if #data<9 or (lead~=1 and lead~=2) or not w.area.inside(n(2),n(4)) then return end
+      local bias=w.journey and 32 or 0
+      local gx,gy=n(6)-bias,n(8)-bias
+      if not (w.area.locate or w.area.inside)(gx,gy) then return end
+      local a,b=host and w.me or w.peer,host and w.peer or w.me
+      w.approach={lead=lead,{x=n(2)*16,y=n(4)*16,face=a.face or a.facing},
+        {x=gx*16,y=gy*16,face=b.face or b.facing}}
       return data:sub(1,9)
     end
     local function formation(data,enc)
@@ -258,6 +268,7 @@ return function(Offer,draw,Match,Walk,Rewards,Trainers)
       elseif op=="start" and t.stage=="sync" and t.match then
         if data~=t.match.digest then return cancel("Teams did not match.") end
         t.fieldViewOptions=function(w,h)return t.match.fieldViewOptions(w,h)end
+        if t.journey then t.walk.battleMusic() end
         show("battle")
       elseif t.stage=="battle" then t.match.receive(op,data) end
     end
@@ -484,7 +495,7 @@ return function(Offer,draw,Match,Walk,Rewards,Trainers)
       -- them. Leave a pending formation and team in order, and take the
       -- party snapshot only after any held Pokemon is back in a slot.
       local w=t.stage=="walking" and t.journey and not host and t.walk
-      if w and (w.service or w.savePersonal) then
+      if w and w.personal() then
         local e=motion.events[1]
         w.battlePending=e and e.op=="formation"
         w.ending=s.lost or e and e.op=="walk_end"
@@ -499,11 +510,12 @@ return function(Offer,draw,Match,Walk,Rewards,Trainers)
       if t.retry then return end
       while #motion.events>0 and not t.retry do receive(table.remove(motion.events,1)) end
       if not t.stage then return end
+      if t.match and (t.stage=="rewards" or t.stage=="settled") then t.match.hold(dt) end
       if t.stage=="rewards" then return end
       if t.stage=="scene" and not host then return end
       if t.stage=="settled" then
         if tx.ended then return notice("Walk ended.","Back in the Union Room.") end
-        if tx.peerProof==tx.proof then resumeWalk(tx.title) end
+        if tx.peerProof==tx.proof and t.match.returnStep(dt) then resumeWalk(tx.title) end
         return
       end
       if t.stage=="walking" then
@@ -532,6 +544,15 @@ return function(Offer,draw,Match,Walk,Rewards,Trainers)
           elseif t.walkTx then resumeWalk(title) else notice(title,detail) end
         end
         return
+      end
+      -- Personal windows can remain open indefinitely. Connection loss is
+      -- still handled above, but reading an NPC page is not a failed sync.
+      if t.journey and host and t.stage=="sync" and not t.match then
+        local p=motion.fieldPose
+        if p and p.walk==t.walkTx.id and p.field and p.field:match("^1[01]%x%x%x%x$") then
+          t.since=love.timer.getTime()
+          return
+        end
       end
       local elapsed=love.timer.getTime()-t.since
       if t.stage=="recover" and elapsed>15 then
@@ -570,7 +591,7 @@ return function(Offer,draw,Match,Walk,Rewards,Trainers)
         return
       end
       if stage=="settled" then
-        if back then
+        if back and not t.match.returning and love.timer.getTime()-t.since>.75 then
           send("walk_end",t.walkTx.id)
           notice("Walk ended.","Back in the Union Room.")
         end

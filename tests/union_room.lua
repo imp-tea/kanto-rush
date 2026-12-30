@@ -788,6 +788,22 @@ return function(game)
     assert(actors[1].lockTarget==3 and actors[2].lockTarget==4)
     assert(not m.hud.trainerId and m.hud.foe.species==(seat==1 and 16 or 19))
     assert(m.hud.mon.species==25 and #m.hud.world.actors==2)
+    -- Replay can repeatedly restore a predicted impact while new inputs
+    -- arrive. The visible camera must follow only the real-time impulse.
+    local fx,predicted=state.vfx,m.display.vfx
+    local first=m.fieldViewOptions(320,240)
+    assert(first.approach and first.approach[2].face==w.approach[2].face)
+    local ox,oy=first.cameraX,first.cameraY
+    fx:addTrauma(1,1,0,5)
+    local impact=m.fieldViewOptions(320,240)
+    assert(impact.cameraX~=ox or impact.cameraY~=oy)
+    for i=1,36 do
+      predicted:addTrauma(1,1,0,5)
+      wait(1)
+    end
+    local settled=m.fieldViewOptions(320,240)
+    assert(fx.trauma==0 and settled.cameraX==ox and settled.cameraY==oy)
+    print("PASS confirmed camera settles during repeated predicted impacts",seat)
     assert(game:saveGame()==false)
     isolated()
     untilReady("countdown",function() assert(t.match==m,w.notice);return m.tick>365 end)
@@ -876,8 +892,21 @@ return function(game)
       if seat==2 then assert(session.party[6].hp==0) end
       print("PASS shared Master Ball and Revive prompts",seat)
     end
-    local aimed=false
+    local aimed,sawKO=false,false
     untilReady("shared result",function() return t.stage~="battle" end,function()
+      if state.knockouts then
+        local k=state.knockouts
+        local fallen=actors[k.ids[k.at]]
+        assert(fallen.hp==0 and not fallen.withdrawn)
+        if m.hud.cut and m.hud.introPrompt then
+          assert(m.hud.introText:find("fainted"))
+          sawKO=true
+        end
+        local before=state.world.time
+        wait(1)
+        if state.knockouts==k then assert(state.world.time==before) end
+        return
+      end
       local a=actors[seat]
       local b=actors[a.selectedTarget]
       if (actors[3].hp<=0)~=(actors[4].hp<=0) then
@@ -893,6 +922,8 @@ return function(game)
     print(name,"wild result",m.winner,m.reason,w.notice,m.tick,aimed,m.hud.route,m.hud.quality)
     assert(m.winner==1 and m.reason=="knockout" and not m.failed and m.result==m.peerResult,w.notice)
     assert(actors[3].hp<=0 and actors[4].hp<=0)
+    assert(sawKO and t.match==m and m.stopped and t.fieldViewOptions(320,240).positions)
+    print("PASS KO camera, frozen combat and final battle scene during rewards",seat)
     finishRewards()
     assert(t.stage=="walking" and t.walk==w and w.index==4 and w.round==1 and not t.match)
     assert(w.me.x==(seat==1 and 10 or 16) and w.me.y==(seat==1 and 3 or 6))
