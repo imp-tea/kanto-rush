@@ -230,7 +230,7 @@ return function(game)
     return loadout.enemy(mon,s.trainerId,s.trainerTower)
   end}
   local walk={visit=4,index=1042,round=0,area={width=3,height=2,inside=function(x,y)return x<3 and y<2 end,
-    open=function()return true end,behaviorAt=function()return 8 end}}
+    battleTile=function()return 1 end,behaviorAt=function()return 8 end}}
   do
     local mon=Battle.makeFieldFoe({species=145,level=50},regular)
     mon.isShiny,mon.hp,mon.status=true,12,"PAR"
@@ -255,7 +255,7 @@ return function(game)
     local info=assert(formation.decode(walk,wire),id.." "..wire)
     assert(not formation.decode(walk,wire:sub(1,-2)))
     assert(not formation.decode(walk,"00000003"..wire:sub(9)))
-    assert(info.behaviorAt(1,1)==8)
+    assert(info.behaviorAt(1,1)==8 and info.battleTile(1,1)==1)
     local rows=coop.roster(info,api,53)
     local again=coop.roster(info,api,53)
     assert(#rows==#party and #again==#party)
@@ -345,6 +345,93 @@ return function(game)
     assert(visitor.me.py==-32 and visitor.localArea.id==city and visitor.area.id==route)
     assert(game.session.map==initial)
     print("PASS predicted NPC steps, correction and independent walking across connected maps")
+    -- Exercise the visitor renderer with the real atlases and draw order.
+    local Client=require("src.online.Client")
+    local Sprites=require("src.core.game3.ow_sprites")
+    local Tiles=require("src.core.game3.tileset_native")
+    local plaza,draw,slot=Client.plaza,Sprites.draw,Tiles.slotFor
+    function Client.plaza() return {members={{slot=10,avatar={gender=1}}}} end
+    module("union_walk_view")(visitor,game,2)
+    Client.plaza=plaza
+    local sprites,tiles={},{}
+    function Sprites.draw(_,px,py) sprites[#sprites+1]={px,py} end
+    function Tiles.slotFor(ts,mid)
+      tiles[#tiles+1]=mid
+      return slot(ts,mid)
+    end
+    love.graphics.push("all")
+    local function viewAt(map,x,y,visit)
+      pose(map,x,y,visit)
+      visitor.me={x=x,y=y,tx=x,ty=y,px=x*16,py=y*16,face="down",frames=0}
+      visitor.peer={x=x-1,y=y,px=(x-1)*16,py=y*16,facing="right"}
+      visitor.approach={lead=2,{x=(x-1)*16,y=y*16},{x=x*16,y=y*16}}
+      sprites,tiles={},{}
+    end
+    viewAt(route,4,4,902)
+    visitor.area.trainers={{x=4,y=5,sprite=1,face="up"}}
+    visitor.fieldViewOptions().drawWorld(game,160,112)
+    assert(sprites[3][2]==80,"foreground NPC must cover both trainers' feet")
+    local a=visitor.me
+    a.ty,a.jumping,a.frames=6,true,32
+    for _=1,16 do visitor.advanceStep(a) end
+    sprites={}
+    visitor.fieldViewOptions().drawWorld(game,160,112)
+    assert(a.py==80 and sprites[3][2]==68,"jump lifts only the sprite above the ledge")
+    for _=1,16 do visitor.advanceStep(a) end
+    sprites={}
+    visitor.fieldViewOptions().drawWorld(game,160,112)
+    assert(not a.jumping and sprites[3][2]==96,"trainer returns to field depth on landing")
+    print("PASS guest sprite depth and ledge arc")
+    local wild=module("union_wild")
+    local kernel=module("kernel")
+    local stageApi={kernel=kernel,library=lib,bind=function()return "Foe" end,
+      wild={new=function()return {} end},trainers={roster=function()return {{},{}} end}}
+    for i,row in ipairs({{"FR_MT_MOON_B2F",14,11,170},{"FR_CERULEAN_CITY_GYM",8,10,415}}) do
+      local map,x,y,id=unpack(row)
+      viewAt(map,x,y,902+i)
+      local area=visitor.area
+      local wire=formation.encode(visitor,regular,{trainerId=id},baseline[id])
+      local info=assert(formation.decode(visitor,wire))
+      local s={world=kernel.sim.new(lib),game={session={}},sides={},ground={},fieldCanvas={width=320,height=240}}
+      wild.stage(s,stageApi,1,{map=map,encounter=info})
+      local g=s.ground
+      for _,p in ipairs(g.posts) do
+        assert(area.battleTile(math.floor((g.ox+p.x)/16),math.floor((g.oy+p.y)/16))==1,map)
+      end
+      for _,p in ipairs(g.spawns) do
+        assert(not kernel.sim.wallTime(s.world,p.x,p.y,0,0,7),map)
+      end
+      for j=0,g.rows-1 do for k=0,g.columns-1 do
+        local tx,ty=g.ox/16+k,g.oy/16+j
+        assert(g.behaviorAt(tx,ty)==area.behaviorAt(tx,ty))
+        assert(info.battleTile(tx,ty)==area.battleTile(tx,ty))
+      end end
+      visitor.fieldViewOptions().drawWorld(game,320,240)
+      local field=tiles
+      tiles,visitor.trainer={},info
+      visitor.battleView(s,{cameraX=x*16+8-160,cameraY=y*16+8-120,collectActors=function()end},360).drawWorld(game,320,240)
+      assert(#tiles==#field and #tiles>0)
+      for j,mid in ipairs(tiles) do assert(mid==field[j],map.." changed tile "..j.." during battle") end
+      visitor.trainer=nil
+    end
+    -- The Power Plant wall has a passage around its far end. Merely
+    -- testing flood-fill reachability can put Zapdos on the wrong side.
+    viewAt("FR_POWER_PLANT",6,9,905)
+    local mon=Battle.makeFieldFoe({species=145,level=50},regular)
+    local wire=formation.encode(visitor,regular,{foe={legendary=true}},{mon})
+    local info=assert(formation.decode(visitor,wire))
+    local s={world=kernel.sim.new(lib),game={session={}},sides={},ground={}}
+    function stageApi.enemyMoves() return {} end
+    wild.stage(s,stageApi,1,{map=visitor.area.id,wild=info})
+    local foe=s.ground.spawns[3]
+    assert(#s.world.walls>0)
+    for i=1,2 do
+      local lead=s.ground.spawns[i]
+      assert(not kernel.sim.wallTime(s.world,lead.x,lead.y,foe.x-lead.x,foe.y-lead.y,7))
+    end
+    love.graphics.pop()
+    Sprites.draw,Tiles.slotFor=draw,slot
+    print("PASS identical field and battle tiles at Mt. Moon and Cerulean Gym")
     print(("PASS mirrored %d field layouts and tile changes without moving the story player"):format(total))
   end
   local function towerTeam(session,mode,floor,opponent)

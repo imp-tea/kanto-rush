@@ -10,30 +10,28 @@ local F={conditions=conditions}
 local stats={"hp","atk","def","spa","spd","spe"}
 local ailments={"SLP","PSN","BRN","FRZ","PAR","TOX"}
 
--- Largest clear rectangle near the encounter, capped at a normal court.
--- Narrow ships, bridges and cave corridors use the walk's floor expansion.
-local function court(area,lead,trainer)
-  local ax,ay=lead and lead.x/16 or Player.cellX,lead and lead.y/16 or Player.cellY
-  if lead and not trainer then
-    -- Wild encounters unfold at the grass or water that rolled the encounter.
-    local width,height=math.min(12,area.width),math.min(9,area.height)
-    return {math.max(0,math.min(ax,area.width-width)),math.max(0,math.min(ay-4,area.height-height)),width,height}
-  end
-  local heights,score,best={},-math.huge
-  for y=0,area.height-1 do
-    for x=0,area.width-1 do
-      heights[x]=area.open(x,y) and math.min(9,(heights[x] or 0)+1) or 0
-      local h=9
-      for i=x,math.max(0,x-11),-1 do
-        h=math.min(h,heights[i])
-        if h==0 then break end
-        local width=x-i+1
-        local value=width*h-5*(math.abs(i-ax)+math.abs(y-(h-1)/2-ay))
-        if value>score then score,best=value,{i,y-h+1,width,h} end
+-- Keep the encounter in frame and favor open ground near it. Every
+-- battlefield cell corresponds to exactly one cell of the original map.
+local function court(area,lead)
+  local width,height=math.min(12,area.width),math.min(9,area.height)
+  local ax=math.max(0,math.min(area.width-1,lead and lead.x/16 or Player.cellX))
+  local ay=math.max(0,math.min(area.height-1,lead and lead.y/16 or Player.cellY))
+  local tiles,best={},-math.huge
+  local ox,oy
+  for y=math.max(0,ay-height+1),math.min(ay,area.height-height) do
+    for x=math.max(0,ax-width+1),math.min(ax,area.width-width) do
+      local score=-3*(math.abs(x+2-ax)+math.abs(y+4-ay))
+      for j=y,y+height-1 do
+        for i=x,x+width-1 do
+          local id=j*256+i
+          if not tiles[id] then tiles[id]=area.battleTile(i,j) end
+          if tiles[id]>0 then score=score+1 end
+        end
       end
+      if score>best then best,ox,oy=score,x,y end
     end
   end
-  return best or {Player.cellX,Player.cellY,1,1}
+  return ox,oy,width,height,tiles
 end
 
 function F.encode(w,session,enc,rows,ghost)
@@ -42,7 +40,7 @@ function F.encode(w,session,enc,rows,ghost)
   local unique=not tid and (enc.singleWild or enc.foe.roamer or enc.foe.legendary or enc.foe.wildScripted)
   local kind=tid and (enc.trainerTower and 3 or enc.fieldPair and 2 or 1) or
     ghost=="mother" and 6 or unique and (enc.foe.legendary or enc.foe.roamer) and 5 or unique and 4 or 0
-  local x,y,width,height=unpack(court(w.area,w.approach and w.approach[w.approach.lead],tid))
+  local x,y,width,height,tiles=court(w.area,w.approach and w.approach[w.approach.lead])
   local wet=Player.surfing or enc.foe and enc.foe.wildPool and enc.foe.wildPool.method=="water"
   local options=(session.modData.kantoWildShuffle and 1 or 0)+(wet and 2 or 0)
   local out={("%08x%03x%08x%x%03x%02x%x%02x%02x%02x%x"):format(w.visit,w.index,w.round+1,kind,
@@ -50,7 +48,9 @@ function F.encode(w,session,enc,rows,ghost)
   -- Terrain-dependent moves must see the same floor even when an animated
   -- tile or a puzzle changed between the last pose and this reliable event.
   for j=y,y+height-1 do
-    for i=x,x+width-1 do out[#out+1]=("%02x"):format(w.area.behaviorAt(i,j) or 0) end
+    for i=x,x+width-1 do
+      out[#out+1]=("%x%02x"):format(tiles[j*256+i],w.area.behaviorAt(i,j) or 0)
+    end
   end
   for _,row in ipairs(rows) do
     out[#out+1]=("%02x%02x"):format(Pokemon.national(row.species),row.level)
@@ -83,15 +83,23 @@ function F.decode(w,data)
   local x,y,width,height=read(2),read(2),read(2),read(1)
   if kind>6 or options>3 or width<1 or width>12 or height<1 or height>9
       or not w.area.inside(x+width-1,y+height-1) then return end
-  local terrain={}
+  local tiles,terrain,open={},{},false
+  if #data-k+1<3*width*height then return end
   for j=y,y+height-1 do
-    for i=x,x+width-1 do terrain[j*256+i]=read(2) end
+    for i=x,x+width-1 do
+      local tile=read(1)
+      if tile>2 then return end
+      if tile>0 then open=true end
+      tiles[j*256+i],terrain[j*256+i]=tile,read(2)
+    end
   end
+  if not open then return end
   local trainer=kind>=1 and kind<=3
   local count=(#data-k+1)/(trainer and 24 or 29)
   if count%1~=0 or count<1 or count>(trainer and 6 or kind==0 and 2 or 1) then return end
   local info={wire=data,court={x,y,width,height},shuffled=options%2==1,wet=options>=2,species={0,0},
     unique=kind>=4,legendary=kind==5,uncatchable=kind==6,tower=kind==3,pair=kind==2}
+  function info.battleTile(i,j) return tiles[j*256+i] end
   function info.behaviorAt(i,j) return terrain[j*256+i] end
   if trainer then
     local def=Trainers.get(id)

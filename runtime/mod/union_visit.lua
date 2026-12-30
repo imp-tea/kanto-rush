@@ -140,7 +140,7 @@ function V.guest(game,w,delta,notice)
   function w.interrupt()
     if w.personal() then return end
     close()
-    w.notice,w.jump=nil,nil
+    w.notice=nil
   end
   local function show(pages,heal)
     w.pages,w.page,w.heal=pages,1,heal

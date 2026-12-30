@@ -115,6 +115,14 @@ local function loadArea(game,index,id,label,mirror)
     if area.water(x,y) then return area.surfing==true end
     return Permissions.isWalkable(c) and not Permissions.isLedge(c)
   end
+  -- The same water and ledges that block a walking trainer can be
+  -- battle floor. Use the native map definition, including tile changes.
+  function area.battleTile(x,y)
+    local warp=area.warp(x,y)
+    local open,wet,ridge=Collision.battleTerrainOn(id,def,x,y,0,warp)
+    if not open then return 0 end
+    return (wet or ridge or warp) and 2 or 1
+  end
   function area.ledge(x,y,dir)
     if not area.inside(x,y) or not Permissions.isLedge(l:collAt(x,y)) then return false end
     local _,_,faces=Collision.battleTerrainOn(id,def,x,y)
@@ -159,6 +167,17 @@ end
 return function(view,trainers,encounters,Journey)
   return function(game,seat,id,name,motion,mask)
     local w={host=seat==1,name=name,areas={},visit=0,round=0,grace=0}
+    -- A ledge is a single step. Never publish, stop or roll an encounter
+    -- on the impassable tile halfway through it.
+    function w.advanceStep(a)
+      if a.frames==0 then return end
+      a.px=a.px+(a.tx-a.x)*16/a.frames
+      a.py=a.py+(a.ty-a.y)*16/a.frames
+      if a.px==a.tx*16 and a.py==a.ty*16 then
+        a.x,a.y,a.frames,a.jumping=a.tx,a.ty,0,false
+        return true
+      end
+    end
     if mask=="journey" then
       local j=Journey(game,w,id,motion,loadArea,place,delta)
       view(w,game,seat)
@@ -187,7 +206,7 @@ return function(view,trainers,encounters,Journey)
       w.visit=w.visit+1
       w.me,w.peer,w.ready=place(x,y,face),{},false
       w.waiting=love.timer.getTime()
-      w.notice,w.grace,w.encounter,w.jump=nil,0,nil,nil
+      w.notice,w.grace,w.encounter=nil,0,nil
       input:reset()
     end
     enter(1,seat==1 and 6 or 7,4,"down")
@@ -201,8 +220,9 @@ return function(view,trainers,encounters,Journey)
     local function receive(p)
       if not p or p.walk~=id then return end
       local area=w.areas[p.area]
-      if not area or not (area.open(p.x,p.y) or area.ledge(p.x,p.y,p.face))
-          or not (area.open(p.tx,p.ty) or area.ledge(p.tx,p.ty,p.face)) then return end
+      if not area or not area.open(p.x,p.y) or not area.open(p.tx,p.ty) then return end
+      if math.abs(p.x-p.tx)+math.abs(p.y-p.ty)==2 and
+          not area.ledge((p.x+p.tx)/2,(p.y+p.ty)/2,p.face) then return end
       -- The host waits for a guest pose on each new map before moving.
       -- A repeated snapshot can therefore recover even a lost transition.
       if not w.host and p.visit==w.visit+1 and adjacent(w.index,p.area) then
@@ -257,11 +277,12 @@ return function(view,trainers,encounters,Journey)
         or x==-1 and w.area.links.west or x==w.area.width and w.area.links.east
       if link then return cross(link[1],x-link[2],y-link[3],dir)
       elseif dest or not w.area.inside(x,y) then return notice("Outside the walking area.")
-      elseif w.area.ledge(x,y,dir) and w.area.open(x+delta[dir][1],y+delta[dir][2]) then
-        w.jump=dir
-      elseif not w.area.open(x,y) then return end
+      end
+      local hop=w.area.ledge(x,y,dir)
+      if hop then x,y=x+delta[dir][1],y+delta[dir][2] end
+      if not w.area.open(x,y) then return end
       local run=w.shoes and w.area.canRun and input:isDown("b")
-      a.tx,a.ty,a.frames=x,y,run and 8 or 16
+      a.tx,a.ty,a.jumping,a.frames=x,y,hop,hop and 32 or run and 8 or 16
       a.stepFlip=not a.stepFlip
     end
     -- Use the field bindings but keep shortcuts (including reload) out of
@@ -348,26 +369,15 @@ return function(view,trainers,encounters,Journey)
         end
       end
       a=w.me
-      if a.frames>0 then
-        local speed=16/a.frames
-        a.px,a.py=a.px+speed*delta[a.face][1],a.py+speed*delta[a.face][2]
-        if a.px==a.tx*16 and a.py==a.ty*16 then
-          a.x,a.y,a.frames=a.tx,a.ty,0
-          if w.jump then
-            local dir=w.jump
-            w.jump=nil
-            step(dir)
-            return
-          end
-          w.encounter=trigger(a)
-          if w.host and w.index==9 and a.x==46 and a.y>=21 and a.y<=23 and w.trainers[414].beaten and not w.shoes then
-            w.encounter={event=1}
-          end
-          if w.grace>0 then w.grace=w.grace-1
-          elseif not w.encounter and w.area.wild(a.x,a.y) then
-            -- Only a request. The host chooses both opponents and levels.
-            if w.index==4 or love.math.random(w.index>=13 and w.index<=15 and 18 or 9)==1 then w.encounter=true end
-          end
+      if w.advanceStep(a) then
+        w.encounter=trigger(a)
+        if w.host and w.index==9 and a.x==46 and a.y>=21 and a.y<=23 and w.trainers[414].beaten and not w.shoes then
+          w.encounter={event=1}
+        end
+        if w.grace>0 then w.grace=w.grace-1
+        elseif not w.encounter and w.area.wild(a.x,a.y) then
+          -- Only a request. The host chooses both opponents and levels.
+          if w.index==4 or love.math.random(w.index>=13 and w.index<=15 and 18 or 9)==1 then w.encounter=true end
         end
       end
     end

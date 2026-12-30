@@ -12,7 +12,12 @@ local function checkpoint(s,tick)
   if s.coop then
     fields[#fields+1]=(s.pausedBy or 0)..(s.pauseMode or "")
     if s.knockouts then fields[#fields+1]=Protocol.canonical(s.knockouts.ids).."/"..s.knockouts.at.."/"..s.knockouts.ticks end
-    if s.announcement then fields[#fields+1]="send/"..s.announcement.ticks end
+    if s.transfer then
+      local t=s.transfer
+      fields[#fields+1]=t.mode.."/"..math.floor(t.time*120+.5)
+      for _,actor in ipairs(t.actors) do fields[#fields+1]=actor.id end
+      for i=1,2 do fields[#fields+1]=s.sides[i].queued or 0 end
+    end
     if s.itemPrompt then fields[#fields+1]=Protocol.canonical(s.itemPrompt) end
     fields[#fields+1]=Protocol.canonical(s.cleared)
     for _,throw in ipairs(s.throws) do
@@ -57,6 +62,7 @@ return function(Team,Controls,newBattle,rollback,render)
     if walk then
       first=roomSeat==1
       rules.coop,rules.behaviorAt,rules.friendlyFire=true,walk.area.behaviorAt,walk.friendlyFire
+      rules.battleTile=walk.area.battleTile
       rules.encounter,rules.wild,rules.map=walk.trainer,walk.wild,walk.area.id
       flags=rules.map..":"..(walk.trainer and "trainer:"..walk.trainer.wire or "wild:"..walk.wild.wire)..":"..flags..(rules.friendlyFire and "1" or "0")
     end
@@ -231,7 +237,11 @@ return function(Team,Controls,newBattle,rollback,render)
           for substep=1,2 do
             m.tick=m.tick+1
             m.delay=0
-            if m.tick>360 then m.winner,m.reason=s.tick(commands,substep==1) end
+            if m.tick>360 then m.winner,m.reason=s.tick(commands,substep==1)
+            elseif s.coop and m.tick>=234 then
+              s.opening(m.tick)
+              if m.display then m.display.opening(m.tick) end
+            end
             if m.tick%120==0 then
               local digest,tier=checkpoint(s,m.tick),proposal()
               verify(m.tick,digest,tier,checks,peerChecks)

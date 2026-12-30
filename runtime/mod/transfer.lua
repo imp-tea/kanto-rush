@@ -5,10 +5,19 @@ T.ink={1,.97,.69}
 local function clamp(t) return math.max(0,math.min(1,t)) end
 local function ease(t) t=clamp(t); return t*t*(3-2*t) end
 
+-- A shared throw can have several participants. They use the same
+-- clock, pose, cry cue and beam as a single trainer's throw.
+function T.sequence(actors,mode,delay)
+  local members={}
+  for _,a in ipairs(actors) do members[a]=true end
+  return {actors=actors,members=members,mode=mode,time=-(delay or 0),
+    duration=mode=="send" and .9 or .7}
+end
+
 function T.start(s,actor,trainer,mode,done,delay)
   assert(trainer and not s.transfer,"Overlapping Pokemon transfers")
-  s.transfer={actor=actor,trainer=trainer,mode=mode,time=-(delay or 0),
-    duration=mode=="send" and .9 or .7,done=done}
+  s.transfer=T.sequence({actor},mode,delay)
+  s.transfer.actor,s.transfer.trainer,s.transfer.done=actor,trainer,done
   s.attack,s.dodge=nil,nil
   -- Combat is frozen during transfer, so the next cast ID is the first
   -- move that can affect this appearance (also for a returning teammate).
@@ -16,14 +25,21 @@ function T.start(s,actor,trainer,mode,done,delay)
   actor.withdrawn=nil
 end
 
-function T.update(s,dt)
+function T.advance(s,dt)
   local transfer=s.transfer
   transfer.time=transfer.time+dt
   if transfer.mode=='send' and not transfer.cried and transfer.time>=transfer.duration*.65 then
     transfer.cried=true
-    if s.audio then s.audio:cry(transfer.actor,'send') end
+    if s.audio then
+      for _,actor in ipairs(transfer.actors) do s.audio:cry(actor,'send') end
+    end
   end
-  if transfer.time<transfer.duration then return end
+  return transfer.time>=transfer.duration
+end
+
+function T.update(s,dt)
+  local transfer=s.transfer
+  if not T.advance(s,dt) then return end
   transfer.actor.withdrawn=transfer.mode=="recall"
   if transfer.mode=="send" and s.shinyAppearance then s.shinyAppearance.start(s,transfer.actor) end
   s.transfer=nil

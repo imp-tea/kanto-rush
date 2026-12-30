@@ -58,9 +58,17 @@ return function(game,seat,t,session,d)
     local g=s.ground
     for x=0,g.columns-1 do for y=0,g.rows-1 do
       local tx,ty=g.ox/16+x,g.oy/16+y
-      if g.floorTile then tx,ty=g.floorTile(tx,ty) end
-      assert(w.area.open(tx,ty) or w.area.trainerAt(tx,ty),w.area.id.." arena blocked at "..tx..","..ty)
+      assert(w.area.inside(tx,ty) and g.behaviorAt(tx,ty)==w.area.behaviorAt(tx,ty))
+      if g.passable[y*g.columns+x] then assert(w.area.battleTile(tx,ty)>0) end
     end end
+    for _,p in ipairs(g.posts) do
+      assert(w.area.battleTile(g.ox/16+math.floor(p.x/16),g.oy/16+math.floor(p.y/16))==1)
+    end
+    for _,p in ipairs(g.spawns) do
+      assert(g.passable[math.floor(p.y/16)*g.columns+math.floor(p.x/16)])
+    end
+    untilReady("trainer throws",function() return m.tick>=252 end)
+    assert(s.transfer.mode=="send" and #s.transfer.actors==#s.world.actors)
     untilReady("trainer countdown",function() assert(m==t.match,w.notice);return m.tick>365 end)
     if id==415 then
       capture("misty.png")
@@ -75,6 +83,8 @@ return function(game,seat,t,session,d)
       end end
       shot:release()
       assert(lit>20,"Cerulean Gym did not render")
+    elseif id==170 then
+      capture("mt-moon.png")
     elseif id==414 then
       assert(s.opponents[3].species==95 and s.opponents[3].level==16)
       capture("brock.png")
@@ -89,7 +99,13 @@ return function(game,seat,t,session,d)
     local sawFaint,sawSend
     untilReady("defeated "..id,function() return t.stage~="battle" end,function()
       if s.knockouts then sawFaint=true;wait(1);return end
-      if s.announcement then sawSend=true;wait(1);return end
+      if s.announcement then
+        assert(s.transfer.mode=="send")
+        for _,a in ipairs(s.transfer.actors) do
+          if a.id>=3 then sawSend=true end
+        end
+      end
+      if s.transfer then wait(1);return end
       if m.result then wait(1);return end
       local a=s.world.actors[seat]
       local b=s.world.actors[a.selectedTarget]
@@ -124,7 +140,20 @@ return function(game,seat,t,session,d)
       assert(save.party[1].exp==xp)
       print("PASS host lead revived at 1 HP after guest trainer victory")
       require("src.core.game3.party").healAll(session.party)
-    else assert(save.party[1].exp>xp) end
+    else
+      -- The walk to Misty can leave a poisoned lead on its last HP.
+      -- A knocked-out lead earns no EXP even on a shared win.
+      local side=s.sides[seat]
+      local hp=side.slot==1 and s.world.actors[seat].hp or side.team[1].hp
+      if hp==0 then
+        assert(save.party[1].exp==xp)
+        local wiped=true
+        for slot,mon in ipairs(side.team) do
+          if (slot==side.slot and s.world.actors[seat].hp or mon.hp)>0 then wiped=false end
+        end
+        assert(save.party[1].hp==(wiped and side.initialHealth[1].hp>0 and 1 or 0))
+      else assert(save.party[1].exp>xp) end
+    end
     print("PASS",session.name,"trainer",id,"cleared",count,"paid",save.money-before,"EXP",save.party[1].exp-xp)
     both("cleared "..id)
     game.driverSpeed=4

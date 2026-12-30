@@ -27,7 +27,7 @@ return function(view,Cinematic,Meters,Portraits,memory,Controls)
     local function sync()
       local a,b=actors[seat],actors[3-seat]
       if s.coop then
-        field.watchedAlly=a.hp<=0 and b or nil
+        field.watchedAlly=a.withdrawn and b or nil
         b=actors[(field.watchedAlly or a).selectedTarget]
         peer=s.sides[b.id]
       end
@@ -64,12 +64,13 @@ return function(view,Cinematic,Meters,Portraits,memory,Controls)
           hud.introText=s.coopTrainer and m.walk.trainer.npc.name.." sent out "..foes.."!" or "Wild "..foes.." appeared!"
         elseif k then
           local id=k.ids[k.at]
-          local back=k.ticks>=121
+          local back=k.ticks>=k.pullBack
           local cut={actor=actors[id],brief=true,static=field.staticCamera,
-            phase=back and "pullBack" or "faint",time=back and (k.ticks-121)/120 or math.min(.24,k.ticks/300)}
+            phase=back and "pullBack" or "faint",time=back and (k.ticks-k.pullBack)/120 or math.min(.24,k.ticks/300)}
           field.cut,hud.cut=cut,cut
           if k.ticks>=34 then
-            hud.introPrompt,hud.introText=true,s.sides[id].name.." fainted!"
+            local owner=id==seat and "Your " or id<=2 and m.names[id].."'s " or ""
+            hud.introPrompt,hud.introText=true,owner..s.sides[id].name.." fainted!"
           end
         elseif s.announcement then
           hud.introPrompt,hud.introText=true,s.announcement.text

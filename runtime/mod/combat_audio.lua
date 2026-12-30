@@ -126,7 +126,7 @@ return function(Bank,Pool,kernel,Profiles,Auto)
    elseif a.hp>0 then st.fainted=nil end
   end
   for a,st in pairs(self.states)do
-   local recall=s.transfer and s.transfer.mode=='recall'and s.transfer.actor==a
+   local recall=s.transfer and s.transfer.mode=='recall'and s.transfer.members[a]
    local valid=w.actors[a.id]==a and a.hp>0 and not a.withdrawn and not recall and not w.winner
    if st.flameCast and(not valid or a.attack~=st.flameCast or st.flameCast.channelStopped)then self:stopFlame(a,st)end
    local c=valid and a.chargingHydro

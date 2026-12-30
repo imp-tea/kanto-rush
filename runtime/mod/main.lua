@@ -1127,7 +1127,7 @@ do
   local supplies=module("union_items.lua",Items)
   local health=module("union_health.lua",Conditions)
   local battle=module("union_battle.lua")({
-    supplies=supplies,health=health,
+    supplies=supplies,health=health,transfer=Transfer,
     library=library,kernel=kernel,clock=BattleClock,flow=Misty.Flow,stamina=Stamina,bind=bind,consumeLag=Impact.consume,
     items=Items,cost=Misty.baseActionCost,wild=wild,enemyMoves=Loadout.enemy,conditions=Conditions,coop=module("union_wild.lua"),
     trainers=campaign,leaders=Leaders,trainerTeams=TrainerTeams,trainerMoves=enemyMoves,
@@ -1149,6 +1149,12 @@ do
       Misty.Celadon.leave(a)
       Misty.Erika.leave(a)
       SetupMoves.clearBind(w,a)
+    end,
+    presentation=function(s,dt)
+      s.age=s.age+dt
+      Sim.stepVisuals(s.world,dt)
+      Misty.Vfx.update(s,dt)
+      Impact.updateNumbers(s,dt)
     end,
     afterStep=function(s,dt)
       for _,a in ipairs(s.world.actors) do Conditions.sync(a) end

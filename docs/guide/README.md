@@ -1,6 +1,6 @@
 # Kanto Rush player guide
 
-Kanto Rush turns FireRed’s battles into real-time fights on the map where you met your opponent. You move one Pokémon, aim its attacks and manage its stamina while your trainer stays on the field. This guide covers the **0.34.0 story demo**, from Oak’s lab to the Sevii Islands.
+Kanto Rush turns FireRed’s battles into real-time fights on the map where you met your opponent. You move one Pokémon, aim its attacks and manage its stamina while your trainer stays on the field. This guide covers the **0.34.1 story demo**, from Oak’s lab to the Sevii Islands.
 
 For help in the game, open **Start → [Tips](controls.md#on-foot)** on foot. Check **Summary → Skills** for an ability or **Known Moves** for a move.
 

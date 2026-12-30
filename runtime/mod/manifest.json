@@ -1,7 +1,7 @@
 {
   "id": "kanto_field",
   "name": "Kanto Field Battles",
-  "version": "0.34.0",
+  "version": "0.34.1",
   "api": 2,
   "entry": "main.lua",
   "games": [

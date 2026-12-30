@@ -176,7 +176,7 @@ function Auto:sync()
  local w=self.s.world;local audio=self.audio
  local function valid(a)
   return w.actors[a.id]==a and a.hp>0 and not a.withdrawn and not w.winner
-   and not(self.s.transfer and self.s.transfer.mode=='recall'and self.s.transfer.actor==a)
+   and not(self.s.transfer and self.s.transfer.mode=='recall'and self.s.transfer.members[a])
  end
  -- The first beat plays on release. Use combat time for the remaining
  -- two so pausing or a hit stop holds the sound and ripples together.

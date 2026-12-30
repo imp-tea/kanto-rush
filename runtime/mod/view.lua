@@ -553,8 +553,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       local drawX,drawY,leap,buried,fishingWet=cinematic.fishingPose(s,actor)
       add(drawX,drawY,function(x,y)
         if not visible(actor) then return end
-        local moving=s.transfer and s.transfer.actor==actor and s.transfer
-        local material=moving and transfer.pose(moving)
+        local material=s.transfer and s.transfer.members[actor] and transfer.pose(s.transfer)
         local alpha=s.cut and actor==(s.cut.actor or w.actors[2])and cinematic.enemyAlpha(s.cut)or 1
         if actor.id==1 then alpha=1-cinematic.returnProgress(s.cut) end
         if s.coopOpacity then alpha=alpha*s.coopOpacity end
@@ -827,12 +826,14 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     end
     if s.transfer then
       local moving=s.transfer
-      local actor=moving.actor
-      local tx,ty=trainerPosition(moving.trainer)
-      local height=lib.bodies[tostring(actor.species)].idle_height
-      add(actor.x,actor.y,function(x,y)
-        transfer.drawBeam(moving,x+tx-actor.x,y+ty-actor.y-13,x,y-height*.5)
-      end,math.max(actor.y,ty)+1)
+      for _,actor in ipairs(moving.actors) do
+        local trainer=s.transferOrigins and s.transferOrigins[actor.id] or moving.trainer
+        local tx,ty=trainerPosition(trainer)
+        local height=lib.bodies[tostring(actor.species)].idle_height
+        add(actor.x,actor.y,function(x,y)
+          transfer.drawBeam(moving,x+tx-actor.x,y+ty-actor.y-13,x,y-height*.5)
+        end,math.max(actor.y,ty)+1)
+      end
     end
     if s.safari and s.safari.pilot and not ball and not s.returnPan then safariView.actors(s,add,lib) end
     if s.safari and s.safari.toss then

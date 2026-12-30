@@ -3,10 +3,19 @@
 local Client=require("src.online.Client")
 local Connections=require("src.core.game3.connections")
 local Tiles=require("src.core.game3.tileset_native")
+local FieldView=require("src.core.game3.field_view")
 local Objects=require("src.core.game3.objects")
 local Sprites=require("src.core.game3.ow_sprites")
 local Font=require("src.ui.game3.frlg_font")
 local g=love.graphics
+-- Player.jumpSpriteY's high arc, sampled from distance to the landing.
+-- Keep the camera, collision and sprite sort point on the ground.
+local arc={-4,-6,-8,-10,-11,-12,-12,-12,-11,-10,-9,-8,-6,-4,0,0}
+local function lift(p)
+  if not p.jumping then return 0 end
+  local left=math.abs((p.tx or p.x)*16-p.px)+math.abs((p.ty or p.y)*16-p.py)
+  return arc[math.ceil((32-left)/2)] or 0
+end
 local function text(label,x,y)
   Font.draw(label,x,y,{colors=Font.COLOR.WHITE,small=true})
 end
@@ -31,19 +40,60 @@ return function(w,game,seat)
     if not w.journey then return p==w.me and own or other end
     return Sprites.playerGraphicsId(p==w.me and game or partner,{surfing=w.area.surfing,biking=w.bike})
   end
-  local function trainer(p,cx,cy)
-    local phase=(p.px+p.py)%16
-    local stride=phase>=4 and phase<=12
-    local running=p.frames==8 and (p==w.me or p.moving)
-    Sprites.draw(avatar(p),p.px,p.py,cx,cy,p.facing or p.face,stride,p.stepFlip,running and {running=stride and 1 or 0} or nil)
+  local function elevation(x,y)
+    local area=w.area
+    if area.locate then area,x,y=area.locate(x,y) end
+    return area and area.layout:elevAt(x,y) or 3
   end
-  function w.drawPeer(p,cx,cy,width,height)
-    trainer(p,cx,cy)
+  local function addTrainer(list,p)
+    local actor={kind="npc",x=p.px,y=p.py,i=#list+1,elevation=elevation(p.x,p.y),
+      oamPriority=p.jumping and 1 or nil}
+    function actor.draw(_,cx,cy)
+      local phase=(p.px+p.py)%16
+      local stride=phase>=4 and phase<=12
+      local running=p.frames==8 and (p==w.me or p.moving)
+      Sprites.draw(avatar(p),p.px,p.py+lift(p),cx,cy,p.facing or p.face,stride,p.stepFlip,
+        running and {running=stride and 1 or 0} or nil)
+    end
+    list[#list+1]=actor
+  end
+  local function tag(cx,cy,width,height)
+    g.push("all")
+    local a,b=w.me,w.peer
+    -- Pin the partner label to the edge when the cameras separate.
     local size=labelWidth(w.name)
-    local x=math.max(4,math.min(width-size-4,p.px+8-cx-size/2))
-    local y=math.max(4,math.min(height-18,p.py-cy-24))
-    panel(x,y,size,14)
-    text(w.name,x+6,y-1)
+    local x,y=b.px+8-cx,b.py+lift(b)-10-cy
+    local lx=math.max(3,math.min(width-size-3,math.floor(x-size/2)))
+    local ly=math.max(4,math.min(height-18,y-14))
+    if ly<24 and (lx<126 or lx+size>width-85) then ly=24 end
+    -- Place the tag below a nearby partner if it would cover our trainer.
+    local below=lx<a.px-cx+16 and lx+size>a.px-cx and ly<a.py-cy+16 and ly+17>a.py-cy-8
+    if below then ly=b.py+lift(b)-cy+21 end
+    panel(lx,ly,size,14)
+    text(w.name,lx+6,ly-1)
+    g.setColor(.35,1,.75,1)
+    if x<0 or x>=width or b.py-cy<0 or b.py-cy>=height then
+      local angle=math.atan2(b.py-a.py,b.px-a.px)
+      g.push()
+      g.translate(lx+size/2,ly+7)
+      g.rotate(angle)
+      g.translate(math.min(size/2/math.abs(math.cos(angle)),7/math.abs(math.sin(angle))),0)
+      g.polygon("fill",3,0,-1,-3,-1,3)
+      g.pop()
+    elseif below then
+      g.polygon("fill",x-3,ly,x+3,ly,x,ly-3)
+    else
+      g.polygon("fill",x-3,ly+14,x+3,ly+14,x,ly+17)
+    end
+    g.pop()
+  end
+  -- The host uses the live field. Give the label its own draw record
+  -- above the foreground, without lifting the sprite above the counter.
+  function w.collectPeer(list,width,height)
+    local b=w.peer
+    addTrainer(list,b)
+    list[#list+1]={kind="tag",x=b.px,y=b.py,fixedPriority=true,priority=0,subpriority=-1,
+      draw=function(_,cx,cy) tag(cx,cy,width,height) end}
   end
   local function drawWorld(_,width,height,battle,options)
     if not w.area then return end
@@ -65,14 +115,13 @@ return function(w,game,seat)
       for y=math.floor(cy/16),math.floor((cy+height-1)/16) do
         for x=math.floor(cx/16),math.floor((cx+width-1)/16) do
           local atlas,l,tx,ty=ts,area.layout,x,y
-          if battle and not opening and back<.5 and battle.ground.floorTile then tx,ty=battle.ground.floorTile(tx,ty) end
           if area.connections and not area.inside(tx,ty) then
             local n,sx,sy=Connections.atPos(area.connections,tx,ty,area.width,area.height)
             if n and n.def.midLayout then
               l,tx,ty=n.def.midLayout,sx,sy
               atlas=Tiles.get(l.pair)
             end
-          elseif not battle and adjacent and neighbor.inside(x-nx,y-ny) then
+          elseif adjacent and neighbor.inside(x-nx,y-ny) then
             atlas,l,tx,ty=adjacent,neighbor.layout,x-nx,y-ny
           end
           local slot=Tiles.slotFor(atlas,l:midAt(tx,ty))
@@ -90,92 +139,54 @@ return function(w,game,seat)
         game.fieldLighting(session,game.data.maps[area.id],width,height,false)
       end
     end
-    local function drawNpc(n)
-      local px,py=n.px or n.x*16,n.py or n.y*16
-      local stride=(px+py)%16
-      Sprites.draw(n.sprite,math.floor(px+.5),math.floor(py+.5),cx,cy,n.face,stride>=4 and stride<=12 and 1 or 0,n.flip)
+    local list={}
+    local function sprite(id,px,py,face,phase,flip,level,opts)
+      list[#list+1]={kind="npc",x=px,y=py,i=#list+1,elevation=level,
+        draw=function() Sprites.draw(id,px,py,cx,cy,face,phase,flip,opts) end}
     end
-    plane(false)
-    if opening or back>=.5 or not battle and w.host and w.journey then
+    local function npc(id,px,py,face,flip,level)
+      local stride=(px+py)%16
+      sprite(id,math.floor(px+.5),math.floor(py+.5),face,stride>=4 and stride<=12 and 1 or 0,flip,level)
+    end
+    if not battle or opening or back>=.5 then
       if w.journey and w.host then
         for _,o in ipairs(Objects.forDraw()) do
-          if tonumber(o.graphicsId) then drawNpc({sprite=tonumber(o.graphicsId),x=o.cellX,y=o.cellY,
-            px=o.px,py=o.py,face=o.facing,flip=o.stepFlip}) end
+          if tonumber(o.graphicsId) then
+            npc(tonumber(o.graphicsId),o.px or o.cellX*16,o.py or o.cellY*16,o.facing,o.stepFlip,o.elevation)
+          end
         end
       else
-        for _,n in ipairs(area.trainers) do drawNpc(n) end
+        for _,n in ipairs(area.trainers) do
+          npc(n.sprite,n.px or n.x*16,n.py or n.y*16,n.face,n.flip,elevation(n.x,n.y))
+        end
       end
-    end
-    if opening then
-      for i=1,2 do
-        local p=opening[i]
-        Sprites.draw(i==seat and own or other,p.x,p.y,cx,cy,p.face,p.phase,p.flip,{running=p.phase})
-      end
-      plane(true)
-      light()
-      return
     end
     if battle then
-      -- FieldView is still attached to the plaza. Draw the normal combat
-      -- layers over the current map instead of moving the story player.
-      local list={}
-      options.collectActors(list)
-      table.sort(list,function(l,r)
-        local ly,ry=l.sortY or l.y,r.sortY or r.y
-        if ly==ry then return l.i<r.i end
-        return ly<ry
-      end)
       local stage=battle.ground
       for i=1,2 do
-        local sprite=i==seat and own or other
         local p=options.positions[i]
-        Sprites.draw(sprite,p.x,p.y,cx,cy,p.face,p.phase,p.flip,p.running and {running=p.phase} or nil)
+        sprite(i==seat and own or other,p.x,p.y,p.face,p.phase,p.flip,stage.elevation,
+          p.running and {running=p.phase} or nil)
       end
-      if w.trainer and back<.5 then
-        Sprites.draw(w.trainer.npc.sprite,stage.ox+battle.world.w-24,stage.oy+battle.world.h/2-8,cx,cy,"left",0,false)
+      if not opening and w.trainer and back<.5 then
+        local rival=stage.posts[3]
+        sprite(w.trainer.npc.sprite,stage.ox+rival.x-8,stage.oy+rival.y-8,"left",0,false,stage.elevation)
       end
-      if back<.44 then
-        for _,row in ipairs(list) do row.draw(row,cx,cy) end
-      end
-      plane(true)
-      light()
-      return
-    end
-    if not (w.host and w.journey) then
-      for _,n in ipairs(area.trainers) do drawNpc(n) end
-    end
-    if w.ready and b.py<=a.py then trainer(b,cx,cy) end
-    trainer(a,cx,cy)
-    if w.ready and b.py>a.py then trainer(b,cx,cy) end
-    plane(true)
-    light()
-    if not w.ready then return end
-    if w.drawHeal then w.drawHeal(width,height) end
-    -- Pin the partner label to the edge when the cameras separate.
-    local size=labelWidth(w.name)
-    local x,y=b.px+8-cx,b.py-10-cy
-    local lx=math.max(3,math.min(width-size-3,math.floor(x-size/2)))
-    local ly=math.max(4,math.min(height-18,y-14))
-    if ly<24 and (lx<126 or lx+size>width-85) then ly=24 end
-    -- Place the tag below a nearby partner if it would cover our trainer.
-    local below=lx<a.px-cx+16 and lx+size>a.px-cx and ly<a.py-cy+16 and ly+17>a.py-cy-8
-    if below then ly=b.py-cy+21 end
-    panel(lx,ly,size,14)
-    text(w.name,lx+6,ly-1)
-    g.setColor(.35,1,.75,1)
-    if x<0 or x>=width or b.py-cy<0 or b.py-cy>=height then
-      local angle=math.atan2(b.py-a.py,b.px-a.px)
-      g.push()
-      g.translate(lx+size/2,ly+7)
-      g.rotate(angle)
-      g.translate(math.min(size/2/math.abs(math.cos(angle)),7/math.abs(math.sin(angle))),0)
-      g.polygon("fill",3,0,-1,-3,-1,3)
-      g.pop()
-    elseif below then
-      g.polygon("fill",x-3,ly,x+3,ly,x,ly-3)
+      if not opening and back<.44 then options.collectActors(list) end
     else
-      g.polygon("fill",x-3,ly+14,x+3,ly+14,x,ly+17)
+      addTrainer(list,a)
+      if w.ready then addTrainer(list,b) end
     end
+    -- Use the same elevation, ground Y and effect ordering as the live field.
+    local under,over=FieldView.applyDrawOrder(list,nil,nil,cy)
+    plane(false)
+    for _,row in ipairs(under) do row.draw(row,cx,cy) end
+    plane(true)
+    for _,row in ipairs(over) do row.draw(row,cx,cy) end
+    light()
+    if battle or not w.ready then return end
+    if w.drawHeal then w.drawHeal(width,height) end
+    tag(cx,cy,width,height)
   end
   -- Only move draw records. The partner can cross scenery during the
   -- countdown, without triggering a warp, switch, or another encounter.
@@ -222,11 +233,15 @@ return function(w,game,seat)
       -- they walk to their lanes only after the second trainer arrives.
       if enter>0 then
         if w.trainer then
-          local ex,ey=stage.ox+stage.trainer.x-8,stage.oy+stage.lanes[i]-8
+          local post=stage.posts[i]
+          local ex,ey=stage.ox+post.x-8,stage.oy+post.y-8
           moving=enter<1 and (x~=ex or y~=ey)
           face=moving and facing(ex-x,ey-y) or "right"
           x,y=mix(x,ex,enter),mix(y,ey,enter)
-        else face=facing(stage.ox+148-x,stage.oy+stage.lanes[i]-y) end
+        else
+          local target=stage.spawns[i+2] or stage.spawns[3]
+          face=facing(stage.ox+target.x-x,stage.oy+target.y-y)
+        end
       end
       if back>0 then
         local home=i==seat and w.me or w.peer
@@ -243,8 +258,9 @@ return function(w,game,seat)
     -- pan to the same opponent that the solo introduction would frame.
     local p=shot[seat]
     local pan=ease((tick-128)/106)
-    shot.cx=mix(p.x+8,stage.ox+148,pan)-math.floor(width/2)
-    shot.cy=mix(p.y+8,stage.oy+(#(w.wild or {})==1 and stage.rows*8 or stage.lanes[1])-10,pan)-math.floor(height/2)
+    local foe=stage.spawns[3]
+    shot.cx=mix(p.x+8,stage.ox+foe.x,pan)-math.floor(width/2)
+    shot.cy=mix(p.y+8,stage.oy+foe.y-10,pan)-math.floor(height/2)
     return shot
   end
   function w.battleView(field,options,tick)
@@ -253,11 +269,14 @@ return function(w,game,seat)
     local shot=arrive(field.ground,tick,field.fieldCanvas.width,field.fieldCanvas.height,back)
     if tick<234 then options.approach=shot end
     options.positions,options.returning=shot,back
-    field.throwFrom=nil
-    if field.ball then
-      local owner=shot[field.ball.owner]
-      field.throwFrom={x=owner.x+8-field.ground.ox,y=owner.y+8-field.ground.oy}
+    -- Wild encounters leave the trainers where they met. Anchor beams
+    -- and Poké Balls at those sprites, even across a connected map edge.
+    local function origin(i)
+      return {x=shot[i].x+8-field.ground.ox,y=shot[i].y+8-field.ground.oy}
     end
+    field.throwFrom=field.ball and origin(field.ball.owner)
+    local rival=field.ground.posts[3]
+    field.transferOrigins=field.transfer and {origin(1),origin(2),rival,rival}
     field.coopOpacity=math.min(ease((tick-234)/30),1-ease(back/.44))
     options.drawWorld=function(game,width,height) drawWorld(game,width,height,field,options) end
     return options

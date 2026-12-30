@@ -77,7 +77,7 @@ def run_seat(seat, broker, folder, executable, output, interactive, exchange, si
             for filename in ("invitation.png", "league.png"):
                 shutil.copyfile(folder / filename, output / f"{NAMES[seat]}-{filename}")
         if phase == "misty":
-            for filename in ("fossils.png", "misty.png"):
+            for filename in ("fossils.png", "mt-moon.png", "misty.png"):
                 shutil.copyfile(folder / filename, output / f"{NAMES[seat]}-{filename}")
         if phase == "trainers":
             for filename in ("brock.png", "gym.png", "forest.png"):
@@ -85,7 +85,10 @@ def run_seat(seat, broker, folder, executable, output, interactive, exchange, si
     if phase == "walk":
         if not (folder / "walk-verified").is_file():
             raise RuntimeError("No walking verification")
-        for filename in ("invitation.png", "city.png", "route.png", "wild.png", "catch.png"):
+        for filename in (
+            "invitation.png", "city.png", "route.png", "wild.png", "catch.png",
+            "send.png", "recall.png", "player-ko.png", "replacement.png",
+        ):
             shutil.copyfile(folder / filename, output / f"{NAMES[seat]}-{filename}")
     if interactive or phase != "trade":
         return

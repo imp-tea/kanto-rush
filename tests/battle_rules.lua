@@ -92,7 +92,7 @@ return function(game)
       conditions=module("conditions"),items=items}
     local function fight(id)
       local a,b=individual(16,3),individual(19,4)
-      local s={age=1,ground={trainer={x=16}},world={time=1,actors={}},opponents={a,b},
+      local s={age=1,ground={posts={{x=16,y=42},{x=16,y=102}}},world={time=1,actors={}},opponents={a,b},
         throws={},cleared={},throwPriority=2,sides={},playerName="Lead",game={session={}}}
       for i=1,4 do
         s.world.actors[i]={id=i,hp=10,maxHP=30,selectedTarget=3,sleep=0,statuses={},battler={mon={}}}
@@ -215,7 +215,8 @@ return function(game)
       actors[3].hp,actors[4].hp,s.world.winner=0,0,1
       assert(not wild.resolve(s,{false,false,true,true},replacements))
       assert(s.deployed==4 and #s.cleared==2 and not s.world.winner)
-      assert(table.concat(s.reinforcements,",")=="Reserve,Reserve")
+      assert(#s.reinforcements==2 and s.reinforcements[1]==actors[3] and s.reinforcements[2]==actors[4])
+      assert(s.sides[3].name=="Reserve" and s.sides[4].name=="Reserve")
       assert(actors[1].lockTarget==3 and actors[2].lockTarget==target)
       assert(actors[3].hp==10 and actors[4].hp==10)
     end

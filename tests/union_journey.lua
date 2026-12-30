@@ -111,6 +111,12 @@ return function(game,seat,t,session,d)
   end
   visit("FR_VIRIDIAN_CITY_POKEMON_CENTER_1F")
   d.wait(60)
+  if seat==1 then
+    local actors={}
+    w.collectPeer(actors,320,240)
+    local under,over=require("src.core.game3.field_view").applyDrawOrder(actors)
+    assert(#under==1 and #over==1 and over[1].kind=="tag","partner tag must clear the counter")
+  end
   local function load(map,x,y,face)
     if seat==1 then Map.load(nil,game,map,{x=x,y=y,facing=face}) end
     visit(map)
@@ -303,7 +309,7 @@ return function(game,seat,t,session,d)
       assert(not next(s.sides[2].bag.used))
     end
     d.untilReady("finish battle",function()return t.stage~="battle" end,function()
-      if m.tick<365 or m.result or s.knockouts or s.announcement then d.wait(1);return end
+      if m.tick<365 or m.result or s.knockouts or s.transfer then d.wait(1);return end
       local a=s.world.actors[seat]
       local b=s.world.actors[a.selectedTarget]
       local dx,dy=b.x-a.x,b.y-a.y
@@ -361,6 +367,36 @@ return function(game,seat,t,session,d)
   print("BADGE",seat,Flags.hasBadge(Space.store,3),Flags.isTrainerDefeated(Space.store,416),session.money)
   assert(Flags.hasBadge(Space.store,3)==(seat==1))
   d.both("verified")
+  load("FR_ROUTE_1",3,4,"down")
+  if seat==2 then stand(4,4,"down") end
+  d.both("at the ledge")
+  if seat==2 then
+    game:keypressed("down")
+    d.wait(1)
+    game:keyreleased("down")
+    assert(w.me.jumping and w.me.frames==32 and w.me.ty==6)
+    d.wait(15)
+    assert(w.me.y==4 and w.me.py==5*16 and w.me.jumping)
+    d.wait(16)
+    assert(w.me.y==6 and not w.me.jumping)
+  else
+    d.untilReady("peer ledge takeoff",function() return w.peer.jumping end)
+    assert(w.peer.x==4 and w.peer.y==6 and w.peer.py<6*16)
+    d.untilReady("peer ledge landing",function() return w.peer.py==6*16 and not w.peer.jumping end)
+  end
+  d.both("guest landed")
+  if seat==1 then
+    game:keypressed("down")
+    d.untilReady("host takeoff",function() return Player.jumping end)
+    game:keyreleased("down")
+    d.untilReady("host landing",function() return Player.cellY==6 and not Player.jumping end)
+  else
+    d.untilReady("mirrored host hop",function() return w.peer.jumping end)
+    assert(w.peer.x==3 and w.peer.y==6 and w.peer.py<6*16)
+    d.untilReady("mirrored host landing",function() return w.peer.py==6*16 and not w.peer.jumping end)
+  end
+  d.both("host landed")
+  print("PASS shared two-tile ledge jumps in both directions",seat)
   load("FR_ROUTE_6",5,10,"down")
   local fieldSong=song
   if seat==2 then

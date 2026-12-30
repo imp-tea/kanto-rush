@@ -155,7 +155,7 @@ return function(game,w,id,motion,loadArea,place,delta)
     w.visit,w.area,w.index=visit,area,index
     w.request,w.initiator=nil,nil
     if not seam or not w.host then w.peer={} end
-    w.ready,w.grace,w.jump,w.talk=not not seam,12,nil,nil
+    w.ready,w.grace,w.talk=not not seam,12,nil
     w.waiting=love.timer.getTime()
     return seam
   end
@@ -241,7 +241,7 @@ return function(game,w,id,motion,loadArea,place,delta)
       -- across a scene, warp or intervening battle.
       if moved or talk then w.request={pose=p,talk=talk} end
       if w.storyPage or w.pending then w.request=nil end
-      if w.request and free() then
+      if w.request and not w.peer.jumping and free() then
         local request=w.request
         w.request=nil
         guestStep(request.pose,request.talk)
@@ -260,9 +260,7 @@ return function(game,w,id,motion,loadArea,place,delta)
     game.collectFieldActors=function(list,cx,cy,width,height)
       if earlier then earlier(list,cx,cy,width,height) end
       if w.ready and game.session.map==w.area.id then
-        local b=w.peer
-        list[#list+1]={kind="npc",x=b.px,y=b.py,sortY=b.py,elevation=Player.elevation,
-          draw=function(_,x,y) w.drawPeer(b,x,y,width,height) end}
+        w.collectPeer(list,width,height)
       end
     end
   end
@@ -316,7 +314,9 @@ return function(game,w,id,motion,loadArea,place,delta)
     local a=place(x,y,face)
     a.px,a.py=Player.px,Player.py
     local d=delta[face]
-    if Player.moving and Player.targetX==x+d[1] and Player.targetY==y+d[2]
+    local span=Player.jumping and Player.stepFrames==32 and
+      math.abs(Player.targetX-x)+math.abs(Player.targetY-y)==2 and 2 or 1
+    if Player.moving and Player.targetX==x+span*d[1] and Player.targetY==y+span*d[2]
         and area.inside(Player.targetX,Player.targetY) then
       a.tx,a.ty,a.frames=Player.targetX,Player.targetY,math.max(1,math.min(64,Player.stepFrames or 16))
     end
@@ -396,17 +396,18 @@ return function(game,w,id,motion,loadArea,place,delta)
     local d=delta[face]
     local x,y=a.x+d[1],a.y+d[2]
     a.face=face
+    local area,tx,ty=w.area.locate(x,y)
+    if not area or area.warp(tx,ty) then return notice("The host leads travel.") end
+    local hop=area.ledge(tx,ty,face)
+    if hop then x,y=x+d[1],y+d[2] end
     local host=w.lastHost
     if math.max(math.abs(x-host.tx),math.abs(y-host.ty))>28 then
       regroup(host)
       return
     end
-    local area,tx,ty=w.area.locate(x,y)
-    if not area or area.warp(tx,ty) then return notice("The host leads travel.") end
-    if area.ledge(tx,ty,face) and w.area.walkable(x+d[1],y+d[2]) then w.jump=face
-    elseif not w.area.walkable(x,y) then return end
+    if not w.area.walkable(x,y) then return end
     local run=w.shoes and area.canRun and input:isDown("b")
-    a.tx,a.ty,a.frames=x,y,w.bike and 4 or run and 8 or 16
+    a.tx,a.ty,a.jumping,a.frames=x,y,hop,hop and 32 or w.bike and 4 or run and 8 or 16
     a.stepFlip=not a.stepFlip
   end
   local function tick(a)
@@ -423,14 +424,7 @@ return function(game,w,id,motion,loadArea,place,delta)
         if input:isDown(face) then step(a,face);break end
       end
     end
-    if a.frames==0 then return end
-    local d=delta[a.face]
-    a.px,a.py=a.px+d[1]*16/a.frames,a.py+d[2]*16/a.frames
-    if a.px==a.tx*16 and a.py==a.ty*16 then
-      a.x,a.y,a.frames=a.tx,a.ty,0
-      if w.jump then w.jump=nil;step(a,a.face)
-      elseif w.grace>0 then w.grace=w.grace-1 end
-    end
+    if w.advanceStep(a) and w.grace>0 then w.grace=w.grace-1 end
   end
   function w.resume(message)
     finish()

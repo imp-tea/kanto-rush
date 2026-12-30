@@ -131,7 +131,10 @@ def valid_pose(p):
     delta = p["tx"] - p["x"], p["ty"] - p["y"]
     if p["frames"] == 0:
         return delta == (0, 0)
-    return 1 <= p["frames"] <= 64 and delta == DIRECTIONS[p["face"]]
+    direction = DIRECTIONS[p["face"]]
+    if "walk" in p and p["frames"] == 32 and delta == (2 * direction[0], 2 * direction[1]):
+        return True  # One uninterrupted two-tile ledge hop.
+    return 1 <= p["frames"] <= 64 and delta == direction
 
 
 def new_code():

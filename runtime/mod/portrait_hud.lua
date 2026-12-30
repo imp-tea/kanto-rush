@@ -66,7 +66,12 @@ return function(Status,Style)
   if s.mon~=self.lastMon then self:reveal(1)end
   if s.foe~=self.lastFoe or s.targetId~=self.lastTarget or(lock and lock~=self.lastLock)then self:reveal(2)end
   self.lastMon,self.lastFoe,self.lastTarget,self.lastLock=s.mon,s.foe,s.targetId,lock
-  if s.transfer then self:reveal(s.transfer.actor.id==1 and 1 or 2)end
+  if s.transfer then
+   if s.coop then
+    -- These are the local lead and chosen target on this screen.
+    for i=1,2 do if s.transfer.members[s.world.actors[i]] then self:reveal(i) end end
+   else self:reveal(s.transfer.actor.id==1 and 1 or 2) end
+  end
   -- Start the half-second hold only when the player actually has control,
   -- and only after a newly revealed portrait has finished opening.
   local busy=(s.intro or 0)>0 or s.wildIntro or s.introPrompt or s.tutorial

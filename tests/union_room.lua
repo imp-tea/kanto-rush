@@ -806,6 +806,11 @@ return function(game)
     print("PASS confirmed camera settles during repeated predicted impacts",seat)
     assert(game:saveGame()==false)
     isolated()
+    untilReady("lead throws",function() return m.tick>=256 end)
+    for _,s in ipairs({state,m.display}) do
+      assert(s.transfer.mode=="send" and #s.transfer.actors==2 and s.world.time==0)
+    end
+    game.capturePath=love.filesystem.getSaveDirectory().."/send.png"
     untilReady("countdown",function() assert(t.match==m,w.notice);return m.tick>365 end)
     local started,visibleAt=love.timer.getTime()
     if seat==1 then
@@ -826,11 +831,27 @@ return function(game)
       assert(t.match==m,w.notice)
       return actors[1].lockTarget==3 and actors[2].lockTarget==4
     end)
+    local swaps,initial={recall={},send={}},{actors[1],actors[2]}
+    local frozen,captured
     tap("y")
     untilReady("co-op switches",function()
       assert(t.match==m,w.notice)
-      return actors[1].species==64 and actors[2].species==16
+      local move=state.transfer
+      if move then
+        frozen=frozen or state.world.time
+        assert(move.manual and frozen==state.world.time)
+        for _,a in ipairs(move.actors) do
+          assert((initial[a.id]==a)==(move.mode=="recall"))
+          swaps[move.mode][a.id]=true
+        end
+        if not captured and move.mode=="recall" and move.time>=.49 then
+          captured=true
+          game.capturePath=love.filesystem.getSaveDirectory().."/recall.png"
+        end
+      end
+      return actors[1].species==64 and actors[2].species==16 and not move and not m.display.transfer
     end)
+    for i=1,2 do assert(swaps.recall[i] and swaps.send[i]) end
     wait(12)
     assert(m.hud.mon.species==(seat==1 and 64 or 16))
     assert(m.hud.foe.species==(seat==1 and 16 or 19))
@@ -988,7 +1009,42 @@ return function(game)
     stage("battle")
     local last=t.match
     assert(w.round==3 and last.state.levelCap==24)
-    untilReady("shared defeat",function() return t.stage~="battle" end)
+    local shots,recalls,sends={{},{}},{{},{}},{}
+    untilReady("shared defeat",function()
+      if t.stage~="battle" then return true end
+      local s=last.display or last.state
+      local k,move=s.knockouts,s.transfer
+      if k and k.ticks>=45 and k.ticks<k.pullBack then
+        local id=k.ids[k.at]
+        local a,side=s.world.actors[id],s.sides[id]
+        assert(last.hud.cut.actor==a and a.hp<=0 and not a.withdrawn)
+        local who=id==seat and "Your " or last.names[id].."'s "
+        assert(last.hud.introPrompt and last.hud.introText==who..side.name.." fainted!")
+        assert(last.fieldViewOptions(320,240).projection.zoom>1)
+        if k.ticks<90 then return end
+        assert(not a.impact or s.age-a.impact.start>=.24,"Frozen KO flash")
+        if id==seat and side.slot==1 and not shots[id][1] then
+          game.capturePath=love.filesystem.getSaveDirectory().."/player-ko.png"
+        end
+        shots[id][side.slot]=true
+      elseif move and last.tick>360 then
+        for _,a in ipairs(move.actors) do
+          local id,slot=a.id,s.sides[a.id].slot
+          if move.mode=="recall" then
+            assert(shots[id][slot] and a.hp<=0)
+            recalls[id][slot]=true
+          elseif move.time>=.18 then
+            assert(recalls[id][1] and slot==2 and a.hp>0)
+            if id==seat and not sends[id] then
+              game.capturePath=love.filesystem.getSaveDirectory().."/replacement.png"
+            end
+            sends[id]=true
+          end
+        end
+      end
+    end)
+    for i=1,2 do assert(recalls[i][1] and sends[i] and recalls[i][2]) end
+    print("PASS both trainers see player KO closeups, messages, recalls and replacements",seat)
     finishRewards()
     assert(last.winner==2 and last.reason=="knockout" and last.result==last.peerResult and not last.failed)
     assert(last.state.sides[1].slot==2 and last.state.sides[2].slot==2)

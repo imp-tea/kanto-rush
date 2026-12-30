@@ -4,9 +4,9 @@ local Pokemon=require("src.core.game3.pokemon")
 local Catching=require("src.core.game3.battle.catching")
 local Wild={}
 local otherWild={[3]=4,[4]=3}
-function Wild.announce(s,name)
+function Wild.announce(s,actor)
   s.reinforcements=s.reinforcements or {}
-  s.reinforcements[#s.reinforcements+1]=name
+  s.reinforcements[#s.reinforcements+1]=actor
 end
 
 local function sendOut(s,api,i,slot)
@@ -19,7 +19,8 @@ local function sendOut(s,api,i,slot)
     a.x,a.y=old.x,old.y
     a.invulnerable,a.firstIncomingCast=.35,w.nextAttack
   else
-    a.x,a.y=148,#s.opponents==1 and w.h/2 or s.ground.lanes[i-2]
+    local spawn=s.ground.spawns[i]
+    a.x,a.y=spawn.x,spawn.y
   end
   w.actors[i]=a
   local name=api.bind(s,a,mon)
@@ -29,54 +30,127 @@ local function sendOut(s,api,i,slot)
   s.deployed=slot
   if old then
     api.kernel.sim.move(w,a,0,0)
-    Wild.announce(s,name)
+    Wild.announce(s,a)
   end
   if i==3 then s.foe,s.enemyName=mon,name end
 end
 
--- Coordinates of clear patches on the installed layouts. Narrow rooms
--- repeat the inside floor tiles so four fighters have room to maneuver.
+-- Fixed encounter windows for the original route walkthrough. In a
+-- story session the host sends the window and its native terrain.
 local courts={
   FR_ROUTE_1={10,6,12,9},FR_ROUTE_2={2,56,12,7},FR_VIRIDIAN_FOREST={10,55,12,7},
-  FR_PEWTER_CITY_GYM={3,4,12,9},FR_ROUTE_3={35,9,12,7},FR_ROUTE_4={76,11,10,7},
-  FR_MT_MOON_1F={24,2,12,8},FR_MT_MOON_B1F={18,3,7,5},FR_MT_MOON_B2F={18,27,9,6},
-  FR_CERULEAN_CITY={8,18,12,6},FR_CERULEAN_CITY_GYM={7,9,3,3},
-  FR_ROUTE_24={3,9,10,7},FR_ROUTE_25={34,4,7,5},
+  FR_PEWTER_CITY_GYM={3,4,12,9},FR_ROUTE_3={35,9,12,7},FR_ROUTE_4={75,11,12,7},
+  FR_MT_MOON_1F={24,2,12,8},FR_MT_MOON_B1F={15,2,12,7},FR_MT_MOON_B2F={17,26,12,7},
+  FR_CERULEAN_CITY={8,17,12,7},FR_CERULEAN_CITY_GYM={2,6,12,9},
+  FR_ROUTE_24={2,9,12,7},FR_ROUTE_25={32,3,12,7},
 }
-local function court(g,map,info)
-  local x,y,width,height=unpack(assert(info.court or courts[map]))
-  if info.behaviorAt then g.behaviorAt=info.behaviorAt end
-  g.columns,g.rows=12,math.max(7,height)
-  g.ox,g.oy=(x-math.floor((12-width)/2))*16,(y-math.floor((g.rows-height)/2))*16
-  if width<12 or height<7 then
-    function g.floorTile(tx,ty)
-      local dx,dy=tx-g.ox/16,ty-g.oy/16
-      if dx>=0 and dy>=0 and dx<g.columns and dy<g.rows then
-        if not info.court and map=="FR_CERULEAN_CITY_GYM" then
-          -- Extend the dock with plain tiles. Keep one lane marker and
-          -- the original trim along its three exposed edges.
-          local middle=dx==math.floor(g.columns/2)
-          local last=dx==g.columns-1
-          if dy==0 or dy==g.rows-1 then
-            return x+(middle and 1 or last and 2 or 0),y+(dy==0 and 0 or 2)
-          end
-          return x+(middle and dy==1 and 1 or last and 2 or 0),y+1
+
+-- Keep both sides on the same connected floor, even when a cliff or a
+-- building divides the window. Visit cells in a fixed order on both peers.
+local function connected(tiles,cols,rows)
+  local seen,largest={},{}
+  for first=0,cols*rows-1 do
+    if tiles[first]>0 and not seen[first] then
+      local group={first}
+      seen[first]=true
+      local function visit(i)
+        if not seen[i] and tiles[i] and tiles[i]>0 then
+          group[#group+1],seen[i]=i,true
         end
-        return x+math.floor(dx*width/g.columns),y+math.floor(dy*height/g.rows)
       end
-      return tx,ty
+      for _,i in ipairs(group) do
+        if i%cols>0 then visit(i-1) end
+        if i%cols<cols-1 then visit(i+1) end
+        visit(i-cols)
+        visit(i+cols)
+      end
+      if #group>#largest then largest=group end
     end
-    local behavior=g.behaviorAt
-    g.behaviorAt=function(tx,ty) return behavior(g.floorTile(tx,ty)) end
   end
+  return largest
+end
+
+local function court(s,rules,sim)
+  local g,w=s.ground,s.world
+  local info=rules.encounter or rules.wild
+  local x,y,cols,rows=unpack(assert(info.court or courts[rules.map]))
+  g.ox,g.oy,g.columns,g.rows=x*16,y*16,cols,rows
+  g.behaviorAt=info.behaviorAt or rules.behaviorAt
+  w.w,w.h,w.walls=cols*16,rows*16,{}
+  local tile=info.battleTile or rules.battleTile
+  local tiles={}
+  for i=0,cols*rows-1 do
+    tiles[i]=tile and tile(x+i%cols,y+math.floor(i/cols)) or 1
+  end
+  local floor=connected(tiles,cols,rows)
+  g.passable={}
+  for _,i in ipairs(floor) do g.passable[i]=true end
+  for j=0,rows-1 do
+    local wall
+    for i=0,cols-1 do
+      if g.passable[j*cols+i] then wall=nil
+      elseif wall then wall.w=wall.w+16
+      else
+        wall={x=i*16,y=j*16,w=16,h=16}
+        w.walls[#w.walls+1]=wall
+      end
+    end
+  end
+
+  -- Prefer the usual lanes. Keep trainers on dry land and leave clearance
+  -- around the Pokémon when a wall cuts across a starting position.
+  local used={}
+  local function place(tx,ty,trainer)
+    local best,point=math.huge
+    local function consider(px,py,i)
+      local score=(px-tx)^2+(py-ty)^2
+      if trainer and tiles[i]~=1 then score=score+1e5 end
+      if not trainer then
+        if sim.wallTime(w,px,py,0,0,11) then score=score+1e5 end
+        -- A long detour around a wall can leave the sides fighting in
+        -- different rooms. Prefer an open lane to both allied leads.
+        if g.spawns then
+          for side=1,2 do
+            local a=g.spawns[side]
+            if sim.wallTime(w,px,py,a.x-px,a.y-py,7) then score=score+50000 end
+          end
+        end
+      end
+      for _,p in ipairs(used) do
+        local d=(px-p.x)^2+(py-p.y)^2
+        if d<16^2 then score=score+1e6
+        elseif d<24^2 then score=score+(24^2-d)*50 end
+      end
+      if score<best then best,point=score,{x=px,y=py} end
+    end
+    local target=math.floor(ty/16)*cols+math.floor(tx/16)
+    if not trainer and g.passable[target] then consider(tx,ty,target) end
+    for _,i in ipairs(floor) do
+      local px,py=i%cols*16,math.floor(i/cols)*16
+      consider(px+8,py+8,i)
+      -- A two-tile passage has more room for a large Pokémon on the
+      -- seam between the four open cells than at any tile center.
+      if not trainer and px>0 and g.passable[i-1] and g.passable[i-cols] and g.passable[i-cols-1] then
+        consider(px,py,i)
+      end
+    end
+    used[#used+1]=point
+    return point
+  end
+  local top,bottom=w.h/2-30,w.h/2+30
+  g.spawns={place(44,top),place(44,bottom)}
+  g.spawns[3]=place(w.w-44,#s.opponents==1 and w.h/2 or top)
+  if #s.opponents>1 then g.spawns[4]=place(w.w-44,bottom) end
+  g.posts={place(16,top,true),place(16,bottom,true)}
+  if rules.encounter then g.posts[3]=place(w.w-16,w.h/2,true) end
+  g.trainer=g.posts[1]
 end
 
 function Wild.stage(s,api,seed,rules)
-  local w,g=s.world,s.ground
+  local w=s.world
   s.cleared,s.throws,w.coinsCollected={},{},{0,0}
   s.throwPriority,s.opponentSeed=seed%2+1,seed
   s.game.session.map=rules.map
-  court(g,rules.map,rules.encounter or rules.wild)
   if rules.encounter then
     s.coopTrainer=rules.encounter.id
     s.opponents,s.tuning=api.trainers.roster(rules.encounter,api,seed)
@@ -100,11 +174,9 @@ function Wild.stage(s,api,seed,rules)
       s.opponents[slot]=mon
     end
   end
-  w.w,w.h=g.columns*16,g.rows*16
+  court(s,rules,api.kernel.sim)
   -- Only the players opt into partner damage. Foes keep their team protection.
   w.protectedTeams={[1]=not rules.friendlyFire,[2]=true}
-  g.trainer={x=16,y=w.h/2}
-  g.lanes={w.h/2-30,w.h/2+30}
   w.target=function(a) return api.kernel.sim.target(w,a) end
   for slot=1,math.min(2,#s.opponents) do sendOut(s,api,slot+2,slot) end
 end
@@ -145,7 +217,7 @@ function Wild.attempt(s,api,i)
   end)
   side.notice=nil
   s.throws[#s.throws+1]={owner=i,itemId=id,actor=a,status=target.status,caught=caught,
-    origin={x=s.ground.trainer.x,y=i==1 and 42 or 102},shakes=math.min(3,shakes)}
+    origin=s.ground.posts[i],shakes=math.min(3,shakes)}
   return true
 end
 

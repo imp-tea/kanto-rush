@@ -75,12 +75,17 @@ function M.play(game,seat,t,session,d,fight,capture)
     for _,p in ipairs(path) do
       assert(t.stage=="walking",w.area.id.." at "..a.x..","..a.y.." "..t.stage)
       local run=w.shoes and w.area.canRun
-      if run then game:gamepadpressed(nil,"b") end
+      -- Keep both inputs on the keyboard. Polling an attached controller
+      -- can release a synthetic B press before the field takes its step.
+      if run then game:keypressed("x") end
       game:keypressed(p.dir)
       d.wait(1)
       game:keyreleased(p.dir)
-      if run then game:gamepadreleased(nil,"b");assert(a.frames==8) end
-      d.wait(a.frames+(w.jump and 16 or 0))
+      if run then game:keyreleased("x") end
+      local hop=math.abs(p.x-a.x)+math.abs(p.y-a.y)==2
+      assert(a.frames==(hop and 32 or run and 8 or 16),
+        ("%s at %d,%d going %s took %d frames"):format(w.area.id,a.x,a.y,p.dir,a.frames))
+      d.wait(a.frames)
       assert(a.x==p.x and a.y==p.y,w.area.id.." stuck at "..a.x..","..a.y.." going "..p.dir)
     end
   end

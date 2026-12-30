@@ -949,6 +949,17 @@ local function interceptions(world,dt)
  return paths
 end
 
+-- These clips and afterimages can finish while combat is suspended.
+-- Projectiles, beams and bursts still deal damage, so stay in step().
+function M.stepVisuals(world,dt)
+ for i=#world.effects,1,-1 do
+  local e=world.effects[i];e.age=e.age+dt
+  if e.attached then e.x,e.y=e.attached.x+e.offsetX,e.attached.y+e.offsetY end
+  if e.age>=e.duration then table.remove(world.effects,i)end
+ end
+ for i=#world.trails,1,-1 do local trail=world.trails[i];trail.age=trail.age+dt;if trail.age>=world.rules.dodge.trail_lifetime then table.remove(world.trails,i)end end
+end
+
 function M.step(world,dt,inputs)
  world.stepInputs=inputs -- Instantaneous shoves use the defender's input from this tick.
  -- Resolve group hits as one simulation tick, so an area attack cannot end
@@ -1179,12 +1190,7 @@ function M.step(world,dt,inputs)
   else p.x=p.x+dx;p.y=p.y+dy end
   end -- Opt-in custom projectile step; generic path unchanged otherwise.
  end
- for i=#world.effects,1,-1 do
-  local e=world.effects[i];e.age=e.age+dt
-  if e.attached then e.x,e.y=e.attached.x+e.offsetX,e.attached.y+e.offsetY end
-  if e.age>=e.duration then table.remove(world.effects,i)end
- end
- for i=#world.trails,1,-1 do local trail=world.trails[i];trail.age=trail.age+dt;if trail.age>=world.rules.dodge.trail_lifetime then table.remove(world.trails,i)end end
+ M.stepVisuals(world,dt)
  for _,beam in ipairs(world.beams)do Shapes.stepBeam(world,beam,dt,M)end
  for _,burst in ipairs(world.bursts)do Shapes.stepRing(world,burst,dt,M)end
  for _,list in ipairs({world.beams,world.bursts})do for i=#list,1,-1 do local e=list[i];e.age=e.age+dt;if e.age>=e.duration then table.remove(list,i)end end end

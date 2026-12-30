@@ -1,9 +1,13 @@
 -- A temporary arena for two human controllers. Keep the same seat order on
 -- both machines, including when the guest issued the challenge.
 return function(api)
-  local Sim,library=api.kernel.sim,api.library
+  local Sim,library,Transfer=api.kernel.sim,api.library,api.transfer
   local ID=require("src.core.game3.constants.firered.items").byName
   local step=1/120
+  local function pullBackAt(id)
+    -- Give players one second to read the message before pulling back.
+    return id<=2 and 154 or 121
+  end
   local function trainerItem(s,side,a,action)
     local kit=side.kit
     if not kit or #kit==0 then return end
@@ -44,11 +48,11 @@ return function(api)
       lastCamera={x=stage.ox,y=stage.oy,width=w.w,height=w.h}}
     if coop then
       s.coop,s.levelCap=true,rules.cap
-      stage.behaviorAt=rules.behaviorAt
       coop.stage(s,api,seed,rules)
       s.lastCamera={x=stage.ox,y=stage.oy,width=w.w,height=w.h}
+    else
+      for i=0,stage.columns*stage.rows-1 do stage.passable[i]=true end
     end
-    for i=0,stage.columns*stage.rows-1 do stage.passable[i]=true end
     if shadow then
       s.shadow=true
       -- State held by move hooks must also participate in a rewind.
@@ -85,7 +89,7 @@ return function(api)
       if i==1 then s.playerName=name elseif not coop then s.enemyName=name end
       a.x,a.y=i==1 and 124 or 244,120
       if coop then
-        a.x,a.y=44,stage.lanes[i]
+        a.x,a.y=stage.spawns[i].x,stage.spawns[i].y
         local left=(side.guardUntil or 0)-w.time
         if left>0 then a.statuses.mist={fromBag=true,remaining=left,duration=10} end
       end
@@ -140,15 +144,18 @@ return function(api)
         attack=edge and c.slot and a.moves[c.slot] or nil}
     end
 
+    local function canSwitch(side,a)
+      return a.hp>0 and not a.withdrawn and side.wait<=0 and selectReserve(side) and not
+        (a.attack or a.dodge or a.hurt>0 or a.sleep>0 or a.knockback or a.chargingHydro)
+        and api.flow.canVoluntary(s,a,"switch")
+    end
     local function control(i,c,edge)
       local side,a=s.sides[i],w.actors[i]
       side.wait=math.max(0,side.wait-step)
       for _,b in pairs(side.bench) do api.stamina.recover(b,step,true) end
       if coop and a.withdrawn then return {} end
       if edge and c.cycle~=0 then side.selected=reserve(side,c.cycle) end
-      if edge and c.swap and side.wait<=0 and selectReserve(side) and not
-          (a.attack or a.dodge or a.hurt>0 or a.sleep>0 or a.knockback or a.chargingHydro)
-          and api.flow.canVoluntary(s,a,"switch") then
+      if not coop and edge and c.swap and canSwitch(side,a) then
         deploy(i,side.selected)
         a=w.actors[i]
       end
@@ -177,14 +184,14 @@ return function(api)
       return s.hitLag>0 and s.hitFeedback and s.hitFeedback.clash
     end
     function s.predict(pending,first,last)
-      if s.pausedBy or s.ball or s.knockouts or s.announcement or clashFreeze() then return end
+      if s.pausedBy or s.ball or s.knockouts or s.transfer or clashFreeze() then return end
       local active=w.actors[seat]
       if first>last or active.hp<=0 or active.knockback or active.toss or active.hurt>0 then return end
       local a,side=copy(active),copy(s.sides[seat])
       a.dodge,a.attack,a.cooldowns=copy(active.dodge),copy(active.attack),copy(active.cooldowns)
       a.statuses=copy(active.statuses)
       a.statuses.confuse=copy(active.statuses.confuse)
-      local scratch={actors=copy(w.actors),rules=w.rules,library=library,w=w.w,h=w.h,walls={},
+      local scratch={actors=copy(w.actors),rules=w.rules,library=library,w=w.w,h=w.h,walls=w.walls,
         solidBodies=w.solidBodies,time=w.time,nextAttack=w.nextAttack,rngState=w.rngState,
         confusionRng=copy(w.confusionRng),events={},effects={},trails={}}
       scratch.actors[seat]=a
@@ -253,6 +260,26 @@ return function(api)
       end
     end
 
+    -- Run the lead throws inside the existing introduction. Prediction
+    -- starts after the countdown, so only the confirmed game plays cries.
+    function s.opening(tick)
+      if tick==234 then
+        local actors={w.actors[1],w.actors[2]}
+        if s.coopTrainer then actors[3],actors[4]=w.actors[3],w.actors[4] end
+        s.transfer=Transfer.sequence(actors,"send")
+      elseif s.transfer and Transfer.advance(s,step) then s.transfer=nil end
+    end
+
+    local function sendReplacements()
+      local actors=s.reinforcements
+      if not actors then return end
+      s.reinforcements=nil
+      local names={}
+      for i,a in ipairs(actors) do names[i]=s.sides[a.id].name end
+      s.announcement={text=table.concat(names," and ").." entered the battle!"}
+      s.transfer=Transfer.sequence(actors,"send")
+    end
+
     local function resolve(lost)
       if coop then
         local result,reason=coop.resolve(s,lost,api)
@@ -267,33 +294,97 @@ return function(api)
         local faint=w.actors[i].hp<=0
         if (faint or pass) and selectReserve(side) then
           deploy(i,side.selected)
-          if coop and faint then coop.announce(s,side.name) end
+          if coop then coop.announce(s,w.actors[i]) end
           if pass and not faint then pass(w.actors[i]) end
         end
         if knockout then w.actors[i].lockTarget=3-i end
       end
-      if s.reinforcements then
-        s.announcement={text=table.concat(s.reinforcements," and ").." entered the battle!",ticks=102}
-        s.reinforcements=nil
+      sendReplacements()
+    end
+
+    -- A KO holds the original actor and party slot through the shot and
+    -- recall. Wild Pokémon have no trainer to recall them.
+    local function recall(lost,ids)
+      local actors={}
+      for _,id in ipairs(ids or {}) do
+        if id<=2 or s.coopTrainer then actors[#actors+1]=w.actors[id] end
+      end
+      for i=1,2 do
+        if s.sides[i].pass and w.actors[i].hp>0 then actors[#actors+1]=w.actors[i] end
+      end
+      if #actors==0 then return resolve(lost) end
+      s.transfer=Transfer.sequence(actors,"recall")
+      s.transfer.lost=lost
+    end
+
+    -- Two switch presses can arrive a frame apart. Keep the second
+    -- trainer's request while the first is mid-throw.
+    local function switches(commands)
+      for i=1,2 do
+        local a,side=w.actors[i],s.sides[i]
+        if commands and commands[i].swap and canSwitch(side,a) then
+          side.queued=side.selected
+        end
+      end
+      if s.transfer or not (s.sides[1].queued or s.sides[2].queued) then return end
+      local actors={}
+      for i=1,2 do
+        if s.sides[i].queued then actors[#actors+1]=w.actors[i] end
+      end
+      s.transfer=Transfer.sequence(actors,"recall")
+      s.transfer.manual=true
+      return true
+    end
+
+    local function transferStep()
+      local t=s.transfer
+      if not Transfer.advance(s,step) then return end
+      s.transfer=nil
+      if t.mode=="send" then
+        s.announcement=nil
+        if t.manual then switches() end
+      elseif t.lost then
+        local winner,reason=resolve(t.lost)
+        if winner then
+          -- Keep recalled bodies off the field through the results.
+          for _,a in ipairs(t.actors) do if a.hp<=0 then a.withdrawn=true end end
+        end
+        return winner,reason
+      else
+        local nextActors={}
+        for j,a in ipairs(t.actors) do
+          local side=s.sides[a.id]
+          deploy(a.id,side.queued)
+          side.queued=nil
+          nextActors[j]=w.actors[a.id]
+        end
+        s.transfer=Transfer.sequence(nextActors,"send")
+        s.transfer.manual=true
       end
     end
 
     function s.tick(commands,edge)
+      if s.transfer then
+        api.presentation(s,step)
+        if edge and s.transfer.manual then switches(commands) end
+        return transferStep()
+      end
       local k=s.knockouts
       if k then
         k.ticks=k.ticks+1
+        -- Match the solo slow-motion impact. Let the flash, particles
+        -- and damage numbers expire without stepping the fighters.
+        api.presentation(s,k.ticks<=72 and step*.4 or step)
         local actor=w.actors[k.ids[k.at]]
         actor.age=math.min(.24,k.ticks/300)
-        if k.ticks<174 then return end
+        if k.ticks<k.pullBack+53 then return end
         k.at,k.ticks=k.at+1,0
-        if k.ids[k.at] then return end
+        if k.ids[k.at] then
+          k.pullBack=pullBackAt(k.ids[k.at])
+          return
+        end
         s.knockouts=nil
-        return resolve(k.lost)
-      end
-      if s.announcement then
-        s.announcement.ticks=s.announcement.ticks-1
-        if s.announcement.ticks<=0 then s.announcement=nil end
-        return
+        return recall(k.lost,k.ids)
       end
       if not s.ball and not clashFreeze() then
         for i=1,2 do
@@ -309,7 +400,7 @@ return function(api)
         if coop and paused(commands,edge) then return end
         if coop and edge then
           if api.supplies.actions(s,api,commands) then return 0,"forfeit" end
-          if s.itemPrompt then return end
+          if s.itemPrompt or switches(commands) then return end
         end
       end
       s.age=s.age+step
@@ -339,10 +430,11 @@ return function(api)
         if #fallen>0 then
           -- The presentation runs on the same fixed clock on both peers.
           -- Keep the actual actors until the last shot, including a double KO.
-          s.knockouts={ids=fallen,lost=lost,at=1,ticks=0}
+          s.knockouts={ids=fallen,lost=lost,at=1,ticks=0,pullBack=pullBackAt(fallen[1])}
           s.hitLag,s.hitFeedback=0,nil
           return
         end
+        if s.sides[1].pass or s.sides[2].pass then return recall(lost) end
       end
       return resolve(lost)
     end

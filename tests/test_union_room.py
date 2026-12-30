@@ -279,6 +279,12 @@ class UnionRoomTests(unittest.TestCase):
     def test_walk_poses_are_scoped_and_bounded(self):
         base = dict(self.clients[0].pose, walk="c"*64, visit=1, area=3, x=26, tx=26, y=27, ty=27)
         self.assertTrue(valid_pose(base))
+        hop = dict(base, ty=29, face="down", frames=32)
+        self.assertTrue(valid_pose(hop))
+        self.assertTrue(valid_pose(dict(hop, ty=27, tx=24, face="left")))
+        for update in (dict(frames=16), dict(ty=30), dict(face="up"), dict(tx=27)):
+            self.assertFalse(valid_pose(dict(hop, **update)))
+        self.assertFalse(valid_pose(dict(self.clients[0].pose, x=5, tx=5, y=4, ty=6, face="down", frames=32)))
         for update in (dict(walk=""), dict(walk=1), dict(visit=0), dict(visit=True),
                        dict(area=[]), dict(area=2), dict(area=4), dict(area=5),
                        dict(x=47, tx=48, face="right", frames=16), dict(y=40, ty=40)):

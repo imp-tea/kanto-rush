@@ -35,11 +35,15 @@ local function advance(w, p)
   local px, py = w.px, w.py
   if not px or math.abs(px-dx)+math.abs(py-dy)>32 then
     px, py = p.x*16, p.y*16
+    w.jumping=false
   end
-  if p.frames>0 then w.frames=p.frames end
+  if p.frames>0 then
+    w.frames=p.frames
+    w.jumping=math.abs(p.tx-p.x)+math.abs(p.ty-p.y)==2
+  end
   local distance = math.abs(px-dx)+math.abs(py-dy)
   local step = math.max(1, math.ceil(16/(w.frames or 16)))
-  if distance>16 then step=step+1 end
+  if distance>16 and not w.jumping then step=step+1 end
   if py~=dy and (px==dx or p.tx~=p.x) then
     py=approach(py,dy,step)
   else
@@ -50,6 +54,7 @@ local function advance(w, p)
   w.x,w.y,w.facing=p.tx,p.ty,p.face
   w.px,w.py=px,py
   w.moving=px~=dx or py~=dy
+  if not w.moving then w.jumping=false end
   w.animClock=w.moving and (w.animClock or 0)+1 or 0
 end
 
