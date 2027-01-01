@@ -263,6 +263,7 @@ mod.events:on("game.ready",function(ev)
     module("flight_access.lua")(game,mod,module("flight_trainers.lua")))
   -- Install the custom sign after the editor has validated and moved native events.
   module("porygon_terminal.lua")(game.data.maps.FR_POWER_PLANT,Space.ensureBundle(nil))
+  Story.installSeafoamCurrent(mod,Space.ensureBundle(nil))
   local gymLoad=Story.installKogaMaze(game.data.maps.FR_FUCHSIA_CITY_GYM,Space.ensureBundle(nil))
   local fuchsia=game.kantoMapPatches and game.kantoMapPatches.FR_FUCHSIA_CITY_GYM
   if fuchsia then fuchsia.story.onLoad=gymLoad end
@@ -441,9 +442,12 @@ local function control(s)
   return input
 end
 
-local function resetCooldowns(actor)
+local function setEntryCooldowns(actor)
   actor.cooldowns={}
-  for _,key in pairs(actor.moves)do actor.cooldowns[key]=Sim.config(library.moves[key]).cooldown or 0 end
+  for _,key in pairs(actor.moves) do
+    local cooldown=Sim.config(library.moves[key]).cooldown or 0
+    actor.cooldowns[key]=math.min(1,cooldown/2)
+  end
 end
 
 local unownKey=module("unown_key.lua")
@@ -465,7 +469,7 @@ local function bind(s,actor,mon)
     or Loadout.equipped(s.game.session,mon)
   Stamina.bind(s,actor,mon)
   Misty.Log.event("combat.bind",{actor=actor.id,species=dex,level=mon.level})
-  resetCooldowns(actor)
+  setEntryCooldowns(actor)
   Misty.Vermilion.enter(s.world,actor)
   if actor.id==1 then
     if not s.fieldBadges then
@@ -591,7 +595,7 @@ local function activate(s,slot,remoteFaint)
   else placed=ground.placeSendOut(s.ground,w,a,s.ground.trainer,target,Sim) end
   if not placed then return noLanding(s) end
   a.facing=Sim.facing(target.x-a.x,target.y-a.y)
-  resetCooldowns(a)
+  setEntryCooldowns(a)
   Misty.Vermilion.enter(w,a)
   a.withdrawn=nil
   local guardTime=(s.guardSpecUntil or 0)-w.time
@@ -1182,7 +1186,11 @@ local function openEncounter(nextHook,game,enc)
     Misty.Log.event("encounter.fallback",{map=game.session.map,trainer=tid,npc=enc.npcId,reason=reason})
     return nextHook()
   end
+  local trainerClass=tid and (enc.foe.trainerClass or (Trainers.get(tid)or{}).class)
+  local skill=Leaders.aiSkill(tid,trainerClass,enc.trainerTower)
+  local trainerRows=tid and Leaders.battleParty(tid,enc.foe.party,enc.party,skill)
   local ghost=Misty.TowerGhost.classify(game.session,enc)
+  local boss=Leaders.wildBoss(enc,ghost)
   Misty.Log.event("encounter.begin",{map=game.session.map,trainer=tid,species=ghost=="hidden" and "ghost" or enc.foe.species,level=ghost~="hidden" and enc.foe.level or nil})
   local room=game.kantoUnion
   local trade=room and room.motion and room.motion.trade
@@ -1190,11 +1198,10 @@ local function openEncounter(nextHook,game,enc)
       and not enc.lab and not enc.dojo and ghost~="hidden" then
     local rows
     if tid then
-      rows=enc.foe.party
-      if rows and rows[1] and not rows[1].kantoTrainerKit then rows=Leaders.party(tid,rows) end
+      rows=trainerRows
     else
       local request=setmetatable({wildGroupSize=2},{__index=enc})
-      rows=Misty.Groups.rows(game,request,enc.party[1])
+      rows=boss and {boss} or Misty.Groups.rows(game,request,enc.party[1])
       for i,row in ipairs(rows) do
         local mon=Battle.makeFieldFoe(row,game.session)
         mon.isShiny=row.isShiny
@@ -1202,6 +1209,7 @@ local function openEncounter(nextHook,game,enc)
       end
     end
     if rows and rows[1] and trade.fight(enc,rows,ghost) then
+      Leaders.commitRoamer(game.session,enc,boss)
       if enc.foe.wildPool then
         enc.foe.fieldSeenSpecies={}
         for i,row in ipairs(rows) do enc.foe.fieldSeenSpecies[i]=row.species end
@@ -1235,14 +1243,13 @@ local function openEncounter(nextHook,game,enc)
   if #team==0 then return decline("empty party") end
   local rows
   if tid then
-    rows=enc.foe.party
-    if rows and rows[1] and not rows[1].kantoTrainerKit then rows=Leaders.party(tid,rows) end
+    rows=trainerRows
   elseif enc.lab then rows=enc.lab.enemies
   elseif ghost=='hidden' then
     -- A fixed body supplies a footprint. The unidentified roll never enters
     -- the field actor, its loadout, status effects or presentation.
     rows={{species=92,level=1,personality=0,item=0}}
-  elseif ghost=='mother' then rows={enc.foe}
+  elseif boss then rows={boss}
   else rows=Misty.Groups.rows(game,enc,team[1]) end
   if not rows or #rows==0 or pairOwners and #rows~=#pairOwners then return decline("invalid foe roster") end
   for _,row in ipairs(rows) do
@@ -1251,7 +1258,6 @@ local function openEncounter(nextHook,game,enc)
   end
   local w=Sim.new(library)
   local a,b=w.actors[1],w.actors[2]
-  local trainerClass=tid and (enc.foe.trainerClass or (Trainers.get(tid)or{}).class)
   local staticNpc=not tid and (enc.foe.wildScripted or enc.foe.legendary) and
     EncounterPolicy.wildObject(game.session.map,Pokemon.national(enc.foe.species),Objects,Player.cellX,Player.cellY)
   local hook=not tid and ground.fishingCast(enc.foe.wildPool)
@@ -1288,7 +1294,7 @@ local function openEncounter(nextHook,game,enc)
   local s={staticCamera=game.session.options.kantoBattleCamera=="static",holdToUse=Misty.ItemHold.enabled(game),
     lab=enc.lab,dojoRosterMoves=enc.lab and enc.lab.moves,staticNpc=staticNpc,trainerTower=enc.trainerTower,trainerPic=enc.foe.trainerPicId,roamer=enc.foe.roamer,towerGhost=ghost,dojo=enc.dojo,world=w,game=game,mon=team[1],team=team,teamSlots=teamSlots,slot=1,opponents=opponents,enemySlot=1,
     foe=opponents[1],partyRoster=enc.party,complete=enc.complete,cancel=enc.cancel,ground=stage,
-    trainerId=tid,trainerClass=trainerClass,trainerName=enc.foe.trainerName,aiSkill=Leaders.aiSkill(tid,trainerClass,enc.trainerTower),leaderTuning=Leaders.tuning(tid,trainerClass),prize=tid and not enc.trainerTower and math.min(Prize.calc(tid,{double=enc.fieldPair}),Prize.MAX_MONEY-game.session.money),
+    trainerId=tid,trainerClass=trainerClass,trainerName=enc.foe.trainerName,aiSkill=skill,leaderTuning=Leaders.tuning(tid,trainerClass),prize=tid and not enc.trainerTower and math.min(Prize.calc(tid,{double=enc.fieldPair}),Prize.MAX_MONEY-game.session.money),
     firstBattle=enc.firstBattle,earlyRival=enc.earlyRival,singleWild=enc.singleWild,
     canConcede=enc.firstBattle and game.session.modData.kantoStarters~=nil,
     clock=BattleClock.new(),intro=1.15,introPrompt=true,age=0,endAge=0,blackout=0,accumulator=0,hitLag=0,
@@ -1328,6 +1334,7 @@ local function openEncounter(nextHook,game,enc)
     elseif not ground.placeWild(stage,w,b,Sim,hook,s.safari and s.safari.pilot and Misty.Safari.pilot.landing(s,Sim)) then return decline("no reachable wild spawn") end
   end
   if not enc.lab and Misty.Groups.attach(s,bind)==false then return decline("no partner spawn") end
+  Leaders.commitRoamer(game.session,enc,boss)
   if enc.foe.wildPool then
     local seen={}
     if ghost~='hidden' then
@@ -1593,6 +1600,10 @@ mod.hooks:wrap("render.hud",function(nextHook,game,viewport)
   if active and Stack.top() and Stack.top().mod==active then view.hud(active,viewport) end
 end)
 local menuKeyboard=false
+mod.events:on("game.ready",function()
+  module("game_corner.lua")(Space.ensureBundle(nil),module("arcade.lua"),
+    module("arcade_view.lua",mod,library,kernel.poses),function()return menuKeyboard end)
+end)
 module("field_help.lua",Misty.SummaryUI,module("tips.lua"),Misty.Passives,function()return menuKeyboard end)(mod)
 local moveSummaries=module("move_summaries.lua")
 local movePageFor=module("summary_moves.lua")(library,Loadout,function() return menuKeyboard end,moveSummaries,

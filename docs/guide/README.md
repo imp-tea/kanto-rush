@@ -30,6 +30,7 @@ For help in the game, open **Start → [Tips](controls.md#on-foot)** on foot. Ch
 | Check the clock or find Pokémon that only appear at certain hours | [Day and night](encounters.md#day-and-night) |
 | Catch another starter, find a new wild species or track a roaming beast | [Wild encounter atlas](encounters.md) |
 | Find a new NPC, obtain both fossils or ferry tickets, or evolve without trading | [People, quests and solo evolutions](quests.md) |
+| Earn coins playing Tetrimon, Magikarp Rapids or PokéPong | [Celadon Game Corner](quests.md#celadon-game-corner) |
 | Sneak up on Safari wildlife or learn how bait and rocks work | [The Safari Zone](safari.md) |
 | Fly, land, or work out why an air route is closed | [Flight, badges and getting around](travel.md) |
 

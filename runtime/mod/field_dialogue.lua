@@ -48,6 +48,18 @@ local lines = {
   ["0819f71f"] = "With PARTY EXP SHARE off, give EXP. SHARE to a Pokémon to let it earn experience from the bench. With party sharing on, it already gets a share.",
   ["081a3e87"] = "KADABRA, MACHOKE, GRAVELER and HAUNTER can evolve in a trade, or by leveling up from Lv. 40 onward. Other Pokémon can evolve from Lv. 40 by leveling up with the right item. Try a KING’S ROCK on SLOWPOKE!",
   ["0819f217"] = "Been fishing, {PLAYER}? Try the SUPER ROD in different waters. In the SAFARI ZONE, watch for Pokémon swimming by instead. And keep an eye out for a gigantic MAGIKARP!",
+  -- Game Corner and Coin Case
+  ["08196ac7"] = "Try all three aisles! Each has a different game.",
+  ["08196b49"] = "I aim for the gold coin. That's 20 extra COINS!",
+  ["08196b7b"] = "Watch the gaps between GYARADOS. Sometimes I hop back to safety!",
+  ["08196e40"] = "I hit with the tip of my paddle to send the ball at an angle.",
+  ["08196fc1"] = "I sure do fancy that PORYGON! Just a few more wins to go!",
+  ["0819798a"] = "Munch... That fellow over there just lost five games in a row.",
+  ["081979c1"] = "Go ahead! Laugh! I lost 5 to 0 again!\\pThat RAICHU is too quick for me.\\pHere! I won't be needing this anymore!",
+  ["08197a72"] = "I almost had that last shot...",
+  ["08197a9f"] = "Hehehe! I play TETRIMON on my lunch break.",
+  ["0817ffc5"] = "Moan... I missed the last jump!\\pI was one crossing away from a new prize!",
+  ["0819bdbb"] = "Psychic power, huh?\\pI could predict every shot at the GAME CORNER!",
   -- Safari Zone
   ["08177846"] = "TRAINER TIPS\\pStanding still won't stop the Safari clock. Open the menu to check your time and SAFARI BALLS!",
   ["081778dd"] = "TRAINER TIPS\\pLook for Pokémon wandering in the grass and water. Sneak up from behind for a better catch!",

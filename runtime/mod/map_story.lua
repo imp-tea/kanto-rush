@@ -137,6 +137,56 @@ local function stageHoOhOnTerrace(bundle,trigger)
   end
  end
 end
+function M.installSeafoamCurrent(mod,bundle)
+ local upper,lower='FR_SEAFOAM_ISLANDS_B3F','FR_SEAFOAM_ISLANDS_B4F'
+ local exit='kanto:seafoam-waterfall'
+ if bundle.scripts[exit] then return end
+ local Space=require('src.core.game3.scripting.space')
+ local Flags=require('src.core.game3.scripting.flags')
+ local Player=require('src.core.game3.player')
+ local Collision=require('src.core.game3.collision')
+
+ -- The hole script normally warps at the lip. Outside that script the
+ -- waterfall skips coordinate events and pushes all the way to the wall.
+ -- Reuse just the scene change and warp, without replaying the ride from B2F.
+ local frames=bundle.events[upper].mapScripts.onFrame
+ local fall=frames[1]
+ local ride=bundle.scripts[fall.script]
+ local transfer={{op='lockall'}}
+ for i,row in ipairs(ride) do
+  if row.op=='setvar' and row.var==0x4063 then -- VAR_MAP_SCENE_SEAFOAM_ISLANDS_B4F
+   for j=i,#ride do transfer[#transfer+1]=ride[j] end
+   break
+  end
+ end
+ assert(transfer[3] and transfer[3].op=='warp','Missing Seafoam waterfall warp')
+ bundle.scripts[exit]=transfer
+ frames[#frames+1]={var=fall.var,value=2,script=exit} -- 1 starts the native fall
+ local function checkWaterfall(ev)
+  if ev.mapId~=upper then return end
+  local x,y=Player.cellX,Player.cellY
+  if (x==25 or x==26) and y>=19 and y<=22 and Collision.isWaterfall(Collision.behavior(x,y)) then
+   Flags.setVar(Space.store,nil,fall.var,2)
+  end
+ end
+ mod.events:on('world.stepped',function(ev)
+  if ev.y==22 then checkWaterfall(ev) end
+ end)
+ mod.events:on('map.entered',checkWaterfall) -- Continue anywhere on the waterfall
+
+ -- Avatar initialization clears the on-warp Surf special. Run it again
+ -- when B4F takes control, before the three steps into open water.
+ local entry=bundle.events[lower].mapScripts
+ local arrival=bundle.scripts[entry.onFrame[1].script]
+ local surf=bundle.scripts[entry.onWarpIntoMap[1].script][2]
+ assert(surf.op=='special' and surf.id==353,'Missing Seafoam Surf special')
+ table.insert(arrival,2,surf)
+ mod.events:on('save.loading',function(ev)
+  local save=ev.raw
+  if save.map==lower and save.x==27 and save.y==18 then save.surfing=true end
+ end)
+end
+
 -- B4F swaps its entire ROM layout after both boulders stop the current.
 -- New shoreline uses the same flowing -> calm water artwork pairs as layout 279.
 local function seafoamCalmWater(def,patch)

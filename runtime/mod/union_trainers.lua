@@ -122,7 +122,7 @@ function T.decode(w,data)
   return {id=id,species=species,wire=data,npc=npc,starter=starter}
 end
 
-function T.roster(info,api,seed)
+function T.roster(info,api,seed,hostParty)
   local id,rows=info.id,{}
   local trainer=Trainers.get(id)
   if info.rows then
@@ -151,7 +151,10 @@ function T.roster(info,api,seed)
     end
     if info.species[1] then
       rows=api.trainerTeams.party({teams={[tostring(id)]=info.species}},rows,id)
-    else rows=api.leaders.party(id,rows) end
+    end
+    -- Route walks reconstruct the team here. Full Story already sent
+    -- the scaled rows from the host, before the shared co-op bonuses.
+    rows=api.leaders.battleParty(id,rows,hostParty or {},api.leaders.aiSkill(id,trainer.class))
   end
   local class=trainer and trainer.class
   local levels,hp=1,105

@@ -75,7 +75,7 @@ Jump to [early Kanto](#pallet-to-vermilion), [the ship](#ss-anne-cabins), [Celad
 | Navel Rock Base | 21 × 23 | 82 | 1 NPC | More room around Lugia’s encounter. |
 | Navel Rock Summit | 19 × 25 | 250 | 1 NPC, 1 sign, 1 trigger | Ho-Oh descends and Red follows the stairs to the battle terrace. Sacred Ash is on the upper outcrop. |
 | Mt. Ember Summit | 19 × 22 | 27 | 4 NPCs | The four Strength boulders sit behind Moltres, opening the approach. |
-| Seafoam Islands B4F | 38 × 24 | 57 | 1 NPC | Articuno’s larger island persists after the boulders stop the current. |
+| Seafoam Islands B4F | 38 × 24 | 57 | 1 NPC | The B3F waterfall carries you into open water on B4F. Surf north to leave the current. Articuno’s larger island persists after the boulders stop the current. |
 | Four Island Icefall Cave Back | 25 × 26 | 83 | 4 NPCs | Lorelei’s confrontation with the three Rockets uses the expanded chamber. |
 
 ## Changes beyond the 47 layouts

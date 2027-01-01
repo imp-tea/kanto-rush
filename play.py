@@ -288,7 +288,8 @@ def verify(profile, executable, *, encounters=False):
             stage_tree(profile / name, scratch / name)
         if encounters:
             checks = [(ROOT / "tests" / f"{name}.lua", f"{name}-verified.txt")
-                      for name in ("wild_shuffle", "habitat_reports", "trainer_teams", "field_actions", "battle_rules")]
+                      for name in ("wild_shuffle", "habitat_reports", "trainer_teams", "field_actions",
+                                   "battle_rules", "game_corner", "seafoam")]
         else:
             checks = story_checks()
         run_checks(profile / ENGINE, scratch, executable, checks)

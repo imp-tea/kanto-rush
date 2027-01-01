@@ -205,7 +205,7 @@ return function(game)
     -- Cale can lose both leads on the same step. Both locks were cleared
     -- with the old actors, but each trainer is still targeting their slot.
     local replacements={kernel={sim={new=function()return {actors={{},{}}}end,move=function()end}},
-      leave=function()end,bind=function(_,a) a.hp=10;return "Reserve" end,wild={new=function()return {}end}}
+      leave=function()end,bind=function(_,a) a.hp=10;a.cooldowns={test=1};return "Reserve" end,wild={new=function()return {}end}}
     for _,target in ipairs({3,4}) do
       s=fight(4)
       s.coopTrainer,s.opponentSeed,s.deployed=110,25,2
@@ -217,6 +217,7 @@ return function(game)
       assert(s.deployed==4 and #s.cleared==2 and not s.world.winner)
       assert(#s.reinforcements==2 and s.reinforcements[1]==actors[3] and s.reinforcements[2]==actors[4])
       assert(s.sides[3].name=="Reserve" and s.sides[4].name=="Reserve")
+      assert(actors[3].cooldowns.test==1 and actors[4].cooldowns.test==1)
       assert(actors[1].lockTarget==3 and actors[2].lockTarget==target)
       assert(actors[3].hp==10 and actors[4].hp==10)
     end
@@ -325,7 +326,11 @@ return function(game)
       frames(1)
       if Stack.top() and Stack.top().id=="kanto_field_battle" then s=Stack.top().mod;break end
     end
-    assert(s and s.trainerId==146 and s.opponents[2].species==20 and s.opponents[2].level==16)
+    assert(s and s.trainerId==146 and s.opponents[2].species==20)
+    -- Jeff's two level 16 Pokémon close half the gap to level 26.
+    assert(s.opponents[1].level==21 and s.opponents[2].level==21)
+    assert(s.opponents[1].species==22 and s.world.actors[2].species==22)
+    for _,key in ipairs(s.world.actors[2].moves) do assert(key:match("^022:")) end
     return session,s
   end
   local session,s=routeSixBattle()
@@ -3061,13 +3066,13 @@ return function(game)
   assert(not s.outcome and s.opponents[1].hp==0 and a.x==x and a.y==y)
   checkPath()
   assert(s.brain.walkSpeed==pace(b.battler.mon))
-  print("PASS Route 6 trainer sent out level 16 Raticate with the survivor against a fence corner")
+  print("PASS Route 6 trainer sent out level 21 Raticate with the survivor against a fence corner")
 
   -- Reuse the first opponent as a reserve to exercise a mandatory send-out
   -- with no legal footprint. Trainer scripts must be cancelled, never won.
   s.opponents[3]=s.opponents[1]
   s.opponents[3].hp=s.opponents[3].maxHp
-  s.transfer,s.cut=nil,{phase="announce",nextName="Spearow"}
+  s.transfer,s.cut=nil,{phase="announce",nextName="Fearow"}
   w.walls={{x=0,y=0,w=w.w,h=w.h}}
   b.hp,w.winner=0,1
   game:gamepadpressed(nil,"a")
@@ -3082,18 +3087,19 @@ return function(game)
   end
   assert(not Stack.top() and not require("src.core.game3.field").isLocked())
   print("PASS blocked mandatory replacement returns control")
-  local function routeOneWild()
+  local function routeOneWild(boss)
     local save=Schema.newGame({name="LEAF"})
     local Runtime=require("src.core.game3.runtime")
     require("src.mods.Runtime").emit("save.created",{game=game,save=save})
-    assert(require("src.core.game3.party").giveMon(save,8,26))
+    assert(require("src.core.game3.party").giveMon(save,8,boss and 65 or 26))
     save.map,save.x,save.y="FR_ROUTE_1",12,24
     game:_enterField(save,"continue")
     frames(45)
-    local enc=assert(require("src.core.game3.encounters").rollSweetScent(save.map,"land"))
+    local enc=boss or assert(require("src.core.game3.encounters").rollSweetScent(save.map,"land"))
     assert(require("src.core.game3.battle_bridge").startWild(Runtime._mod,game,enc,{}))
     local fight=assert(Stack.top().mod)
     assert(fight.world and not fight.trainerId)
+    if not boss then assert(fight.foe.level==enc.level) end
     for _=1,600 do
       if not fight.wildIntro and not fight.transfer then break end
       frames(1)
@@ -3127,6 +3133,26 @@ return function(game)
     print("PASS loss message matches deduction",fight.trainerId and "trainer" or "wild",amount)
     -- Finish the home recovery script before starting another save.
     for _=1,30 do confirm();frames(12) end
+  end
+  local _,legend=routeOneWild({species=145,level=50,legendary=true})
+  assert(#legend.opponents==1 and legend.foe.level==65 and legend.world.actors[2].battler.mon.level==65)
+  print("PASS wild boss scales before field combat and ordinary wild levels stay unchanged")
+  do
+    local lead=legend.world.actors[1]
+    assert(not next(lead.cooldowns))
+    local quick,tail,thunder="025:MOVE_QUICK_ATTACK","025:MOVE_IRON_TAIL","025:MOVE_THUNDER"
+    legend.team[2],legend.selectedSlot=individual(25,40),2
+    legend.keepLoadouts[2]={quick,tail,thunder}
+    legend.introPrompt,legend.intro=nil,0
+    game:gamepadpressed(nil,"y")
+    game:gamepadreleased(nil,"y")
+    assert(legend.transfer and legend.transfer.mode=="recall")
+    module("transfer").update(legend,legend.transfer.duration)
+    assert(legend.slot==2 and legend.swapRemaining==3)
+    local timers=legend.world.actors[1].cooldowns
+    assert(timers[quick]==.475 and timers[tail]==1 and timers[thunder]==1)
+    assert(S.config(legend.world.library.moves[thunder]).cooldown==4.5)
+    print("PASS switch-in move cooldowns below, at and above the one-second cap")
   end
   assert(love.filesystem.write("battle_rules-verified.txt","ok"))
   love.event.quit(0)

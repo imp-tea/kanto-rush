@@ -211,10 +211,7 @@ return function(leaders, statTotal)
     assert(#rows==#team)
     for slot, row in ipairs(rows) do
       local original = row.kantoOriginalStarter or row.species
-      local authored = leaders.lateParties[tid] and leaders.lateParties[tid][slot]
-        or (leaders.movesets[tid] or {})[original]
-      local moves = authored and (authored.slotMoves and authored.slotMoves[slot] or authored.moves)
-      row.kantoTrainerKit = moves and #moves or 4
+      row.kantoTrainerKit = leaders.moveCount(tid,slot,original)
       row.species = row.kantoOriginalStarter and row.species or team[slot]
       row.moves, row.nickname = nil, nil
     end

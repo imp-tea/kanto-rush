@@ -345,7 +345,7 @@ return function(game)
     local ball=require("src.core.game3.battle.ball_open").ballIdForItem(gift)
     assert(ball==11 and require("src.core.game3.battle.ui").ballQuad(ball,0))
     assert(require("src.core.game3.battle.catching").isBall(gift))
-    Shop.show({session=shopper,items={poke,great}})
+    Shop.show({session=shopper,items={poke,great,ids.ITEM_POTION}})
     Shop.mode="buy"
     local function key(k)
       Shop.handleInput({wasPressed=function(_,button) return k==button end})
@@ -363,7 +363,7 @@ return function(game)
       key(confirm=="cancel" and "b" or "a")
       if confirm=="buy" then
         assert(Shop.mode=="buy_msg")
-        assert((Shop._status:find("PREMIER BALL",1,true)~=nil)==(item.id==poke and qty>=10))
+        assert((Shop._status:find("PREMIER BALL",1,true)~=nil)==(item.id~=ids.ITEM_POTION and qty>=10))
       end
       local bought=confirm=="buy" and qty or 0
       assert(shopper.money==money-item.price*bought and Bag.get(shopper.bag,item.id)==count+bought)
@@ -372,12 +372,14 @@ return function(game)
     end
     order(1,9,"buy",0)
     order(1,10,"cancel",0)
-    order(2,10,"buy",0)
-    order(1,10,"buy",1)
-    order(1,20,"buy",2)
-    order(1,10,"broke",2)
+    order(3,10,"buy",0)
+    order(2,10,"buy",1)
+    order(1,10,"buy",2)
+    order(1,20,"buy",4)
+    order(2,29,"buy",6)
+    order(1,10,"broke",6)
     Shop.close()
-    print("PASS Premier Ball assets and one free ball per successful bulk purchase")
+    print("PASS Premier Ball assets and one free ball per ten balls purchased")
   end
   do
     local Case=require("src.ui.game3.tm_case")

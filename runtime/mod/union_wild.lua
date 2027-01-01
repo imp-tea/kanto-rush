@@ -24,7 +24,7 @@ local function sendOut(s,api,i,slot)
   end
   w.actors[i]=a
   local name=api.bind(s,a,mon)
-  a.cooldowns={}
+  if not old then a.cooldowns={} end
   s.sides[i]={slot=1,rosterIndex=slot,team={mon},name=name,
     brain=api.wild.new(a,w.time,s.opponentSeed+slot+2,s.tuning)}
   s.deployed=slot
@@ -153,7 +153,7 @@ function Wild.stage(s,api,seed,rules)
   s.game.session.map=rules.map
   if rules.encounter then
     s.coopTrainer=rules.encounter.id
-    s.opponents,s.tuning=api.trainers.roster(rules.encounter,api,seed)
+    s.opponents,s.tuning=api.trainers.roster(rules.encounter,api,seed,s.team)
   else
     s.shuffled=rules.wild.shuffled
     s.unique,s.uncatchable,s.wet=rules.wild.unique,rules.wild.uncatchable,rules.wild.wet

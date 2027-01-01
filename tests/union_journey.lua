@@ -301,7 +301,7 @@ return function(game,seat,t,session,d)
       print("PASS personal Battle Bag",seat,id or "wild")
     end
     if unique then
-      assert(s.unique and not s.uncatchable and s.opponents[1].level==52 and s.opponents[1].metLevel==50)
+      assert(s.unique and not s.uncatchable and s.opponents[1].level==96 and s.opponents[1].metLevel==94)
       d.untilReady("legendary countdown",function()return m.tick>365 end)
       assert(m.hud.item==8)
       if seat==2 then d.tap("x") end

@@ -4,11 +4,27 @@
 
 Boss Pokémon can use a larger set of moves than your four equipped inputs. Brock’s Onix can pin you with Rock Tomb, burrow with Dig, or punish a close approach with Iron Tail. Against Koga, watch which Koffing is out. The first can use Toxic, while the second has Haze and Flamethrower.
 
-Read each row as one fighter’s complete field loadout. **Returning moves** also belonged to that slot in FireRed. **Extra field moves** are new options for that particular fighter. A Pokémon marked **added** is new to the roster. The left column gives its level and party slot. Bosses can switch earlier members for a favorable matchup and hold their ace until last.
+Each row shows one fighter’s field moves before scaling. **Returning moves** also belonged to that slot in FireRed. **Extra field moves** are new options for that particular fighter. A Pokémon marked **added** is new to the roster. The left column gives its minimum level and party slot. Bosses can switch earlier members for a favorable matchup and hold their ace until last.
 
 With [randomized starters](controls.md#new-game-options), the rival uses his lab pick in the starter slot. It evolves when the starter in the table would evolve and uses moves for its own species. For Pokémon with branching evolutions, the rival follows the first branch in FireRed’s evolution table.
 
-In [Adventure Together](controls.md#adventure-together), each trainer sends two Pokémon when possible and fills empty positions from the team below. Apply one adjustment per fight, up to Level 100.
+## Level scaling
+
+At the start of each fight, the game averages the **three highest levels** in your party and does the same for the opponent. If a party has fewer than three Pokémon, it uses all of them. Fainted Pokémon count. Eggs do not.
+
+If your average is higher, **ordinary trainers** close half the gap. **Gym Leaders, your rival, Giovanni, the Elite Four, the Champion and other story bosses** close the full gap, including in rematches. The game rounds the increase up once and adds it to every opposing Pokémon, up to level 100. Opponents never drop below their listed levels.
+
+For example, if your average is 20 and the opposing team is level 12, 13 and 14, their average is 13. An ordinary trainer gains 4 levels across the team, reaching 16, 17 and 18. A boss gains 7, reaching 19, 20 and 21.
+
+**Trainer Pokémon evolve when scaling takes them from below an evolution level to that level or higher.** For example, a level 5 Charmander becomes Charmeleon at level 16 and Charizard at level 36, even if it crosses both thresholds in one fight. A Pokémon that starts above its evolution level keeps its listed form. Evolved Pokémon use their new form’s stats and moves.
+
+The [level 40 alternatives to trading](quests.md#evolving-without-a-trade) count too. Onix still needs a Metal Coat to become Steelix. Everstone blocks evolution, and scaling alone cannot trigger stone or friendship evolutions.
+
+[Scripted wild encounters and roamers](encounters.md#encounters-you-trigger) also close the full gap. They keep their original species. If you catch one, it keeps its scaled level.
+
+## Co-op bonuses
+
+In [Adventure Together](controls.md#adventure-together), the host’s party sets the scale. Each trainer sends two Pokémon when possible and fills empty positions from the team below. The following bonuses apply after scaling and evolution, up to level 100.
 
 | Opponent | Extra levels | Extra HP |
 | --- | ---: | ---: |
@@ -19,11 +35,11 @@ In [Adventure Together](controls.md#adventure-together), each trainer sends two 
 | Elite Four or Champion, including rematches | 3 | 25% |
 | Legendary or roamer | 2 | 75% |
 
-The legendary battle boost expires on capture. The host keeps the Pokémon at its encounter level.
+When the host catches a legendary or roamer, it keeps its scaled level. The extra two co-op levels and bonus HP expire.
 
 ## Randomized trainer teams
 
-Turn on **Randomize trainer teams?** in New Game to roll opponents for that save. The roster tables below show the default teams. A randomized team keeps the same party size, levels and held items as its Kanto Rush counterpart, including extra Gym and League members. Trainers draw from ordinary Kanto and Johto species within 50 base stat total points of each original Pokémon. Their field moves come from the replacement species. Bosses with larger move sets can use extra moves that species can learn.
+Turn on **Randomize trainer teams?** in New Game to roll opponents for that save. The roster tables below show the default teams. A randomized team keeps the same party size, minimum levels and held items as its Kanto Rush counterpart, including extra Gym and League members. Trainers draw from ordinary Kanto and Johto species within 50 base stat total points of each original Pokémon. Their field moves come from the replacement species. Bosses with larger move sets can use extra moves that species can learn.
 
 The eight Gyms and four Elite Four members each get a different type. Every member of a specialist’s party has that type, including dual-type Pokémon. Gym trainers share their Leader’s specialty, and Gym guides give you the local type. Giovanni keeps his type in his Team Rocket battles. The Elite Four keep theirs for rematches.
 

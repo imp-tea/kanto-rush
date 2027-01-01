@@ -8,7 +8,7 @@ A Leppa Berry has three uses in Kanto Rush. Give it to a Pokémon and it can res
 
 ## Free Premier Ball
 
-Buy **10 or more standard Poké Balls in one purchase** at a Poké Mart to get one free Premier Ball. Buying 20 at once still earns one. Two separate purchases of 10 earn two. Make sure you have room for the gift in your Bag. A Premier Ball has the same catch rate as a standard Poké Ball.
+At a Poké Mart, you get **one free Premier Ball for every 10 balls of any type** you buy in a single purchase. Buying 20 Great Balls earns two Premier Balls, as does buying 29. Leftovers don’t carry over to the next purchase. Make sure you have room in your Bag. A Premier Ball has the same catch rate as a standard Poké Ball.
 
 ## Ability Capsule
 

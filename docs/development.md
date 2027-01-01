@@ -60,6 +60,10 @@ python play.py --identity kanto-rush-dev verify --encounters
 
 **Encounters.** The separate `--encounters` run checks the 251-species roster, 256 wild shuffles, day and night encounter pools, the Start clock, outdoor lighting, Eevee’s friendship evolutions, habitat report purchases, Pokédex Area maps, Oak’s postgame review, randomized trainer teams, Known Moves scrolling, follower recall and control after a Sweet Scent encounter. The [battle checks](../tests/battle_rules.lua) exercise Route 6 trainer placement, Speed scaling, melee recovery and refunds, and projectile collisions with other shots and cover.
 
+The same run checks [Celadon’s Game Corner](../tests/game_corner.lua) with and without the Coin Case, including machine assignments, controls, payouts, replay and the saved coin limit.
+
+The [Seafoam Islands checks](../tests/seafoam.lua) cover both B2F holes, both lanes of the B3F waterfall, swimming away on B4F, resuming stranded saves and stopping the current with boulders.
+
 **Combat data.** [Build a separate combat library](#build-the-combat-library) and [compare its records and pixels](#modify-and-verify-combat) against the installation. See the [original comparison](#verified-against-demo-0330) for the historical baseline.
 
 **Platform coverage.** A clean install on macOS reached the first rival battle. A manual check also confirmed that **Continue** loaded a save after rerunning Setup. Native Windows and Linux testing is pending.

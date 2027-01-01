@@ -44,6 +44,81 @@ return function(game)
     end
   end
   assert(count>=700)
+  do
+    local player={{level=3},{level=21,hp=0},{level=100,isEgg=true},{level=19},{level=20}}
+    local natural={{level=12},{level=2},{level=14},{level=13}}
+    local ordinary=leaders.battleParty(142,natural,player,leaders.aiSkill(142,Trainers.get(142).class))
+    for slot,level in ipairs({16,6,18,17}) do assert(ordinary[slot].level==level) end
+    for _,id in ipairs({348,410,414,332,440,545,735,738}) do
+      assert(leaders.aiSkill(id,Trainers.get(id).class)=="gym",id)
+    end
+    local boss=leaders.battleParty(348,natural,player,"gym")
+    for slot,level in ipairs({19,9,21,20}) do assert(boss[slot].level==level) end
+    assert(natural[1].level==12 and player[1].level==3)
+    assert(leaders.battleParty(348,natural,{{level=12}},"gym")==natural)
+    assert(leaders.battleParty(142,natural,{{level=13}},"trainer")==natural)
+    local small=leaders.battleParty(142,{{level=9},{level=12}},{{level=15}},"trainer")
+    assert(small[1].level==12 and small[2].level==15)
+    local capped=leaders.battleParty(348,{{level=99},{level=91}},{{level=100}},"gym")
+    assert(capped[1].level==100 and capped[2].level==96)
+    local brock=leaders.battleParty(414,Trainers.foeFromId(414).party,player,"gym")
+    assert(#brock==3 and brock[1].level==19 and brock[2].level==21 and brock[3].level==21)
+    print("PASS trainer and boss scaling, top three, short parties, natural floors and level cap")
+  end
+  do
+    local Catching=require("src.core.game3.battle.catching")
+    local Experience=require("src.core.game3.battle.experience")
+    local save=Schema.newGame({name="RED"})
+    save.map="FR_POWER_PLANT"
+    local enc={foe={species=145,level=50},party={{level=60},{level=61}}}
+    assert(not leaders.wildBoss(enc))
+    enc.singleWild,enc.safari=true,true
+    assert(not leaders.wildBoss(enc))
+    enc.singleWild,enc.safari=nil,nil
+    enc.foe={species=105,level=30,wildScripted=true,ghost=true}
+    assert(not leaders.wildBoss(enc,"hidden"))
+    assert(leaders.wildBoss(enc,"mother").level==61)
+    enc.foe={species=145,level=50,legendary=true}
+    local mon=Battle.makeFieldFoe(leaders.wildBoss(enc),save)
+    assert(mon.level==61 and mon.hp==mon.maxHp and enc.foe.level==50)
+    assert(Catching.storeCaught(save,{species=mon.species,mon=mon},1).success)
+    local caught=Schema.fromSaveTable(Schema.toSaveTable(save)).party[1]
+    assert(caught.level==61 and caught.metLevel==61 and caught.maxHp==mon.maxHp)
+    assert(caught.exp==Experience.expForLevel(caught,61))
+    local Roamer=require("src.core.game3.roamer")
+    assert(Roamer.init(save,1))
+    enc.foe=Roamer.instance(save)
+    enc.foe.hp=math.floor(enc.foe.hp/2)
+    local beast=leaders.wildBoss(enc)
+    local wild=Battle.makeFieldFoe(beast,save)
+    assert(wild.level==61 and math.abs(wild.hp-wild.maxHp/2)<=2)
+    leaders.commitRoamer(save,enc,beast)
+    assert(Roamer.instance(save).level==61 and save.roamer.hp==wild.hp)
+    print("PASS wild boss scaling, capture and reload, roaming HP and Safari exclusion")
+  end
+  do
+    local items=require("src.core.game3.constants.firered.items").byName
+    local function raised(species,level,scaled,item,ivs)
+      local row={species=species,level=level,heldItem=item,ivs=ivs,personality=0}
+      local result=leaders.battleParty(348,{row},{{level=scaled}},"gym")[1]
+      assert(row.species==species and row.level==level and row.heldItem==item)
+      return result
+    end
+    assert(raised(4,5,15).species==4 and raised(4,5,16).species==5)
+    assert(raised(4,5,36).species==6 and raised(4,5,60,items.ITEM_EVERSTONE).species==4)
+    assert(raised(25,10,70).species==25 and raised(133,5,70).species==133)
+    assert(raised(74,12,39).species==75 and raised(74,12,40).species==76)
+    assert(raised(95,14,50).species==95)
+    local steel=raised(95,14,40,items.ITEM_METAL_COAT)
+    assert(steel.species==208 and not steel.heldItem)
+    assert(raised(236,5,25,nil,{atk=31,def=0}).species==106)
+    assert(raised(236,5,25,nil,{atk=0,def=31}).species==107)
+    assert(raised(236,5,25).species==237)
+    assert(raised(19,25,25).species==19 and raised(19,25,30).species==19)
+    local wild=leaders.wildBoss({foe={species=4,level=5,wildScripted=true},party={{level=60}}})
+    assert(wild.species==4 and wild.level==60)
+    print("PASS trainer evolution thresholds, multiple stages, held items, stat branches and wild exclusion")
+  end
   local misty=baseline[415]
   assert(#misty==3 and misty[1].species==120 and misty[1].level==18)
   assert(misty[2].species==60 and misty[2].level==19)
@@ -166,6 +241,10 @@ return function(game)
         local wire=T.encode(host,id)
         local info=assert(T.decode(walk,wire))
         local rows=T.roster(info,api,32)
+        if id==414 then
+          local raised=T.roster(info,api,32,{{level=20}})
+          assert(raised[1].level==21 and raised[2].level==23 and raised[3].level==23)
+        end
         local expected=scarce.teams[tostring(id)]
         assert(#rows==#baseline[id])
         for slot,row in ipairs(rows) do
@@ -257,7 +336,7 @@ return function(game)
     assert(not formation.decode(walk,"00000003"..wire:sub(9)))
     assert(info.behaviorAt(1,1)==8 and info.battleTile(1,1)==1)
     local rows=coop.roster(info,api,53)
-    local again=coop.roster(info,api,53)
+    local again=coop.roster(info,api,53,{{level=100}}) -- already scaled by the host
     assert(#rows==#party and #again==#party)
     for i,row in ipairs(rows) do
       assert(row~=again[i] and row.species==party[i].species and row.level==again[i].level)
@@ -267,6 +346,25 @@ return function(game)
   for id,party in pairs(baseline) do
     verifyParty(id,party)
     verifyParty(id,Trainers.foeFromId(id).party)
+  end
+  do
+    local function evolvedParty(id)
+      local natural=baseline[id]
+      local rows=leaders.battleParty(id,Trainers.get(id).party,{{level=70}},"gym")
+      for slot,row in ipairs(rows) do
+        if row.species~=natural[slot].species then
+          assert(row.kantoTrainerKit==8 and not row.moves)
+          checkMoves(row,slot,id)
+        end
+      end
+      verifyParty(id,rows)
+      return rows
+    end
+    local brock=evolvedParty(414)
+    assert(brock[1].species==76 and brock[2].species==76 and brock[3].species==95)
+    local lance=evolvedParty(413)
+    assert(lance[2].species==149 and lance[3].species==149)
+    print("PASS evolved Gym and League moves, slot order and shared co-op rosters")
   end
   print(("PASS Full Story co-op formations for %d regular and shuffled rosters"):format(count))
   do
@@ -490,8 +588,10 @@ return function(game)
   end
   assert(battle and battle.trainerId==414,"Brock field battle did not start")
   assert(#battle.opponents==#baseline[414] and #battle.world.actors[2].moves>0)
+  -- Level 35 versus Brock’s 12/14/14 gives a uniform +22.
+  local expected=leaders.battleParty(414,Trainers.foeFromId(414).party,restored.party,"gym")
   for slot,mon in ipairs(battle.opponents) do
-    assert(mon.species==plan.teams["414"][slot] and mon.level==baseline[414][slot].level and mon.kantoTrainerKit)
+    assert(mon.species==expected[slot].species and mon.level==baseline[414][slot].level+22 and mon.kantoTrainerKit)
   end
   print("PASS talked to Brock and entered the randomized multi-member Gym battle")
   assert(love.filesystem.write("trainer_teams-verified.txt","ok"))

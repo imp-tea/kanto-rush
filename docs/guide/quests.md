@@ -12,7 +12,7 @@
 | Viridian City, old man | After the Parcel sequence, he demonstrates catching a Weedle in the field. The demonstration uses his own supplies and grants no catch to your party or Pokédex. Teachy TV is retired. |
 | Cerulean City, rival and bridge trainers | Approach the north bridge. The rival and the trainers intercept Red across the widened lanes. Defeat the five bridge trainers and the Rocket recruiter to clear the route to Bill. The rival has a different loadout for each starter choice. |
 | S.S. Anne and Rocket Hideout | Several trainer cabins provide more fighting room. The ship rival’s approach, the Game Corner poster entrance, the hideout’s widened shutters and the lift work with the revised layouts. See the atlas for the affected floors. |
-| Lavender Town, Pokémon Tower | The Silph Scope reveals tower ghosts. At the stairs from 6F to 7F the revealed mother Marowak is level 30. Put her to rest in battle. This story encounter cannot be caught. Rescue Mr. Fuji for the Poké Flute, then use it at the sleeping Snorlax on Route 12 or 16. |
+| Lavender Town, Pokémon Tower | The Silph Scope reveals tower ghosts. At the stairs from 6F to 7F the revealed mother Marowak is [at least level 30](bosses.md#level-scaling). Put her to rest in battle. This story encounter cannot be caught. Rescue Mr. Fuji for the Poké Flute, then use it at the sleeping Snorlax on Route 12 or 16. |
 | Celadon Department Store, vitamin clerk | The 5F vitamin seller stocks the new Ability Capsule for ¥2,000. See the item page before spending one on a dual type. |
 | Fuchsia Gym, Koga | Navigate the invisible walls to reach Koga the first time. Speaking to him lowers the maze walls for the fight. The floor stays open for return visits, including saves that already have the Soul Badge. |
 | Fuchsia Safari gate and rest houses | Park staff explain the timed hunt. The Start menu shows time and balls remaining. Visit the Safari guide for sneaking, visible wildlife and bait. |
@@ -21,6 +21,20 @@
 | Three Island bikers and Five Island Rocket Warehouse | Beat the bikers to open northern Three Island and Bond Bridge. The biker boss, both Warehouse Admins and scientist Gideon have authored field loadouts. The Warehouse still follows its door/password quest. |
 
 The original badge expert, Trainer Tips signs and other townspeople now describe field mechanics such as timed status, aiming, party EXP, and HM use. For a puzzle that behaves differently depending on the direction of approach, give the map and the doorway, bridge lane or stair involved. [Changed dialogue](../../runtime/mod/field_dialogue.lua) · [Story map events](../../runtime/mod/map_story.lua) · [Move lessons](../../runtime/mod/machines.lua) · [Safari Zone](safari.md)
+
+## Celadon Game Corner
+
+Get the **Coin Case** from the man in Celadon’s restaurant. Face a free machine from its stool and press **A** to see the game. Both sides of an aisle run the same game. Play is free, even with an empty case.
+
+| Aisle | Game | How to play | Coins |
+|---|---|---|---|
+| Left | **Tetrimon** | Fill 12 rows before the stack reaches the top. Move left or right, press A to rotate, hold Down to fall faster or tap Up to drop onto the outline. | 25 per row, plus 10 if the row contains at least four tiles of one color. Each extra row cleared on the same drop adds 15 more. |
+| Middle | **Magikarp Rapids** | Hop across the stream five times in 45 seconds. Tap a direction to hop or hold to keep going. Avoid Gyarados when you land and while you wait. You have three lives. | 40 per crossing, plus 20 for landing on the gold coin on the far bank. |
+| Right | **PokéPong** | Move Pikachu’s paddle up and down. Aim with the ends and tap A just before contact to smash when the yellow bar is full. Beat Raichu to five points. | 35 per point. |
+
+Finishing the goal adds **75 coins**. You keep the coins you earned even if you lose. Press **B** to pause, then **A** to resume or **B** to cash out early. On the results screen, A starts another round and B leaves. On a keyboard, use the arrows or WASD, **Z** for A and **X** for B. [Control defaults](controls.md#on-foot)
+
+The Coin Case holds **9,999 coins**. Spend some in the prize room next door before playing with a full case. Save your game after playing to keep your new balance. [Game rules](../../runtime/mod/arcade.lua) · [Machines and payouts](../../runtime/mod/game_corner.lua)
 
 ## Getting both Mt. Moon fossils
 
@@ -36,8 +50,8 @@ In [Adventure Together](controls.md#pewter-to-cerulean) the host chooses the fir
 | Where | How the encounter or service works |
 |---|---|
 | **Cerulean Pokémon Center**, scientist on the right | Once you own a Pokédex, pay ¥500 for one unseen species that has a wild habitat on a map you have visited. For fishing, you need a rod that can hook that species there. For Surf, you need the Soul Badge and a party member that knows Surf. One usable method on any visited map is enough. Safari Zone swimmers count because you can catch them from shore. The report registers it as seen so you can open its Pokédex Area page. Kanto and Johto reports are available as soon as Oak gives you the Pokédex. In a shuffled game, the scientist sells reports for your trainer’s own encounter layout. The survey covers ordinary species and leaves legendary and mythical encounters to discover. |
-| **Power Plant**, blinking terminal on the west wall | Bring a Pokémon that can battle and a Thunderstone. Confirm to spend the stone and encounter a level 32 Porygon. Bring another stone to repeat the encounter. |
-| **Pokémon Mansion B1F**, western room | Mew appears after the Pokédex has recorded **100 distinct caught species**. Boxed and previously obtained species count. Talk to Mew for a level 50 fight. After an escape or knockout, leave the basement and return to try again. Once caught, Mew stops appearing. |
+| **Power Plant**, blinking terminal on the west wall | Bring a Pokémon that can battle and a Thunderstone. Confirm to spend the stone and encounter Porygon at level 32 or higher. Bring another stone to repeat the encounter. |
+| **Pokémon Mansion B1F**, western room | Mew appears after the Pokédex has recorded **100 distinct caught species**. Boxed and previously obtained species count. Talk to Mew for a fight at level 50 or higher. After an escape or knockout, leave the basement and return to try again. Once caught, Mew stops appearing. |
 
 [Survey and Mew encounter](../../runtime/mod/pokedex_fieldwork.lua) · [Pokédex eligibility](../../runtime/mod/encounters.lua) · [Porygon terminal](../../runtime/mod/porygon_terminal.lua)
 
@@ -51,7 +65,7 @@ Enter the Hall of Fame and advance Celio’s One Island quest through delivery o
 
 | Speak to | Reward | What to do there |
 |---|---|---|
-| The Vermilion ferry sailor, or approach the boarding strip | **MysticTicket → Navel Rock** | Follow the descent to Lugia at the base and the climb to Ho-Oh at the summit. Both are level 70. |
+| The Vermilion ferry sailor, or approach the boarding strip | **MysticTicket → Navel Rock** | Follow the descent to Lugia at the base and the climb to Ho-Oh at the summit. Both are at least level 70. |
 
 If the ticket does not fit in the Bag, make room and speak to the giver again. Celio’s later **Sapphire** delivery unlocks a different reward. After rescuing Lostelle it also opens the Celebi encounter at the western sign in Berry Forest. It starts the roaming beasts, one at a time, and all three can be caught on the same save. The encounter atlas lists the starter-dependent first beast and what happens after escape, capture or knockout. Solving Tanoby Key also opens the Unown encounters in the Tanoby ruins. [MysticTicket](../../runtime/mod/mystic_ticket.lua) · [Roaming beasts](encounters.md#encounters-you-trigger) · [Tanoby Key](../../runtime/mod/unown_key.lua)
 

@@ -414,6 +414,8 @@ If two or three wild Pokémon appear, press B or E to change targets. A successf
 
 Browse teammates with D-pad left/right or the bracket keys and send one out with Y / Tab. During a voluntary switch you need a healthy replacement, a ready switch timer and enough proximity to Red. The bench recovers stamina more slowly. A good reason to switch is a terrain advantage, such as bringing a [Water Skin](passives.md#passive-water-skin) user onto a wet patch. [Stamina and distance](controls.md#in-a-field-battle) · [Water passives](passives.md#water)
 
+Opening Pokémon start with their moves ready. When a replacement enters, each move starts at **half its normal cooldown, capped at one second**. For example, Bite takes 0.6 seconds to become ready and Thunder takes one second. The separate timer between voluntary switches is three seconds.
+
 **Party EXP Share is off by default.** Pokémon that fought the defeated opponent earn EXP. A benched Pokémon can also earn EXP by holding an [Exp. Share](items.md). To split the base award among all eligible teammates, turn on [Party EXP Share](controls.md#options-and-display) in Battle Options.
 
 In a multi-opponent battle the game can award experience, offer a new move and run an evolution before the next opponent enters or the surviving opponents resume. A final knockout resolves its closing dialogue before evolution. Reopen Known Moves afterward to check the evolved Pokémon’s options. [Experience and move learning](../../runtime/mod/experience.lua) · [Reward sequence](../../runtime/mod/reward_flow.lua) · [Solo evolutions](quests.md#evolving-without-a-trade)
